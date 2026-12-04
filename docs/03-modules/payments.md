@@ -126,6 +126,7 @@ Domain Eventها (۱۰): `PaymentInitiatedEvent`, `PaymentSucceededEvent`, `Paym
 ## نکات و محدودیت‌ها
 
 - **Sandbox در Production ممنوع است (PAY-01):** مقدار `UseSandbox=false` و Merchant واقعی اجباری است. انتخاب صریح یا Resume/Verify تراکنش Sandbox در حالت Live به `MarkAsSuccess`/`MarkAsPaid` یا Credit کیف پول نمی‌رسد؛ حتی رکورد `Successful` سندباکس نیز سفارش هنوز پرداخت‌نشده را Paid نمی‌کند و موارد قدیمی برای انقضا یا بازبینی باقی می‌مانند.
+- **Reconciliation (PAY-02):** خطای موقت درگاه تراکنش را Failed نمی‌کند و Run بعدی Retry می‌شود. فقط رد قطعی تجاری به Failed می‌رسد. موفقیت بدون RefId یا موفقیت درگاه برای رکورد Failed قبلی به Manual Review می‌رود و `IsVerificationInProgress` جلوی پردازش خودکار بعدی را می‌گیرد.
 - **بازپرداخت سمت درگاه فراخوانی نمی‌شود**: `Refund()` فقط وضعیت تراکنش و سفارش را در سیستم تغییر می‌دهد
   و در کد فراخوانی API بازپرداخت زرین‌پال دیده نمی‌شود.
 - وضعیت `Processing` و `Cancelled` در `PaymentStatus` تعریف شده‌اند اما هیچ متد دامنه‌ای آن‌ها را

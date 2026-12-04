@@ -99,7 +99,15 @@ public sealed class CompleteWalletTopUpHandler(
                         reason, topUp.Amount.Amount));
             }
 
-            var refId = verifyValue.RefId?.ToString(CultureInfo.InvariantCulture) ?? request.Authority;
+            if (verifyValue.RefId is not > 0)
+            {
+                const string reason = "درگاه تراکنش را موفق اعلام کرده، اما شناسه مرجع معتبری ارائه نکرده است. بررسی دستی لازم است.";
+                await auditService.LogWarningAsync(
+                    $"Wallet top-up {topUp.Id.Value} requires manual review: gateway returned success without a valid RefId.", ct);
+                return ServiceResult<CompleteWalletTopUpResult>.Failure(reason, ErrorType.ExternalService);
+            }
+
+            var refId = verifyValue.RefId.Value.ToString(CultureInfo.InvariantCulture);
             topUp.MarkSucceeded(refId, now);
 
             var wallet = await walletRepository.GetByUserIdForUpdateAsync(topUp.UserId, ct);

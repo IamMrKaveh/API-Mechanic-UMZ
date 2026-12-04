@@ -44,8 +44,8 @@
 
 | Job | دوره | قفل | کار |
 |---|---|---|---|
-| `PaymentCleanupJob` | هر ۵ دقیقه | `jobs:payment-cleanup` (۱۰ دقیقه) | ارسال `ExpireStalePaymentsCommand` با cutoff «۲۰ دقیقه قبل» → انقضای تراکنش‌های معلق |
-| `PaymentReconciliationJob` | هر ۶ ساعت | `jobs:payment-reconciliation` (۱ ساعت) | تراکنش‌های `Pending` با عمر بیش از ۱۲ ساعت در دسته‌های ۱۰۰تایی → `gateway.VerifyAsync` از `PaymentGatewayFactory`؛ تأیید → `MarkAsSuccess` (با لاگ هشدار «was PAID but showed Pending»)، رد/خطای درگاه → `MarkAsFailed` |
+| `PaymentCleanupJob` | هر ۵ دقیقه | `jobs:payment-cleanup` (۱۰ دقیقه) | ارسال `ExpireStalePaymentsCommand` با cutoff «۲۰ دقیقه قبل» → انقضای تراکنش‌های معلق؛ ردیف‌های علامت‌گذاری‌شده برای Manual Review (`IsVerificationInProgress`) منقضی نمی‌شوند |
+| `PaymentReconciliationJob` | هر ۶ ساعت | `jobs:payment-reconciliation` (۱ ساعت) | تراکنش‌های `Pending` با عمر بیش از ۱۲ ساعت در دسته‌های ۱۰۰تایی → `gateway.VerifyAsync`. `RefId>0` → `MarkAsSuccess`؛ رد قطعی تجاری → `MarkAsFailed`؛ شبکه/Timeout/Deserialize/`-12/-52` → Pending و Retry در Run بعدی؛ موفقیت بدون RefId → `MarkAsNeedsManualReview` و `RequiresManualReconciliation` در Saga. رکوردهای Failed قبلی با پیشوند `Reconciliation:` نیز دوباره بررسی می‌شوند و در صورت تأیید درگاه، فقط به Manual Review می‌روند، نه Success خودکار. ردیف‌های `IsVerificationInProgress` برای جلوگیری از پردازش تکراری کنار گذاشته می‌شوند |
 
 ### کیف پول
 

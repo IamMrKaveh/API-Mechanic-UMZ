@@ -22,6 +22,7 @@ public sealed class OrderProcessManagerSaga(
     IPaymentInitiator paymentInitiator) :
     INotificationHandler<DomainEventNotification<PaymentSucceededEvent>>,
     INotificationHandler<DomainEventNotification<PaymentFailedEvent>>,
+    INotificationHandler<DomainEventNotification<PaymentManualReviewRequiredEvent>>,
     INotificationHandler<DomainEventNotification<OrderCancelledEvent>>,
     INotificationHandler<DomainEventNotification<OrderExpiredEvent>>
 {
@@ -82,6 +83,18 @@ public sealed class OrderProcessManagerSaga(
         {
             processState.TransitionTo(ProcessStepEnum.PaymentPending);
             processState.IncrementRetry();
+            await unitOfWork.SaveChangesAsync(ct);
+        }
+    }
+
+    public async Task Handle(DomainEventNotification<PaymentManualReviewRequiredEvent> notification, CancellationToken ct)
+    {
+        var domainEvent = notification.DomainEvent;
+
+        var processState = await processStateRepository.GetByOrderIdAsync(domainEvent.OrderId, ct);
+        if (processState is not null)
+        {
+            processState.MarkRequiresManualReconciliation(domainEvent.Reason);
             await unitOfWork.SaveChangesAsync(ct);
         }
     }

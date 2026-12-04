@@ -85,6 +85,14 @@
 - **تست و تأیید:** ۲۸ تست جدید برای Options، Startup، Factory، Seeder/Resolver، Resume/Verify، Wallet، Health و Invariantهای پیکربندی اضافه شد. Build با `-warnaserror` بدون Warning/Error؛ **۱۱٬۶۸۵ تست موفق، صفر Failed و صفر Skipped**. Build کانتینر با .NET 11 نیز موفق است.
 - **اسناد:** راهنمای Configuration، Payment Gateway، Payments، Background Jobs، Deployment، Security Verification و Security Invariants به‌روز شدند.
 
+### ✅ وضعیت اجرا — PAY-02 رفع شد: Reconciliation و خطاهای موقت (۲۰۲۶-۱۲-۰۴)
+- **تفکیک خطاها:** شبکه/Timeout/Deserialize و `-12/-52` به `TransientGatewayException` و ردهای قطعی تجاری به `PermanentGatewayException` تبدیل شدند. کد ناشناخته Failed خودکار ایجاد نمی‌کند.
+- **Reconciliation:** خطای موقت Pending می‌ماند و Run بعدی Retry می‌شود؛ فقط رد قطعی تجاری به Failed می‌رسد. `100/101 + RefId>0` به Success می‌رسد و `100/101 + RefId≤0` به Manual Review می‌رود.
+- **صف بازبینی پایدار:** `MarkAsNeedsManualReview` وضعیت را Pending نگه می‌دارد و `IsVerificationInProgress` جلوی Reconciliation/Callback/Expiry را می‌گیرد. Saga به `RequiresManualReconciliation` می‌رود و رکوردهای Failed قبلی فقط به Manual Review برمی‌گردند، نه Success خودکار.
+- **Callback و Wallet:** موفقیت بدون RefId به `MarkAsPaid` یا Credit کیف پول نمی‌رسد و Authority دیگر جای RefId قرار نمی‌گیرد. متد Inquiry در مستندات زرین‌پال `ref_id` ندارد، بنابراین بازیابی قطعی شناسه وعده داده نمی‌شود.
+- **تست و تأیید:** ۱۳ تست جدید برای Retry، Permanent/Transient/Unknown errors، Manual Review، رکوردهای Failed قبلی و Wallet اضافه شد. ۱۳۰ تست هدفمند و سپس **۱۱٬۶۹۸ تست موفق، صفر Failed و صفر Skipped** روی .NET 11 تأیید شدند.
+- **اسناد:** Background Jobs، Payment Gateways، Payments و همین گزارش به‌روز شدند.
+
 ### ✅ وضعیت نهایی — SEC-01 بسته شد (۲۰۲۶-۱۰-۲۰)
 - **چرخش انجام‌شده:** `Jwt__Key` و `Auth__OtpPepper` با مقادیر تصادفی جدید (۴۸ بایت، Base64) در `.env` محلی جایگزین شدند؛ کلید JWT قدیمی (الگوی `Breaking\d+Bad`) دیگر در working tree و تاریخچه وجود ندارد. کلیدهای Supabase/Arvan/Kavenegar فقط از داشبورد خودشان قابل چرخش‌اند و مقادیر جدید باید در `.env`/Secret Manager جایگزین شوند (جدول وضعیت در `docs/07-operations/security-verification.md`).
 - **بازنویسی تاریخچه:** `scripts/security/purge-git-history.ps1` (با fallback `python -m git_filter_repo` برای ویندوز) اجرا شد؛ ۳۴۹ commit بازنویسی شد، مسیرهای `otp.json`، `Presentation/appsettings.Production.json`، `MainApi/.env`، `MainApi/appsettings.json` و `DataAccessLayer/MechanicContext.cs` از تاریخچه حذف شدند و مقادیر راز با `CHANGE_ME` جایگزین شد. بکاپ پیش از بازنویسی در `%USERPROFILE%\mechanic-pre-rewrite-*.bundle` نگه داشته شد (حاوی رازهای قبل از چرخش است؛ پس از تکمیل چرخش کلیدهای بیرونی حذف شود).

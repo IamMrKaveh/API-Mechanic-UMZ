@@ -135,6 +135,25 @@ public sealed class CompleteWalletTopUpHandlerTests : HandlerTestBase
     }
 
     [Fact]
+    public async Task Handle_WhenVerifiedWithoutRefId_DoesNotCreditOrFailTopUp()
+    {
+        var topUp = new WalletTopUpBuilder().WithAmount(100_000m).Build();
+        topUp.MarkAuthorityIssued("AUTH-1");
+        var wallet = new WalletBuilder().WithOwnerId(topUp.UserId).Build();
+        _topUpRepository.GetByAuthorityAsync("AUTH-1", Arg.Any<CancellationToken>()).Returns(topUp);
+        _gateway.VerifyAsync(Arg.Any<string>(), Arg.Any<Money>(), Arg.Any<CancellationToken>())
+            .Returns(new PaymentVerificationResult(Guid.NewGuid(), true, 0L, null, 0m));
+
+        var result = await _sut.Handle(new CompleteWalletTopUpCommand("AUTH-1", "OK"), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        topUp.Status.ShouldBe(WalletTopUpStatus.Pending);
+        wallet.Balance.Amount.ShouldBe(0m);
+        await _walletRepository.DidNotReceiveWithAnyArgs().GetByUserIdForUpdateAsync(default!, default);
+        await _ledgerRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
     public async Task Handle_WhenVerifiedAndWalletExists_CreditsWalletAndReturnsSuccess()
     {
         var topUp = new WalletTopUpBuilder().WithAmount(200_000m).Build();

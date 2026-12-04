@@ -18,6 +18,7 @@ public sealed class PaymentRepository(DBContext context)
         => await Context.PaymentTransactions
             .Where(t =>
                 t.Status == PaymentStatus.Pending &&
+                !t.IsVerificationInProgress &&
                 t.ExpiresAt < cutoffTime)
             .ToListAsync(ct);
 
@@ -36,7 +37,8 @@ public sealed class PaymentRepository(DBContext context)
             .Where(t =>
                 t.OrderId == orderId &&
                 (t.Status == PaymentStatus.Pending ||
-                 t.Status == PaymentStatus.Processing))
+                 t.Status == PaymentStatus.Processing) &&
+                !t.IsVerificationInProgress)
             .OrderByDescending(t => t.CreatedAt)
             .FirstOrDefaultAsync(ct);
 }

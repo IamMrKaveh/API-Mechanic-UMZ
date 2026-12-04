@@ -238,6 +238,18 @@ public class ZarinPalPaymentGatewayTests : HandlerTestBase
     }
 
     [Fact]
+    public async Task VerifyAsync_Code101WithoutRefId_ReturnsVerifiedResultForManualReview()
+    {
+        var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, VerifyJson(101, refId: 0));
+        var sut = BuildSut(handler, AuditService);
+
+        var result = await sut.VerifyAsync("AUTH1", Money.Create(150_000m, "IRR"));
+
+        result.IsVerified.ShouldBeTrue();
+        result.RefId.ShouldBe(0L);
+    }
+
+    [Fact]
     public async Task VerifyAsync_SendsMerchantIdAmountAndAuthority()
     {
         var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, VerifyJson(100));
@@ -260,9 +272,36 @@ public class ZarinPalPaymentGatewayTests : HandlerTestBase
 
         var ex = await Should.ThrowAsync<ExternalServiceException>(() => sut.VerifyAsync("AUTH1", Money.Create(1000m, "IRR")));
 
+        ex.ShouldBeOfType<PermanentGatewayException>();
         ex.ServiceName.ShouldBe("Zarinpal");
         ex.Message.ShouldBe("پرداخت یافت نشد.");
         ex.ErrorCode.ShouldBe("-51");
+    }
+
+    [Theory]
+    [InlineData(-12)]
+    [InlineData(-52)]
+    public async Task VerifyAsync_WhenGatewayCanBeRetried_ThrowsTransientGatewayException(int code)
+    {
+        var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, VerifyErrorJson(code));
+        var sut = BuildSut(handler, AuditService);
+
+        var ex = await Should.ThrowAsync<TransientGatewayException>(
+            () => sut.VerifyAsync("AUTH1", Money.Create(1000m, "IRR")));
+
+        ex.ErrorCode.ShouldBe(code.ToString(CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task VerifyAsync_WhenCodeIsUnknown_DoesNotClassifyAsPermanent()
+    {
+        var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, VerifyErrorJson(-999));
+        var sut = BuildSut(handler, AuditService);
+
+        var ex = await Should.ThrowAsync<ExternalServiceException>(
+            () => sut.VerifyAsync("AUTH1", Money.Create(1000m, "IRR")));
+
+        ex.GetType().ShouldBe(typeof(ExternalServiceException));
     }
 
     [Fact]
@@ -284,6 +323,7 @@ public class ZarinPalPaymentGatewayTests : HandlerTestBase
 
         var ex = await Should.ThrowAsync<ExternalServiceException>(() => sut.VerifyAsync("AUTH1", Money.Create(1000m, "IRR")));
 
+        ex.ShouldBeOfType<TransientGatewayException>();
         ex.InnerException.ShouldBeOfType<HttpRequestException>();
         await AuditService.Received(1).LogErrorAsync(Arg.Is<string>(s => s!.Contains("Verify exception")), Arg.Any<CancellationToken>());
     }

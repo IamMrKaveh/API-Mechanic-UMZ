@@ -156,6 +156,29 @@ public sealed class PaymentTransaction : AggregateRoot<PaymentTransactionId>, IA
         RaiseDomainEvent(new PaymentFailedEvent(Id, OrderId, ErrorMessage));
     }
 
+    public void MarkAsNeedsManualReview(DateTime now, string reason)
+    {
+        if (IsVerificationInProgress && Status == PaymentStatus.Pending)
+        {
+            ErrorMessage = reason;
+            UpdatedAt = now;
+            return;
+        }
+
+        if (Status != PaymentStatus.Pending
+            && Status != PaymentStatus.Processing
+            && Status != PaymentStatus.Failed)
+        {
+            throw new DomainException("فقط تراکنش معلق یا ناموفق می‌تواند برای بازبینی دستی علامت‌گذاری شود.");
+        }
+
+        Status = PaymentStatus.Pending;
+        IsVerificationInProgress = true;
+        ErrorMessage = reason;
+        UpdatedAt = now;
+        RaiseDomainEvent(new PaymentManualReviewRequiredEvent(Id, OrderId, reason));
+    }
+
     public void Expire(DateTime now)
     {
         if (!CanExpire()) return;
@@ -187,7 +210,9 @@ public sealed class PaymentTransaction : AggregateRoot<PaymentTransactionId>, IA
     public bool IsRefunded() => Status == PaymentStatus.Refunded;
 
     public bool CanBeVerified(DateTime now) =>
-        (Status == PaymentStatus.Pending || Status == PaymentStatus.Processing) && !IsExpired(now);
+        (Status == PaymentStatus.Pending || Status == PaymentStatus.Processing)
+        && !IsVerificationInProgress
+        && !IsExpired(now);
 
     public bool CanExpire() => Status == PaymentStatus.Pending || Status == PaymentStatus.Processing;
 

@@ -72,8 +72,8 @@
 - **موفقیت شروع**: کد `100` به‌همراه `Authority` غیرخالی؛ URL نهایی `{StartPayBaseUrl}/{authority}`
   (برای سندباکس `SandboxStartPayBaseUrl`).
 - **موفقیت تأیید**: کدهای `100` و `101`؛ خروجی شامل `RefId`، `CardPan` و `Fee`.
-- **خطا**: پرتاب `ExternalServiceException` با نام درگاه و کد خطا؛ خطاهای شبکه/ترجمه JSON هم به همان
-  استثنا تبدیل و در `IAuditService` ثبت می‌شوند (`[ZarinPal] Initiate exception: ...`).
+- **خطا**: خطاهای شبکه/ترجمه JSON و کدهای قابل Retry (`-12`, `-52`) به `TransientGatewayException` و ردهای قطعی تجاری به `PermanentGatewayException` تبدیل می‌شوند؛ کد ناشناخته `ExternalServiceException` پایه است و Failed خودکار ایجاد نمی‌کند. همه در `IAuditService` ثبت می‌شوند.
+- **RefId مفقود:** `100/101` با `RefId>0` موفق است؛ `100/101` با `RefId≤0` به Manual Review می‌رود، نه Failed. متد Inquiry در مستندات زرین‌پال `ref_id` ندارد، بنابراین بازیابی قطعی شناسه فرض نمی‌شود.
 
 ### کدهای خطای نگاشت‌شده
 

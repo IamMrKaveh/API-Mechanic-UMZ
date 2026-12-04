@@ -458,6 +458,49 @@ public class PaymentTransactionTests
     }
 
     [Fact]
+    public void MarkAsNeedsManualReview_FromFailed_ReopensAndBlocksVerification()
+    {
+        var now = DateTime.UtcNow;
+        var sut = new PaymentTransactionBuilder().Build();
+        sut.MarkAsFailed(now, "Reconciliation: timeout");
+        sut.ClearDomainEvents();
+
+        sut.MarkAsNeedsManualReview(now, "manual evidence required");
+
+        sut.Status.ShouldBe(PaymentStatus.Pending);
+        sut.IsVerificationInProgress.ShouldBeTrue();
+        sut.CanBeVerified(now).ShouldBeFalse();
+        sut.DomainEvents.Single().ShouldBeOfType<PaymentManualReviewRequiredEvent>()
+            .Reason.ShouldBe("manual evidence required");
+    }
+
+    [Fact]
+    public void MarkAsNeedsManualReview_WhenCalledTwice_DoesNotRaiseAnotherEvent()
+    {
+        var sut = new PaymentTransactionBuilder().Build();
+        sut.ClearDomainEvents();
+
+        sut.MarkAsNeedsManualReview(DateTime.UtcNow, "first");
+        sut.MarkAsNeedsManualReview(DateTime.UtcNow, "second");
+
+        sut.DomainEvents.Count.ShouldBe(1);
+        sut.ErrorMessage.ShouldBe("second");
+    }
+
+    [Fact]
+    public void MarkAsSuccess_AfterManualReview_ClearsVerificationBlock()
+    {
+        var sut = new PaymentTransactionBuilder().Build();
+        sut.MarkAsNeedsManualReview(DateTime.UtcNow, "review");
+
+        sut.MarkAsSuccess(refId: 123L, DateTime.UtcNow);
+
+        sut.IsVerificationInProgress.ShouldBeFalse();
+        sut.IsSuccessful().ShouldBeTrue();
+        sut.RefId.ShouldBe(123L);
+    }
+
+    [Fact]
     public void CanExpire_OnPending_ReturnsTrue()
     {
         new PaymentTransactionBuilder().Build().CanExpire().ShouldBeTrue();

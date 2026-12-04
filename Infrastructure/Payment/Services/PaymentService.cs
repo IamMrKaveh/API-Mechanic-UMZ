@@ -178,11 +178,15 @@ public sealed class PaymentService(
         var verifiedRefId = gatewayResult.RefId ?? 0L;
         if (verifiedRefId <= 0)
         {
+            const string reason = "درگاه پرداخت را موفق یا قبلاً تأییدشده اعلام کرده، اما شناسه مرجع معتبری ارائه نکرده است. بررسی دستی لازم است.";
+            transaction.MarkAsNeedsManualReview(now, reason);
+            paymentRepository.Update(transaction);
+            await unitOfWork.SaveChangesAsync(ct);
             await auditService.LogWarningAsync(
-                $"[Payment] Gateway reported verified but RefId is invalid for authority {authority}.", ct);
-            throw new ExternalServiceException(
-                gateway.GatewayName,
-                "پاسخ درگاه پرداخت معتبر نیست. لطفاً مجدداً تلاش کنید.");
+                $"[Payment] Transaction {transaction.Id.Value} requires manual review: gateway returned a successful code without a valid RefId.", ct);
+
+            return new PaymentVerificationResult(
+                transaction.Id.Value, false, null, gatewayResult.CardPan, gatewayResult.Fee);
         }
 
         transaction.MarkAsSuccess(verifiedRefId, now, gatewayResult.Fee);

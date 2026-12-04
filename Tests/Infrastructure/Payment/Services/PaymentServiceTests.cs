@@ -276,7 +276,7 @@ public class PaymentServiceTests : HandlerTestBase
     }
 
     [Fact]
-    public async Task VerifyPaymentAsync_WhenGatewayReportsInvalidRefId_ThrowsExternalServiceException()
+    public async Task VerifyPaymentAsync_WhenGatewayReportsInvalidRefId_MarksManualReviewWithoutPayingOrder()
     {
         var userId = UserId.NewId();
         var order = NewOrder(userId);
@@ -288,9 +288,14 @@ public class PaymentServiceTests : HandlerTestBase
         _gateway.VerifyAsync(Arg.Any<string>(), Arg.Any<Money>(), Arg.Any<CancellationToken>())
             .Returns(new PaymentVerificationResult(Guid.NewGuid(), true, 0L, null, 0m));
 
-        await Should.ThrowAsync<ExternalServiceException>(() =>
-            _sut.VerifyPaymentAsync(transaction.Authority.Value, CancellationToken.None));
+        var result = await _sut.VerifyPaymentAsync(transaction.Authority.Value, CancellationToken.None);
 
+        result.IsVerified.ShouldBeFalse();
+        transaction.IsVerificationInProgress.ShouldBeTrue();
+        transaction.IsSuccessful().ShouldBeFalse();
+        order.IsPaid.ShouldBeFalse();
+        _paymentRepository.Received(1).Update(transaction);
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
         await AuditService.Received(1).LogWarningAsync(
             Arg.Any<string>(), Arg.Any<CancellationToken>());
     }

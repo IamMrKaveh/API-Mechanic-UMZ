@@ -51,6 +51,21 @@ public class PaymentReconciliationJobTests(PostgresContainerFixture fixture) : I
         return new PaymentReconciliationJob(scopeFactory, DateTimeProvider);
     }
 
+    private async Task RunToCompletionAsync(PaymentReconciliationJob job, CancellationToken ct)
+    {
+        try { await job.StartAsync(ct); }
+        catch (OperationCanceledException) { }
+
+        if (job.ExecuteTask is not null)
+        {
+            try { await job.ExecuteTask.WaitAsync(TimeSpan.FromSeconds(30)); }
+            catch (Exception ex) when (ex is OperationCanceledException or TimeoutException) { }
+        }
+
+        await job.StopAsync(CancellationToken.None);
+        Context.ChangeTracker.Clear();
+    }
+
     private async Task<PaymentTransaction> SeedOldPendingTransactionAsync(CancellationToken ct = default)
     {
         var user = await SeedUserAsync(ct: ct);
@@ -143,11 +158,117 @@ public class PaymentReconciliationJobTests(PostgresContainerFixture fixture) : I
     }
 
     [SkippableFact]
+    public async Task ExecuteAsync_WhenTransientErrorOccurs_KeepsPendingAndSucceedsOnNextRun()
+    {
+        var transaction = await SeedOldPendingTransactionAsync();
+        _gateway.VerifyAsync(Arg.Any<string>(), Arg.Any<Money>(), Arg.Any<CancellationToken>())
+            .Throws(new TransientGatewayException("Zarinpal", "timeout"));
+        using var firstCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        AuditService.LogInformationAsync(Arg.Is<string>(s => s!.Contains("Complete")), Arg.Any<CancellationToken>())
+            .Returns(_ => { firstCts.Cancel(); return Task.CompletedTask; });
+
+        await RunToCompletionAsync(BuildJob(), firstCts.Token);
+
+        await using (var verify = Fixture.CreateContext())
+        {
+            var persisted = await verify.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
+            persisted.Status.Value.ShouldBe("Pending");
+            persisted.IsVerificationInProgress.ShouldBeFalse();
+        }
+
+        _gateway.VerifyAsync(Arg.Any<string>(), Arg.Any<Money>(), Arg.Any<CancellationToken>())
+            .Returns(new PaymentVerificationResult(Guid.NewGuid(), true, 555666L, null, 0m));
+        using var secondCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        AuditService.LogInformationAsync(Arg.Is<string>(s => s!.Contains("Complete")), Arg.Any<CancellationToken>())
+            .Returns(_ => { secondCts.Cancel(); return Task.CompletedTask; });
+
+        await RunToCompletionAsync(BuildJob(), secondCts.Token);
+
+        await using var finalContext = Fixture.CreateContext();
+        var recovered = await finalContext.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
+        recovered.IsSuccessful().ShouldBeTrue();
+        recovered.RefId.ShouldBe(555666L);
+        await _gateway.Received(2).VerifyAsync(
+            transaction.Authority.Value, Arg.Any<Money>(), Arg.Any<CancellationToken>());
+    }
+
+    [SkippableFact]
+    public async Task ExecuteAsync_WhenVerifiedWithoutRefId_MarksManualReviewAndDoesNotRetryOrFail()
+    {
+        var transaction = await SeedOldPendingTransactionAsync();
+        _gateway.VerifyAsync(Arg.Any<string>(), Arg.Any<Money>(), Arg.Any<CancellationToken>())
+            .Returns(new PaymentVerificationResult(Guid.NewGuid(), true, 0L, null, 0m));
+        using var firstCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        AuditService.LogInformationAsync(Arg.Is<string>(s => s!.Contains("Complete")), Arg.Any<CancellationToken>())
+            .Returns(_ => { firstCts.Cancel(); return Task.CompletedTask; });
+
+        await RunToCompletionAsync(BuildJob(), firstCts.Token);
+
+        await using (var verify = Fixture.CreateContext())
+        {
+            var persisted = await verify.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
+            persisted.Status.Value.ShouldBe("Pending");
+            persisted.IsVerificationInProgress.ShouldBeTrue();
+            persisted.IsSuccessful().ShouldBeFalse();
+        }
+
+        using var secondCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        AuditService.LogInformationAsync(Arg.Is<string>(s => s!.Contains("Complete")), Arg.Any<CancellationToken>())
+            .Returns(_ => { secondCts.Cancel(); return Task.CompletedTask; });
+        await RunToCompletionAsync(BuildJob(), secondCts.Token);
+
+        await _gateway.Received(1).VerifyAsync(
+            transaction.Authority.Value, Arg.Any<Money>(), Arg.Any<CancellationToken>());
+    }
+
+    [SkippableFact]
+    public async Task ExecuteAsync_WhenUnknownGatewayErrorOccurs_KeepsPending()
+    {
+        var transaction = await SeedOldPendingTransactionAsync();
+        _gateway.VerifyAsync(Arg.Any<string>(), Arg.Any<Money>(), Arg.Any<CancellationToken>())
+            .Throws(new ExternalServiceException("Zarinpal", "unknown response"));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        AuditService.LogInformationAsync(Arg.Is<string>(s => s!.Contains("Complete")), Arg.Any<CancellationToken>())
+            .Returns(_ => { cts.Cancel(); return Task.CompletedTask; });
+
+        await RunToCompletionAsync(BuildJob(), cts.Token);
+
+        await using var verify = Fixture.CreateContext();
+        var persisted = await verify.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
+        persisted.Status.Value.ShouldBe("Pending");
+        persisted.IsVerificationInProgress.ShouldBeFalse();
+    }
+
+    [SkippableFact]
+    public async Task ExecuteAsync_WhenPreviouslyFailedTransactionIsVerified_MovesToManualReviewInsteadOfSuccess()
+    {
+        var transaction = await SeedOldPendingTransactionAsync();
+        var trackedTransaction = await Context.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
+        trackedTransaction.MarkAsFailed(FixedNow, "Reconciliation: temporary failure");
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+        _gateway.VerifyAsync(Arg.Any<string>(), Arg.Any<Money>(), Arg.Any<CancellationToken>())
+            .Returns(new PaymentVerificationResult(Guid.NewGuid(), true, 555666L, null, 0m));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        AuditService.LogInformationAsync(Arg.Is<string>(s => s!.Contains("Complete")), Arg.Any<CancellationToken>())
+            .Returns(_ => { cts.Cancel(); return Task.CompletedTask; });
+
+        await RunToCompletionAsync(BuildJob(), cts.Token);
+
+        await using var verify = Fixture.CreateContext();
+        var persisted = await verify.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
+        persisted.Status.Value.ShouldBe("Pending");
+        persisted.IsVerificationInProgress.ShouldBeTrue();
+        persisted.IsSuccessful().ShouldBeFalse();
+        persisted.RefId.ShouldBeNull();
+    }
+
+    [SkippableFact]
     public async Task ExecuteAsync_WhenGatewayThrows_MarksFailedWithoutWarning()
     {
         var transaction = await SeedOldPendingTransactionAsync();
         _gateway.VerifyAsync(Arg.Any<string>(), Arg.Any<Money>(), Arg.Any<CancellationToken>())
-            .Throws(new ExternalServiceException("Zarinpal", "timeout"));
+            .Throws(new PermanentGatewayException("Zarinpal", "payment declined"));
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         AuditService
             .LogInformationAsync(Arg.Is<string>(s => s!.Contains("Complete")), Arg.Any<CancellationToken>())

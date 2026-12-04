@@ -1,5 +1,4 @@
 ﻿using Application.Payment.Contracts;
-using System.Globalization;
 using Application.Payment.Features.Shared;
 using Domain.Order.ValueObjects;
 using Domain.User.ValueObjects;
@@ -58,7 +57,7 @@ public sealed class ZarinPalSandboxGateway(
         catch (Exception ex) when (ex is not ExternalServiceException and not OperationCanceledException)
         {
             await auditService.LogErrorAsync($"[ZarinPalSandbox] Initiate exception: {ex.Message}", ct);
-            throw new ExternalServiceException(GatewayName, "ارتباط با درگاه پرداخت سندباکس برقرار نشد.", ex);
+            throw ZarinPalExceptionFactory.Communication(GatewayName, "ارتباط با درگاه پرداخت سندباکس برقرار نشد.", ex);
         }
 
         var code = parsed?.Data?.Code ?? -1;
@@ -71,7 +70,7 @@ public sealed class ZarinPalSandboxGateway(
         }
 
         await auditService.LogErrorAsync($"[ZarinPalSandbox] Initiate failed code={code}", ct);
-        throw new ExternalServiceException(GatewayName, MapErrorCode(code), code.ToString(CultureInfo.InvariantCulture));
+        throw ZarinPalExceptionFactory.Business(GatewayName, code, MapErrorCode(code));
     }
 
     public async Task<PaymentVerificationResult> VerifyAsync(
@@ -96,7 +95,7 @@ public sealed class ZarinPalSandboxGateway(
         catch (Exception ex) when (ex is not ExternalServiceException and not OperationCanceledException)
         {
             await auditService.LogErrorAsync($"[ZarinPalSandbox] Verify exception: {ex.Message}", ct);
-            throw new ExternalServiceException(GatewayName, "ارتباط با درگاه پرداخت سندباکس برقرار نشد.", ex);
+            throw ZarinPalExceptionFactory.Communication(GatewayName, "ارتباط با درگاه پرداخت سندباکس برقرار نشد.", ex);
         }
 
         var code = parsed?.Data?.Code ?? -1;
@@ -105,7 +104,7 @@ public sealed class ZarinPalSandboxGateway(
             return new PaymentVerificationResult(null, true, parsed!.Data!.RefId, parsed.Data.CardPan, parsed.Data.Fee);
         }
 
-        throw new ExternalServiceException(GatewayName, MapErrorCode(code), code.ToString(CultureInfo.InvariantCulture));
+        throw ZarinPalExceptionFactory.Business(GatewayName, code, MapErrorCode(code));
     }
 
     private HttpClient CreateClient()

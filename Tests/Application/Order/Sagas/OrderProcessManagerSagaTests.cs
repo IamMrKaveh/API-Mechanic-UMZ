@@ -176,6 +176,22 @@ public class OrderProcessManagerSagaTests : HandlerTestBase
     }
 
     [Fact]
+    public async Task Handle_PaymentManualReviewRequired_MarksStateForManualReconciliation()
+    {
+        var order = new OrderBuilder().Build();
+        var state = OrderProcessState.Create(order.Id);
+        _stateRepository.GetByOrderIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(state);
+        var notification = new DomainEventNotification<PaymentManualReviewRequiredEvent>(
+            new PaymentManualReviewRequiredEvent(PaymentTransactionId.NewId(), order.Id, "RefId missing"));
+
+        await _sut.Handle(notification, CancellationToken.None);
+
+        state.CurrentStep.ShouldBe(ProcessStepEnum.RequiresManualReconciliation);
+        state.FailureReason.ShouldBe("RefId missing");
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_PaymentFailed_WithState_TransitionsToPendingAndIncrementsRetry()
     {
         var orderId = OrderId.NewId();

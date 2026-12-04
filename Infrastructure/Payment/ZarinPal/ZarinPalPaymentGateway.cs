@@ -1,4 +1,3 @@
-using System.Globalization;
 using Application.Payment.Contracts;
 using Application.Payment.Features.Shared;
 using Domain.Order.ValueObjects;
@@ -49,7 +48,7 @@ public sealed class ZarinPalPaymentGateway(
         catch (Exception ex) when (ex is not ExternalServiceException and not OperationCanceledException)
         {
             await auditService.LogErrorAsync($"[ZarinPal] Initiate exception: {ex.Message}", ct);
-            throw new ExternalServiceException(GatewayName, "خطا در ارتباط با درگاه زرین‌پال.", ex);
+            throw ZarinPalExceptionFactory.Communication(GatewayName, "خطا در ارتباط با درگاه زرین‌پال.", ex);
         }
 
         if (result?.Data?.Code == 100 && !string.IsNullOrWhiteSpace(result.Data.Authority))
@@ -60,7 +59,7 @@ public sealed class ZarinPalPaymentGateway(
 
         var code = result?.Errors?.Code ?? -1;
         await auditService.LogErrorAsync($"[ZarinPal] Request failed code={code}", ct);
-        throw new ExternalServiceException(GatewayName, ZarinPalErrorMapper.GetMessage(code), code.ToString(CultureInfo.InvariantCulture));
+        throw ZarinPalExceptionFactory.Business(GatewayName, code, ZarinPalErrorMapper.GetMessage(code));
     }
 
     public async Task<PaymentVerificationResult> VerifyAsync(
@@ -84,7 +83,7 @@ public sealed class ZarinPalPaymentGateway(
         catch (Exception ex) when (ex is not ExternalServiceException and not OperationCanceledException)
         {
             await auditService.LogErrorAsync($"[ZarinPal] Verify exception: {ex.Message}", ct);
-            throw new ExternalServiceException(GatewayName, "خطا در تأیید پرداخت زرین‌پال.", ex);
+            throw ZarinPalExceptionFactory.Communication(GatewayName, "خطا در تأیید پرداخت زرین‌پال.", ex);
         }
 
         if (result?.Data?.Code is 100 or 101)
@@ -93,7 +92,7 @@ public sealed class ZarinPalPaymentGateway(
         }
 
         var code = result?.Errors?.Code ?? -1;
-        throw new ExternalServiceException(GatewayName, ZarinPalErrorMapper.GetMessage(code), code.ToString(CultureInfo.InvariantCulture));
+        throw ZarinPalExceptionFactory.Business(GatewayName, code, ZarinPalErrorMapper.GetMessage(code));
     }
 
     private static long ToRial(Money amount)
