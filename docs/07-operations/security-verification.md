@@ -155,6 +155,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/security/verify-secu
 | Originهای مجاز | `Security:AllowedOrigins` غیرخالی و بدون wildcard | SEC-11/SEC-12 |
 | وب‌هوک پرداخت | `FeatureManagement__Payment.Callback.IpWhitelistRequired=true` | SEC-06 |
 | IPهای درگاه | `Zarinpal:AllowedIps` غیرخالی | SEC-06 |
+| حالت درگاه واقعی | `Zarinpal:UseSandbox=false` به‌صورت صریح؛ `ApiBaseUrl` و `StartPayBaseUrl` نباید میزبان Sandbox داشته باشند | PAY-01 |
+| Merchant واقعی | `Zarinpal:MerchantId` معتبر، ۳۶ کاراکتری و غیرصفر | PAY-01 |
 | Redis + TLS | `Cache:UseRedis=true` و `ssl=true` در رشتهٔ Redis | فاز ۰/۲ |
 | رمزنگاری کش | `Cache:Encryption:KeyBase64` (۳۲ بایت) + `UseTls=true` | فاز ۰ |
 | Swagger | فقط هشدار (توصیه: `Swagger__Enabled=false`) | — |
@@ -168,6 +170,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/security/verify-secu
 - [ ] `git log --all -p | Select-String "Breaking"` خروجی ندارد (تاریخچه پاک شده است).
 - [ ] `AllowedHosts`، `Security__AdminIpWhitelist`، `Security__AllowedOrigins` پر هستند و هیچ wildcard ندارند.
 - [ ] `FeatureManagement__Payment.Callback.IpWhitelistRequired=true` و `Zarinpal__AllowedIps` با IPهای رسمی درگاه پر است.
+- [ ] `Zarinpal__UseSandbox=false` و `Zarinpal__MerchantId` یک GUID واقعی ۳۶ کاراکتری و غیرصفر است؛ `ApiBaseUrl` و `StartPayBaseUrl` به میزبان Sandbox اشاره ندارند.
 - [ ] `Cache__UseRedis=true` و رشتهٔ Redis/دیتابیس با `ssl=true` و **بدون** `TrustServerCertificate=true` است.
 - [ ] `InitialAdmin__PhoneNumbers` خالی است (bootstrap انجام شده).
 - [ ] `Swagger__Enabled=false` و `PaymentGateway__EnableMockGateway=false`.

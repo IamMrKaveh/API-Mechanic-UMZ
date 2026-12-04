@@ -1,7 +1,9 @@
 using Domain.Payment.ValueObjects;
 using Infrastructure.Payment.Seeders;
+using Infrastructure.Payment.ZarinPal.Options;
 using Infrastructure.Persistence.Context;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Tests.Infrastructure.Payment.Seeders;
 
@@ -28,7 +30,8 @@ public class PaymentMethodSeederTests(PostgresContainerFixture fixture) : IAsync
         await _fixture.ResetAsync();
     }
 
-    private (PaymentMethodSeeder seeder, ILogger<PaymentMethodSeeder> logger) BuildSeeder()
+    private (PaymentMethodSeeder seeder, ILogger<PaymentMethodSeeder> logger) BuildSeeder(
+        bool useSandbox = true)
     {
         var scopeFactory = Substitute.For<IServiceScopeFactory>();
         var scope = Substitute.For<IServiceScope>();
@@ -38,7 +41,8 @@ public class PaymentMethodSeederTests(PostgresContainerFixture fixture) : IAsync
         provider.GetService(typeof(DBContext)).Returns(_context);
 
         var logger = Substitute.For<ILogger<PaymentMethodSeeder>>();
-        return (new PaymentMethodSeeder(scopeFactory, logger), logger);
+        var options = Options.Create(new ZarinPalOptions { UseSandbox = useSandbox });
+        return (new PaymentMethodSeeder(scopeFactory, logger, options), logger);
     }
 
     [SkippableFact]
@@ -80,6 +84,24 @@ public class PaymentMethodSeederTests(PostgresContainerFixture fixture) : IAsync
             .CountAsync();
 
         count.ShouldBe(4);
+    }
+
+    [SkippableFact]
+    public async Task StartAsync_WhenSandboxIsDisabled_DoesNotSeedSandboxMethod()
+    {
+        var (seeder, _) = BuildSeeder(useSandbox: false);
+
+        await seeder.StartAsync(CancellationToken.None);
+
+        await using var freshContext = _fixture.CreateContext();
+        var codes = await freshContext.PaymentMethods
+            .IgnoreQueryFilters()
+            .Select(p => p.Code.Value)
+            .ToListAsync();
+
+        codes.Count.ShouldBe(3);
+        codes.ShouldNotContain(PaymentMethodCode.ZarinpalSandbox);
+        codes.ShouldContain(PaymentMethodCode.Zarinpal);
     }
 
     [SkippableFact]

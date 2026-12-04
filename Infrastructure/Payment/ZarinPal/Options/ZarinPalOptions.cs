@@ -5,7 +5,7 @@ public sealed class ZarinPalOptions
     public const string SectionName = "Zarinpal";
 
     [Required(AllowEmptyStrings = false)]
-    public string MerchantId { get; set; } = "00000000-0000-0000-0000-000000000000";
+    public string MerchantId { get; set; } = string.Empty;
 
     public string? SandboxMerchantId { get; set; } = "00000000-0000-0000-0000-000000000000";
 
@@ -25,7 +25,8 @@ public sealed class ZarinPalOptions
     [Url]
     public string SandboxStartPayBaseUrl { get; set; } = "https://sandbox.zarinpal.com/pg/StartPay/";
 
-    public bool UseSandbox { get; set; } = true;
+    [Required(ErrorMessage = "Zarinpal:UseSandbox must be explicitly configured.")]
+    public bool? UseSandbox { get; set; }
 
     [Range(1, 300)]
     public int TimeoutSeconds { get; set; } = 30;

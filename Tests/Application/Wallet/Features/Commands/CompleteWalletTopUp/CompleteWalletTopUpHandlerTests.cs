@@ -116,6 +116,25 @@ public sealed class CompleteWalletTopUpHandlerTests : HandlerTestBase
     }
 
     [Fact]
+    public async Task Handle_WhenSandboxGatewayIsRejected_MarksFailedWithoutCreditingWallet()
+    {
+        var topUp = new WalletTopUpBuilder().WithAmount(100_000m).Build();
+        topUp.MarkAuthorityIssued("AUTH-1");
+        _topUpRepository.GetByAuthorityAsync("AUTH-1", Arg.Any<CancellationToken>()).Returns(topUp);
+        _gatewayFactory.GetGateway(Arg.Any<string>())
+            .Throws(new InvalidOperationException("sandbox disabled"));
+
+        var result = await _sut.Handle(new CompleteWalletTopUpCommand("AUTH-1", "OK"), CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.IsSuccess.ShouldBeFalse();
+        result.Value.StatusText.ShouldBe("failed");
+        topUp.Status.ShouldBe(WalletTopUpStatus.Failed);
+        await _walletRepository.DidNotReceiveWithAnyArgs().GetByUserIdForUpdateAsync(default!, default);
+        await _ledgerRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
     public async Task Handle_WhenVerifiedAndWalletExists_CreditsWalletAndReturnsSuccess()
     {
         var topUp = new WalletTopUpBuilder().WithAmount(200_000m).Build();

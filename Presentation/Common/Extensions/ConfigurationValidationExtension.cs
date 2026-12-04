@@ -201,6 +201,39 @@ public static class ConfigurationValidationExtension
                 "Zarinpal:AllowedIps must list the payment gateway's official callback IPs in Production (SEC-06).");
         }
 
+        // PAY-01: Production must use the live gateway with a real merchant and
+        // live endpoints. A missing flag is rejected instead of falling back to a default.
+        var zarinpalSection = configuration.GetSection("Zarinpal");
+        if (!zarinpalSection.Exists())
+        {
+            problems.Add("Zarinpal configuration section is required in Production (PAY-01).");
+        }
+        else
+        {
+            var useSandboxValue = zarinpalSection["UseSandbox"];
+            if (!bool.TryParse(useSandboxValue, out var useSandbox) || useSandbox)
+            {
+                problems.Add("Zarinpal:UseSandbox must explicitly be false in Production (PAY-01).");
+            }
+
+            var merchantId = zarinpalSection["MerchantId"]?.Trim();
+            if (!Guid.TryParseExact(merchantId, "D", out var merchantGuid) || merchantGuid == Guid.Empty)
+            {
+                problems.Add(
+                    "Zarinpal:MerchantId must be a valid 36-character, non-zero merchant GUID in Production (PAY-01).");
+            }
+
+            if (IsSandboxHost(zarinpalSection["ApiBaseUrl"]))
+            {
+                problems.Add("Zarinpal:ApiBaseUrl must not point to the sandbox host in Production (PAY-01).");
+            }
+
+            if (IsSandboxHost(zarinpalSection["StartPayBaseUrl"]))
+            {
+                problems.Add("Zarinpal:StartPayBaseUrl must not point to the sandbox host in Production (PAY-01).");
+            }
+        }
+
         // The idempotency lock and the automatic refund protect money. They are
         // on by default and stay a kill switch, but a production deployment
         // must not run with them off.
@@ -234,6 +267,10 @@ public static class ConfigurationValidationExtension
                 "Set Swagger:Enabled=false unless the API is protected by network policy.");
         }
     }
+
+    private static bool IsSandboxHost(string? value)
+        => Uri.TryCreate(value, UriKind.Absolute, out var uri)
+            && uri.Host.Equals("sandbox.zarinpal.com", StringComparison.OrdinalIgnoreCase);
 
     private static List<string> GetSectionValues(IConfiguration configuration, string sectionPath)
         => configuration.GetSection(sectionPath).GetChildren()

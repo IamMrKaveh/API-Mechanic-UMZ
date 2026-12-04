@@ -77,7 +77,7 @@
 | کلاس | کار |
 |---|---|
 | `OrderStatusSeeder` (`Infrastructure/Order/Seeders/`) | کاردن ۱۲ تعریف `OrderStatus` (نام، آیکون، رنگ، ترتیب، پرچم‌های لغو/ویرایش و پیش‌فرض) اگر وجود نداشته باشند؛ خطا فقط لاگ می‌شود و استارت را نمی‌شکند |
-| `PaymentMethodSeeder` (`Infrastructure/Payment/Seeders/`) | کاردن چهار روش پرداخت با کدهای `zarinpal-sandbox`, `zarinpal`, `cash-on-delivery`, `wallet` و توضیحات فارسی |
+| `PaymentMethodSeeder` (`Infrastructure/Payment/Seeders/`) | کاردن `zarinpal`, `cash-on-delivery`, `wallet` و فقط با `UseSandbox=true` کاردن `zarinpal-sandbox`؛ در حالت Live روش Sandbox Seed نمی‌شود و رکوردهای قدیمی نیز در Resolver رد می‌شوند |
 
 ## نکات و محدودیت‌ها
 

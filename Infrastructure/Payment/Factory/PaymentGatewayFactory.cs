@@ -16,7 +16,13 @@ public sealed class PaymentGatewayFactory(
             ? GetDefaultGatewayName()
             : NormalizeGatewayName(gatewayName);
 
-        if (_zarinPalOptions.UseSandbox && IsZarinPalFamily(requested))
+        if (_zarinPalOptions.UseSandbox != true && IsZarinPalSandbox(requested))
+        {
+            throw new InvalidOperationException(
+                "درگاه آزمایشی زرین‌پال در حالت غیرسندباکس قابل استفاده نیست.");
+        }
+
+        if (_zarinPalOptions.UseSandbox == true && IsZarinPalFamily(requested))
             requested = "ZarinpalSandbox";
 
         var gateway = _gateways.FirstOrDefault(g =>
@@ -32,7 +38,10 @@ public sealed class PaymentGatewayFactory(
         => _gateways.Select(g => g.GatewayName).ToList().AsReadOnly();
 
     private string GetDefaultGatewayName()
-        => _zarinPalOptions.UseSandbox ? "ZarinpalSandbox" : "Zarinpal";
+        => _zarinPalOptions.UseSandbox == true ? "ZarinpalSandbox" : "Zarinpal";
+
+    private static bool IsZarinPalSandbox(string name)
+        => name.Equals("ZarinpalSandbox", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsZarinPalFamily(string name)
         => name.Equals("Zarinpal", StringComparison.OrdinalIgnoreCase)

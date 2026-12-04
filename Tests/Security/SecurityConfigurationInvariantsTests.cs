@@ -96,6 +96,28 @@ public class SecurityConfigurationInvariantsTests
     }
 
     [Fact]
+    public void ZarinpalSandbox_IsDisabledInCommittedConfiguration()
+    {
+        SecurityInvariantHelpers.GetBoolean(Settings, "Zarinpal", "UseSandbox")
+            .ShouldBeFalse("the committed default must select the live gateway; sandbox is an explicit Development opt-in (PAY-01)");
+        SecurityInvariantHelpers.GetString(Settings, "PaymentGateway", "DefaultGateway")
+            .ShouldBe("Zarinpal", "even the legacy/default-name setting must not point at sandbox (PAY-01)");
+    }
+
+    [Fact]
+    public void EnvironmentExample_DoesNotEnableSandbox()
+    {
+        var path = Path.Combine(SecurityInvariantHelpers.RepositoryRoot(), ".env.example");
+        var activeLines = File.ReadLines(path)
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith("#", StringComparison.Ordinal))
+            .ToList();
+
+        activeLines.ShouldContain("Zarinpal__UseSandbox=false");
+        activeLines.ShouldNotContain("Zarinpal__UseSandbox=true");
+    }
+
+    [Fact]
     public void MockPaymentGateway_IsDisabledInCommittedConfiguration()
     {
         SecurityInvariantHelpers.GetBoolean(Settings, "PaymentGateway", "EnableMockGateway")

@@ -37,21 +37,7 @@ public class PaymentServiceTests : HandlerTestBase
         CurrentUserService.FrontendBaseUrl.Returns("https://shop.example.com");
         _nonceService.IssueAsync(Arg.Any<Guid>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
             .Returns("nonce-123");
-        _sut = new PaymentService(
-            _paymentRepository,
-            _orderRepository,
-            _gatewayFactory,
-            UnitOfWork,
-            DateTimeProvider,
-            AuditService,
-            Options.Create(new ZarinPalOptions
-            {
-                StartPayBaseUrl = "https://pay.example/StartPay/",
-                SandboxStartPayBaseUrl = "https://sandbox.example/StartPay/",
-                UseSandbox = false
-            }),
-            CurrentUserService,
-            _nonceService);
+        _sut = BuildService(useSandbox: false);
     }
 
     private static global::Domain.Order.Aggregates.Order NewOrder(UserId? userId = null)
@@ -63,12 +49,32 @@ public class PaymentServiceTests : HandlerTestBase
         return order;
     }
 
-    private static PaymentTransaction NewTransaction(OrderId orderId, UserId userId) =>
+    private PaymentService BuildService(bool useSandbox) => new(
+        _paymentRepository,
+        _orderRepository,
+        _gatewayFactory,
+        UnitOfWork,
+        DateTimeProvider,
+        AuditService,
+        Options.Create(new ZarinPalOptions
+        {
+            StartPayBaseUrl = "https://pay.example/StartPay/",
+            SandboxStartPayBaseUrl = "https://sandbox.example/StartPay/",
+            UseSandbox = useSandbox
+        }),
+        CurrentUserService,
+        _nonceService);
+
+    private static PaymentTransaction NewTransaction(
+        OrderId orderId,
+        UserId userId,
+        string gateway = "Zarinpal") =>
         new PaymentTransactionBuilder()
             .WithOrderId(orderId)
             .WithUserId(userId)
             .WithAuthority("A" + new string('1', 24))
             .WithAmount(150_000m)
+            .WithGateway(gateway)
             .Build();
 
     [Fact]
@@ -97,7 +103,43 @@ public class PaymentServiceTests : HandlerTestBase
 
         result.Authority.ShouldBe(existing.Authority.Value);
         result.PaymentUrl.ShouldContain(existing.Authority.Value);
+        result.PaymentUrl.ShouldStartWith("https://pay.example/StartPay/");
         await _paymentRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task InitiatePaymentAsync_WhenActiveSandboxExistsAndSandboxDisabled_ThrowsWithoutCreatingPayment()
+    {
+        var userId = UserId.NewId();
+        var order = NewOrder(userId);
+        var existing = NewTransaction(order.Id, userId, "ZarinpalSandbox");
+        _orderRepository.FindByIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>()).Returns(order);
+        _paymentRepository.GetActiveByOrderIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>())
+            .Returns(existing);
+
+        await Should.ThrowAsync<ExternalServiceException>(() => _sut.InitiatePaymentAsync(
+            order.Id, order.FinalAmount, IpAddress.Create("127.0.0.1"), userId, null, CancellationToken.None));
+
+        await _paymentRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await UnitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task InitiatePaymentAsync_WhenLivePaymentExistsAndSandboxIsEnabled_UsesPersistedLiveGateway()
+    {
+        var userId = UserId.NewId();
+        var order = NewOrder(userId);
+        var existing = NewTransaction(order.Id, userId);
+        var sut = BuildService(useSandbox: true);
+        _orderRepository.FindByIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>()).Returns(order);
+        _paymentRepository.GetActiveByOrderIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>())
+            .Returns(existing);
+
+        var result = await sut.InitiatePaymentAsync(
+            order.Id, order.FinalAmount, IpAddress.Create("127.0.0.1"), userId, null, CancellationToken.None);
+
+        result.PaymentUrl.ShouldStartWith("https://pay.example/StartPay/");
+        result.PaymentUrl.ShouldNotContain("sandbox.example");
     }
 
     [Fact]
@@ -193,6 +235,27 @@ public class PaymentServiceTests : HandlerTestBase
     }
 
     [Fact]
+    public async Task VerifyPaymentAsync_WhenAlreadySuccessfulSandbox_DoesNotMarkOrderPaid()
+    {
+        var userId = UserId.NewId();
+        var order = NewOrder(userId);
+        var transaction = NewTransaction(order.Id, userId, "ZarinpalSandbox");
+        transaction.MarkAsSuccess(123456L, FixedNow);
+        transaction.ClearDomainEvents();
+        order.ClearDomainEvents();
+        _paymentRepository.GetByAuthorityAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(transaction);
+        _orderRepository.FindByIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>()).Returns(order);
+
+        await Should.ThrowAsync<ExternalServiceException>(() =>
+            _sut.VerifyPaymentAsync(transaction.Authority.Value, CancellationToken.None));
+
+        order.IsPaid.ShouldBeFalse();
+        _orderRepository.DidNotReceiveWithAnyArgs().Update(default!);
+        await UnitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
     public async Task VerifyPaymentAsync_WhenNotVerifiable_ThrowsPaymentNotVerifiableException()
     {
         var userId = UserId.NewId();
@@ -230,6 +293,28 @@ public class PaymentServiceTests : HandlerTestBase
 
         await AuditService.Received(1).LogWarningAsync(
             Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task VerifyPaymentAsync_WhenLegacySandboxIsRejected_DoesNotMarkTransactionOrOrderSuccessful()
+    {
+        var userId = UserId.NewId();
+        var order = NewOrder(userId);
+        var transaction = NewTransaction(order.Id, userId, "ZarinpalSandbox");
+        _paymentRepository.GetByAuthorityAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(transaction);
+        _orderRepository.FindByIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>()).Returns(order);
+        _gatewayFactory.GetGateway("ZarinpalSandbox")
+            .Throws(new InvalidOperationException("sandbox disabled"));
+
+        await Should.ThrowAsync<ExternalServiceException>(() =>
+            _sut.VerifyPaymentAsync(transaction.Authority.Value, CancellationToken.None));
+
+        transaction.IsSuccessful().ShouldBeFalse();
+        order.IsPaid.ShouldBeFalse();
+        _paymentRepository.DidNotReceiveWithAnyArgs().Update(default!);
+        await UnitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+        await _gateway.DidNotReceiveWithAnyArgs().VerifyAsync(default!, default!, default);
     }
 
     [Fact]

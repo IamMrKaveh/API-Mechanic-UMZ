@@ -1,13 +1,16 @@
 ﻿using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Domain.Payment.Interfaces;
 using Domain.Payment.ValueObjects;
+using Infrastructure.Payment.ZarinPal.Options;
 
 namespace Infrastructure.Order.Services;
 
 public sealed class CheckoutPaymentStrategyResolver(
     IEnumerable<ICheckoutPaymentStrategy> strategies,
-    IPaymentMethodRepository paymentMethodRepository) : ICheckoutPaymentStrategyResolver
+    IPaymentMethodRepository paymentMethodRepository,
+    IOptions<ZarinPalOptions> zarinPalOptions) : ICheckoutPaymentStrategyResolver
 {
+    private readonly ZarinPalOptions _zarinPalOptions = zarinPalOptions.Value;
     private readonly IReadOnlyDictionary<string, ICheckoutPaymentStrategy> _byCode =
         strategies.ToDictionary(s => Canonicalize(s.Code), s => s);
 
@@ -41,6 +44,12 @@ public sealed class CheckoutPaymentStrategyResolver(
 
         var canonical = Canonicalize(code);
 
+        if (IsZarinPalSandbox(canonical) && _zarinPalOptions.UseSandbox != true)
+        {
+            return ServiceResult<ICheckoutPaymentStrategy>.Failure(
+                "روش پرداخت آزمایشی زرین‌پال در این محیط فعال نیست.");
+        }
+
         if (_byCode.TryGetValue(canonical, out var strategy))
             return ServiceResult<ICheckoutPaymentStrategy>.Success(strategy);
 
@@ -54,6 +63,9 @@ public sealed class CheckoutPaymentStrategyResolver(
 
     private static string Canonicalize(string value)
         => value.Trim().ToLowerInvariant().Replace('_', '-');
+
+    private static bool IsZarinPalSandbox(string canonicalCode)
+        => canonicalCode is "zarinpal-sandbox" or "zarinpalsandbox";
 
     private static string? ResolveAlias(string canonicalCode)
         => canonicalCode switch

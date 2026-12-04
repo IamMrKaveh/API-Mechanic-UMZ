@@ -98,6 +98,21 @@ public class PaymentGatewayFactoryTests
         Should.Throw<InvalidOperationException>(() => sut.GetGateway("no-such-gateway"));
     }
 
+    [Theory]
+    [InlineData("ZarinpalSandbox")]
+    [InlineData("zarinpal-sandbox")]
+    [InlineData("zarinpalsandbox")]
+    public void GetGateway_SandboxRequestedWithSandboxDisabled_Throws(string requested)
+    {
+        var sandbox = Gateway("ZarinpalSandbox");
+        var live = Gateway("Zarinpal");
+        var sut = new PaymentGatewayFactory(new[] { live, sandbox }, Options(useSandbox: false));
+
+        var ex = Should.Throw<InvalidOperationException>(() => sut.GetGateway(requested));
+
+        ex.Message.ShouldContain("آزمایشی");
+    }
+
     [Fact]
     public void GetAvailableGateways_ReturnsNamesOfAllRegisteredGateways()
     {

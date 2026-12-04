@@ -27,7 +27,10 @@
 - `PaymentCallbackNonce_IsNotBehindAFeatureFlag` — nonce وب‌هوک پرداخت هرگز پشت فلگ برنمی‌گردد (SEC-06).
 - `UnreadNotificationCount_IsNotAnonymous` — اندپوینت unread-count بدون `[AllowAnonymous]` می‌ماند (SEC-16).
 - `SecurityConfigurationInvariantsTests` — وضعیت پیکربندی commit‌شده: بدون راز در `appsettings.json`، `AllowedHosts`
-  بدون wildcard، whitelist ادمین و originهای مجاز غیرخالی، `EnableMockGateway=false`.
+  بدون wildcard، whitelist ادمین و originهای مجاز غیرخالی، `EnableMockGateway=false` و `Zarinpal:UseSandbox=false`
+  همراه با `PaymentGateway:DefaultGateway=Zarinpal`. `.env.example` نیز نباید Sandbox را فعال کند (PAY-01).
+- `PaymentGatewayFactoryTests` و تست‌های `PaymentService`/`WalletTopUp` — انتخاب صریح، Resume یا Verify تراکنش
+  Sandbox در حالت Live رد می‌شود و به Success/Paid یا Credit کیف پول نمی‌رسد.
 - `ProductionCode_DoesNotUseCorsWildcards` — بدون `AllowAnyOrigin/Header/Method` (SEC-12).
 
 ## ۲) اجرای نگهبان‌ها

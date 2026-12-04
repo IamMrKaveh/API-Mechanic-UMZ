@@ -1,5 +1,6 @@
 using Application.Common.Interfaces;
 using Application.Common.Options;
+using Application.Payment.Contracts;
 using Application.Payment.Features.Shared;
 using Application.Wallet.Features.Shared;
 using Domain.Order.ValueObjects;
@@ -50,7 +51,19 @@ public sealed class InitiateWalletTopUpHandler(
 
             var callbackUrl = BuildCallbackUrl();
             var description = $"شارژ کیف پول - {request.Amount:N0} تومان";
-            var gateway = gatewayFactory.GetGateway(gatewayName);
+            IPaymentGateway gateway;
+            try
+            {
+                gateway = gatewayFactory.GetGateway(gatewayName);
+            }
+            catch (InvalidOperationException ex)
+            {
+                topUp.MarkFailed(ex.Message, now);
+                topUpRepository.Update(topUp);
+                await unitOfWork.SaveChangesAsync(ct);
+                return ServiceResult<InitiateTopUpResultDto>.Failure(ex.Message);
+            }
+
             var syntheticOrderId = OrderId.From(topUp.Id.Value);
 
             PaymentInitiationResult? initValue = null;

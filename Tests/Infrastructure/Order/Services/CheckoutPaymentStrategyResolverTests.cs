@@ -2,6 +2,8 @@ using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Domain.Payment.Interfaces;
 using Domain.Payment.ValueObjects;
 using Infrastructure.Order.Services;
+using Infrastructure.Payment.ZarinPal.Options;
+using Microsoft.Extensions.Options;
 using SharedKernel.Results;
 using Tests.TestInfrastructure.Assertions;
 
@@ -24,8 +26,11 @@ public class CheckoutPaymentStrategyResolverTests
         _wallet.Code.Returns(PaymentMethodCode.Wallet);
     }
 
-    private CheckoutPaymentStrategyResolver BuildSut() =>
-        new([_zarinpal, _cod, _wallet], _paymentMethodRepository);
+    private CheckoutPaymentStrategyResolver BuildSut(bool useSandbox = true) =>
+        new(
+            [_zarinpal, _cod, _wallet],
+            _paymentMethodRepository,
+            Options.Create(new ZarinPalOptions { UseSandbox = useSandbox }));
 
     private static global::Domain.Payment.Aggregates.PaymentMethod ActiveMethod(string code)
     {
@@ -109,6 +114,19 @@ public class CheckoutPaymentStrategyResolverTests
 
         result.ShouldBeSuccess();
         result.Value.Code.ShouldBe(expectedCode);
+    }
+
+    [Theory]
+    [InlineData("zarinpal-sandbox")]
+    [InlineData("ZarinPalSandbox")]
+    public async Task ResolveAsync_WhenSandboxIsDisabled_RejectsSandboxInsteadOfUsingLiveGateway(string gateway)
+    {
+        var sut = BuildSut(useSandbox: false);
+
+        var result = await sut.ResolveAsync(null, gateway, CancellationToken.None);
+
+        result.ShouldFailWith(ErrorCode.Failure);
+        result.Error.Message.ShouldContain("آزمایشی");
     }
 
     [Fact]

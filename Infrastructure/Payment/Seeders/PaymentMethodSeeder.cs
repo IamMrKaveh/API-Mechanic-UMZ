@@ -1,12 +1,16 @@
 ﻿using Domain.Payment.Aggregates;
 using Domain.Payment.ValueObjects;
+using Infrastructure.Payment.ZarinPal.Options;
 
 namespace Infrastructure.Payment.Seeders;
 
 public sealed class PaymentMethodSeeder(
     IServiceScopeFactory scopeFactory,
-    ILogger<PaymentMethodSeeder> logger) : IHostedService
+    ILogger<PaymentMethodSeeder> logger,
+    IOptions<ZarinPalOptions> zarinPalOptions) : IHostedService
 {
+    private readonly ZarinPalOptions _zarinPalOptions = zarinPalOptions.Value;
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         using var scope = scopeFactory.CreateScope();
@@ -14,15 +18,18 @@ public sealed class PaymentMethodSeeder(
 
         try
         {
-            await EnsureMethodAsync(
-                context,
-                PaymentMethodCode.ZarinpalSandbox,
-                "درگاه پرداخت تستی زرین‌پال",
-                "درگاه آزمایشی زرین‌پال برای محیط توسعه و تست",
-                feeAmount: 0m,
-                feePercentage: 0m,
-                sortOrder: 10,
-                cancellationToken);
+            if (_zarinPalOptions.UseSandbox == true)
+            {
+                await EnsureMethodAsync(
+                    context,
+                    PaymentMethodCode.ZarinpalSandbox,
+                    "درگاه پرداخت تستی زرین‌پال",
+                    "درگاه آزمایشی زرین‌پال برای محیط توسعه و تست",
+                    feeAmount: 0m,
+                    feePercentage: 0m,
+                    sortOrder: 10,
+                    cancellationToken);
+            }
 
             await EnsureMethodAsync(
                 context,

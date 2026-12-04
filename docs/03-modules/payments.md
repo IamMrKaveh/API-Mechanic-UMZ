@@ -120,11 +120,12 @@ Domain Eventها (۱۰): `PaymentInitiatedEvent`, `PaymentSucceededEvent`, `Paym
 
 - نگاشت EF: ایندکس یگانه روی `Authority`، ایندکس‌های `OrderId`, `UserId`, `(Status, CreatedAt)` و
   مبلغ `decimal(18,2)`.
-- `PaymentMethodSeeder` چهار کد روش پرداخت را هنگام استارت می‌کارد؛ فهرست کامل Seederها و Jobها در
+- `PaymentMethodSeeder` سه روش واقعی و فقط با Sandbox فعال، روش آزمایشی را می‌کارد؛ فهرست کامل Seederها و Jobها در
   [04-integrations/background-jobs.md](../04-integrations/background-jobs.md) آمده است.
 
 ## نکات و محدودیت‌ها
 
+- **Sandbox در Production ممنوع است (PAY-01):** مقدار `UseSandbox=false` و Merchant واقعی اجباری است. انتخاب صریح یا Resume/Verify تراکنش Sandbox در حالت Live به `MarkAsSuccess`/`MarkAsPaid` یا Credit کیف پول نمی‌رسد؛ حتی رکورد `Successful` سندباکس نیز سفارش هنوز پرداخت‌نشده را Paid نمی‌کند و موارد قدیمی برای انقضا یا بازبینی باقی می‌مانند.
 - **بازپرداخت سمت درگاه فراخوانی نمی‌شود**: `Refund()` فقط وضعیت تراکنش و سفارش را در سیستم تغییر می‌دهد
   و در کد فراخوانی API بازپرداخت زرین‌پال دیده نمی‌شود.
 - وضعیت `Processing` و `Cancelled` در `PaymentStatus` تعریف شده‌اند اما هیچ متد دامنه‌ای آن‌ها را

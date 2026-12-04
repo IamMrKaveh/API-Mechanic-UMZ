@@ -76,6 +76,15 @@
 - **بازبینی دوره‌ای:** سند `docs/07-operations/security-invariants.md` (ده اصل + نگهبان + پروتکل تغییر + چک‌لیست هر ۶ ماه) و قالب Issue `.github/ISSUE_TEMPLATE/security-review.md`؛ لینک‌ها در `security.md` و `docs/README.md` اضافه شد.
 - **تأیید:** build با `-warnaserror` (۰ خطا/۰ هشدار)؛ ۳۴ تست جدید فاز ۶ پاس (۳۱ در `Tests.Security` + ۳ تکمیلی)؛ کل تست‌ها ۱۱٬۵۹۹ مورد (۱۰٬۰۶۸ پاس + ۱٬۵۳۱ اسکیپ دیتابیسی بدون Docker) بدون رگرسیون؛ `verify-security.ps1` با گیت جدید «security invariants (phase 6)» پاس می‌شود.
 
+### ✅ وضعیت اجرا — PAY-01 رفع شد: Sandbox در Production (۲۰۲۶-۱۲-۰۴)
+- **پیکربندی Fail-Closed:** پیش‌فرض `UseSandbox=true` حذف شد و مقدار آن Nullable/اجباری است. مقدار tracked و `.env.example` اکنون `false` است؛ `PaymentGateway:DefaultGateway` نیز `Zarinpal` است. Sandbox فقط با Opt-in صریح Development فعال می‌شود.
+- **گیت استارت Production:** نبود یا روشن بودن `Zarinpal:UseSandbox` رد می‌شود. `MerchantId` باید GUID معتبر ۳۶ کاراکتری و غیرصفر باشد و `ApiBaseUrl`/`StartPayBaseUrl` نباید میزبان Sandbox داشته باشند (PAY-01).
+- **بستن مسیرهای فرار:** انتخاب صریح `ZarinpalSandbox` در حالت Live در Factory رد می‌شود. روش Sandbox دیگر به پرداخت واقعی Alias نمی‌شود و فقط با Sandbox فعال Seed می‌شود. Resume URL از درگاه ذخیره‌شده‌ی تراکنش ساخته می‌شود.
+- **سیاست تراکنش‌های قدیمی:** Resume/Verify تراکنش Sandbox در حالت Live به `MarkAsSuccess`/`MarkAsPaid` یا Credit کیف پول نمی‌رسد. حتی رکورد `Successful` سندباکس نیز نمی‌تواند سفارش هنوز پرداخت‌نشده را Paid کند؛ موارد قدیمی برای انقضا یا بازبینی باقی می‌مانند.
+- **Health Check:** حالت Production + Sandbox پیش از Cache یا تماس HTTP به `Degraded` می‌رسد؛ یک `Healthy` کش‌شده یا خطای شبکه دیگر Misconfiguration را پنهان نمی‌کند.
+- **تست و تأیید:** ۲۸ تست جدید برای Options، Startup، Factory، Seeder/Resolver، Resume/Verify، Wallet، Health و Invariantهای پیکربندی اضافه شد. Build با `-warnaserror` بدون Warning/Error؛ **۱۱٬۶۸۵ تست موفق، صفر Failed و صفر Skipped**. Build کانتینر با .NET 11 نیز موفق است.
+- **اسناد:** راهنمای Configuration، Payment Gateway، Payments، Background Jobs، Deployment، Security Verification و Security Invariants به‌روز شدند.
+
 ### ✅ وضعیت نهایی — SEC-01 بسته شد (۲۰۲۶-۱۰-۲۰)
 - **چرخش انجام‌شده:** `Jwt__Key` و `Auth__OtpPepper` با مقادیر تصادفی جدید (۴۸ بایت، Base64) در `.env` محلی جایگزین شدند؛ کلید JWT قدیمی (الگوی `Breaking\d+Bad`) دیگر در working tree و تاریخچه وجود ندارد. کلیدهای Supabase/Arvan/Kavenegar فقط از داشبورد خودشان قابل چرخش‌اند و مقادیر جدید باید در `.env`/Secret Manager جایگزین شوند (جدول وضعیت در `docs/07-operations/security-verification.md`).
 - **بازنویسی تاریخچه:** `scripts/security/purge-git-history.ps1` (با fallback `python -m git_filter_repo` برای ویندوز) اجرا شد؛ ۳۴۹ commit بازنویسی شد، مسیرهای `otp.json`، `Presentation/appsettings.Production.json`، `MainApi/.env`، `MainApi/appsettings.json` و `DataAccessLayer/MechanicContext.cs` از تاریخچه حذف شدند و مقادیر راز با `CHANGE_ME` جایگزین شد. بکاپ پیش از بازنویسی در `%USERPROFILE%\mechanic-pre-rewrite-*.bundle` نگه داشته شد (حاوی رازهای قبل از چرخش است؛ پس از تکمیل چرخش کلیدهای بیرونی حذف شود).

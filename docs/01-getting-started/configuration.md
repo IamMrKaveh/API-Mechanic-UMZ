@@ -48,7 +48,7 @@
 | `Swagger` | `Enabled` |
 | `WalletTransfer` | سقف‌ها و OTP انتقال کیف پول |
 | `Webhook` | `AllowedPaths[]` برای میان‌افزار IP-whitelist وب‌هوک |
-| `Zarinpal` | `MerchantId`، آدرس‌های API/Sandbox، `UseSandbox`، `AllowedIps` |
+| `Zarinpal` | `MerchantId`/`SandboxMerchantId`، آدرس‌های API/StartPay و نسخه Sandbox، `UseSandbox` اجباری، `AllowedIps` |
 | بقیه | `AllowedHosts` و تنظیمات استاندارد ASP.NET Core |
 
 ### تفاوت فایل‌های محیطی
@@ -58,6 +58,7 @@
 | رشته‌های اتصال | `DefaultConnection`، `PoolerConnection`، `DirectConnection`، `MigrationConnection` (لوکال) | همان کلیدها به سرویس ابری (Supabase Pooler/Direct) |
 | `Swagger:Enabled` | `true` | `false` |
 | `Payment.Callback.SignatureRequired` | — | `true` |
+| `Zarinpal:UseSandbox` | فقط با Opt-in صریح می‌توان `true` گذاشت | اجباراً `false`؛ نبود کلید یا Merchant نامعتبر/GUID صفر و آدرس Sandbox نیز رد می‌شود (PAY-01) |
 | `Storage:AuditArchive:Provider` | `FileSystem` | `S3` |
 | `Serilog:WriteTo` | موجود (اما بی‌اثر — see Serilog) | — |
 
@@ -145,6 +146,8 @@
 - بخش `Jwt` با `Key` حداقل ۳۲ بایت، `Issuer` و `Audience`
 - بخش `Storage` با `Provider`، `BucketName`، `AccessKey` و `SecretKey`
 - `Kavenegar:ApiKey` و `ZarinPal:MerchantId` در صورت وجود آن بخش‌ها
+- `Zarinpal:UseSandbox` به‌صورت صریح؛ مقدار پیش‌فرض امن `false` است و حذف کلید در Options خطا محسوب می‌شود
+- در محیط Production: `Zarinpal:UseSandbox=false`، `MerchantId` معتبر ۳۶ کاراکتری و غیرصفر، و عدم اشاره `ApiBaseUrl`/`StartPayBaseUrl` به میزبان Sandbox (PAY-01)
 - در محیط Production: روشن‌بودن `Cache:UseRedis` و رشته Redis با `ssl=true`
 
 ## Serilog و محل لاگ‌ها

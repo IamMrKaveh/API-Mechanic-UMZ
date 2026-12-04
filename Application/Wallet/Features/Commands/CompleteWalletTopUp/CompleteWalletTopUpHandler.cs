@@ -1,4 +1,5 @@
 using Application.Common.Interfaces;
+using Application.Payment.Contracts;
 using System.Globalization;
 using Application.Payment.Features.Shared;
 using Domain.Wallet.Enums;
@@ -60,7 +61,19 @@ public sealed class CompleteWalletTopUpHandler(
                         topUp.FailureReason, topUp.Amount.Amount));
             }
 
-            var gateway = gatewayFactory.GetGateway(topUp.Gateway);
+            IPaymentGateway gateway;
+            try
+            {
+                gateway = gatewayFactory.GetGateway(topUp.Gateway);
+            }
+            catch (InvalidOperationException ex)
+            {
+                topUp.MarkFailed(ex.Message, now);
+                topUpRepository.Update(topUp);
+                return ServiceResult<CompleteWalletTopUpResult>.Success(
+                    new CompleteWalletTopUpResult(topUp.Id.Value, false, "failed",
+                        ex.Message, topUp.Amount.Amount));
+            }
 
             PaymentVerificationResult verifyValue;
             try

@@ -43,6 +43,7 @@ public class ConfigurationValidationExtensionTests
         values[$"FeatureManagement:{FeatureFlags.SagaAutoRefundOnCommitFailure}"] = "true";
         // A non-empty Zarinpal section makes ValidateExternalServices require the merchant id.
         values["ZarinPal:MerchantId"] = "11111111-1111-1111-1111-111111111111";
+        values["Zarinpal:UseSandbox"] = "false";
         values["Zarinpal:AllowedIps:0"] = "1.2.3.4";
         values["Security:AdminIpWhitelist:0"] = "10.0.0.10";
         values["Security:AllowedOrigins:0"] = "https://app.example.com";
@@ -228,6 +229,85 @@ public class ConfigurationValidationExtensionTests
     public void ValidateRequiredConfiguration_ProductionWithTlsRedis_Passes()
     {
         var builder = BuildBuilder(ProductionConfig(), Environments.Production);
+
+        Should.NotThrow(() => builder.ValidateRequiredConfiguration());
+    }
+
+    [Fact]
+    public void ValidateRequiredConfiguration_ProductionWithSandboxEnabled_Throws()
+    {
+        var values = ProductionConfig();
+        values["Zarinpal:UseSandbox"] = "true";
+        var builder = BuildBuilder(values, Environments.Production);
+
+        var ex = Should.Throw<InvalidOperationException>(() => builder.ValidateRequiredConfiguration());
+
+        ex.Message.ShouldContain("Zarinpal:UseSandbox");
+        ex.Message.ShouldContain("PAY-01");
+    }
+
+    [Fact]
+    public void ValidateRequiredConfiguration_ProductionWithoutUseSandbox_Throws()
+    {
+        var values = ProductionConfig();
+        values.Remove("Zarinpal:UseSandbox");
+        var builder = BuildBuilder(values, Environments.Production);
+
+        var ex = Should.Throw<InvalidOperationException>(() => builder.ValidateRequiredConfiguration());
+
+        ex.Message.ShouldContain("Zarinpal:UseSandbox");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-a-guid")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    [InlineData("11111111111111111111111111111111")]
+    public void ValidateRequiredConfiguration_ProductionWithInvalidMerchantId_Throws(string merchantId)
+    {
+        var values = ProductionConfig();
+        values["ZarinPal:MerchantId"] = merchantId;
+        var builder = BuildBuilder(values, Environments.Production);
+
+        var ex = Should.Throw<InvalidOperationException>(() => builder.ValidateRequiredConfiguration());
+
+        ex.Message.ShouldContain("Zarinpal:MerchantId");
+    }
+
+    [Theory]
+    [InlineData("ApiBaseUrl")]
+    [InlineData("StartPayBaseUrl")]
+    public void ValidateRequiredConfiguration_ProductionWithSandboxEndpoint_Throws(string optionName)
+    {
+        var values = ProductionConfig();
+        values[$"Zarinpal:{optionName}"] = "https://sandbox.zarinpal.com/pg/v4/payment/";
+        var builder = BuildBuilder(values, Environments.Production);
+
+        var ex = Should.Throw<InvalidOperationException>(() => builder.ValidateRequiredConfiguration());
+
+        ex.Message.ShouldContain($"Zarinpal:{optionName}");
+    }
+
+    [Fact]
+    public void ValidateRequiredConfiguration_ProductionWithoutZarinpalSection_Throws()
+    {
+        var values = ProductionConfig();
+        foreach (var key in values.Keys.Where(key => key.StartsWith("Zarinpal:", StringComparison.OrdinalIgnoreCase)).ToList())
+            values.Remove(key);
+        var builder = BuildBuilder(values, Environments.Production);
+
+        var ex = Should.Throw<InvalidOperationException>(() => builder.ValidateRequiredConfiguration());
+
+        ex.Message.ShouldContain("Zarinpal configuration section");
+    }
+
+    [Fact]
+    public void ValidateRequiredConfiguration_DevelopmentWithSandboxEnabled_Passes()
+    {
+        var values = ValidConfig();
+        values["Zarinpal:MerchantId"] = "00000000-0000-0000-0000-000000000000";
+        values["Zarinpal:UseSandbox"] = "true";
+        var builder = BuildBuilder(values);
 
         Should.NotThrow(() => builder.ValidateRequiredConfiguration());
     }

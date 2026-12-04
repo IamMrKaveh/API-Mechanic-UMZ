@@ -5,6 +5,7 @@ using Application.Wallet.Features.Commands.InitiateWalletTopUp;
 using Domain.Order.ValueObjects;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Aggregates;
+using Domain.Wallet.Enums;
 using Domain.Wallet.Interfaces;
 using Microsoft.Extensions.Options;
 using SharedKernel.Abstractions.Interfaces;
@@ -78,6 +79,25 @@ public sealed class InitiateWalletTopUpHandlerTests : HandlerTestBase
 
         result.IsFailure.ShouldBeTrue();
         await AuditService.Received().LogErrorAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    private static bool IsFailedTopUp(WalletTopUp? topUp)
+        => topUp is { Status: WalletTopUpStatus.Failed };
+
+    [Fact]
+    public async Task Handle_WhenSandboxGatewayIsRejected_MarksTopUpFailedWithoutCallingGateway()
+    {
+        CurrentUserService.UserId.Returns(Guid.NewGuid());
+        _gatewayFactory.GetGateway("zarinpalsandbox")
+            .Throws(new InvalidOperationException("sandbox disabled"));
+
+        var result = await _sut.Handle(
+            new InitiateWalletTopUpCommand(50_000m, "zarinpalsandbox"), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        _topUpRepository.Received(1).Update(Arg.Is<WalletTopUp>(topUp => IsFailedTopUp(topUp)));
+        await _gateway.DidNotReceiveWithAnyArgs().InitiateAsync(
+            default!, default!, default!, default!, default, default, default);
     }
 
     [Fact]

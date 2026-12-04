@@ -45,7 +45,16 @@ public sealed class PaymentService(
         var existing = await paymentRepository.GetActiveByOrderIdAsync(orderId, ct);
         if (existing is not null)
         {
-            var startPayBase = _zarinPalOptions.UseSandbox
+            var isSandboxTransaction = existing.Gateway.Value.Equals(
+                "ZarinpalSandbox", StringComparison.OrdinalIgnoreCase);
+            if (isSandboxTransaction && _zarinPalOptions.UseSandbox != true)
+            {
+                throw new ExternalServiceException(
+                    existing.Gateway.Value,
+                    "تراکنش آزمایشی در حالت غیرسندباکس قابل ادامه نیست. تراکنش قبلی باید منقضی یا برای بازبینی ثبت شود.");
+            }
+
+            var startPayBase = isSandboxTransaction
                 ? (_zarinPalOptions.SandboxStartPayBaseUrl ?? string.Empty).TrimEnd('/')
                 : _zarinPalOptions.StartPayBaseUrl.TrimEnd('/');
             var url = $"{startPayBase}/{existing.Authority.Value}";
@@ -118,6 +127,14 @@ public sealed class PaymentService(
         var order = await orderRepository.FindByIdAsync(transaction.OrderId, ct)
             ?? throw new OrderNotFoundException(transaction.OrderId);
 
+        if (transaction.Gateway.Value.Equals("ZarinpalSandbox", StringComparison.OrdinalIgnoreCase)
+            && _zarinPalOptions.UseSandbox != true)
+        {
+            throw new ExternalServiceException(
+                transaction.Gateway.Value,
+                "تراکنش آزمایشی در حالت غیرسندباکس قابل تأیید یا تبدیل به سفارش پرداخت‌شده نیست.");
+        }
+
         if (transaction.IsSuccessful())
         {
             if (!order.IsPaid)
@@ -134,7 +151,17 @@ public sealed class PaymentService(
         if (!transaction.CanBeVerified(now))
             throw new PaymentNotVerifiableException(transaction.Authority);
 
-        var gateway = gatewayFactory.GetGateway(transaction.Gateway.Value);
+        IPaymentGateway gateway;
+        try
+        {
+            gateway = gatewayFactory.GetGateway(transaction.Gateway.Value);
+        }
+        catch (InvalidOperationException ex)
+        {
+            await auditService.LogWarningAsync(
+                $"[Payment] Gateway is unavailable for authority {authority}: {ex.Message}", ct);
+            throw new ExternalServiceException(transaction.Gateway.Value, ex.Message, ex);
+        }
 
         PaymentVerificationResult gatewayResult;
         try

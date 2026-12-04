@@ -56,6 +56,7 @@
 | `ConnectionStrings__DefaultConnection` | compose → کد (قرارداد `__`) | رشته اتصال زمان اجرا |
 | `Jwt__Key`، `Auth__OtpPepper`، `Storage__*`، `Kavenegar__ApiKey`، `ConnectionStrings__*` | `.env` → `DotEnvLoader` → کانفیگ | رازها (فاز ۰) |
 | `FeatureManagement__Payment.Callback.*`، `Zarinpal__AllowedIps__*` | `.env`/env → کانفیگ | سخت‌سازی وب‌هوک پرداخت (فاز ۲) |
+| `Zarinpal__UseSandbox`، `Zarinpal__MerchantId` | `.env`/Secret Manager → کانفیگ | Production فقط `UseSandbox=false` و Merchant واقعی ۳۶ کاراکتری و غیرصفر را می‌پذیرد؛ Sandbox صریح یا تراکنش Sandbox قدیمی موفق نمی‌شود (PAY-01) |
 | `ASPNETCORE_ENVIRONMENT` (خواندن صریح) | `InfrastructureServiceExtensions.cs` و `DBContextFactory.cs` | غیرفعال‌کردن Retry در Development و انتخاب پیکربندی design-time |
 
 تنها متغیری که کد با `Environment.GetEnvironmentVariable` می‌خواند همان `ASPNETCORE_ENVIRONMENT` است؛
@@ -81,6 +82,7 @@
 |---|---|
 | Swagger | با `Swagger:Enabled=false` خاموش می‌شود |
 | امنیت Callback پرداخت | فلگ `Payment.Callback.SignatureRequired` در Production روشن است؛ `WebhookIpWhitelistMiddleware` هم IP درگاه‌ها را محدود می‌کند |
+| درگاه واقعی و منع Sandbox | مقدار tracked `Zarinpal:UseSandbox=false` است. در Production فلگ صریح و Merchant واقعی الزامی است و آدرس‌های Sandbox رد می‌شوند. انتخاب/Resume/Verify تراکنش Sandbox به Success/Paid یا Credit کیف پول نمی‌رسد و موارد قدیمی برای انقضا یا بازبینی باقی می‌مانند |
 | Redis اجباری و TLS | در Production اعتبارسنجی، روشن‌بودن `Cache:UseRedis` و وجود `ssl=true` در رشته Redis را الزامی می‌کند |
 | آرشیو حسابرسی | `Storage:AuditArchive:Provider=S3` (به‌جای File System توسعه) |
 | لاگ | Sinkهای فعال: Console (Warning+)، `Logs/log-YYYYMMDD.json` (Warning+، ۱۴ فایل) و `Logs/errors/` (Error+، ۹۰ فایل) — پیکربندی در کد است، نه بخش `Serilog` فایل‌های تنظیمات |

@@ -25,7 +25,7 @@
 
 | ثبت | نوع | نکته |
 |---|---|---|
-| `ZarinPalOptions` | Options | Bind سکشن `Zarinpal` با `ValidateDataAnnotations` و `ValidateOnStart` |
+| `ZarinPalOptions` | Options | Bind سکشن `Zarinpal` با `ValidateDataAnnotations` و `ValidateOnStart`؛ `UseSandbox` Nullable و اجباری است و بدون مقدار صریح، Options نامعتبر می‌شود |
 | `FrontendUrlsOptions`, `ApiBaseUrlOptions` | Options | بدون `ValidateDataAnnotations` |
 | `IPaymentGatewayFactory` | Scoped | `PaymentGatewayFactory` |
 | `IPaymentService` | Scoped | `PaymentService` |
@@ -42,7 +42,8 @@
 |---|---|
 | نام خالی | درگاه پیش‌فرض بر اساس `ZarinPalOptions.UseSandbox`: `ZarinpalSandbox` یا `Zarinpal` |
 | نرمال‌سازی | حذف `-`/`_` و تشخیص `zarinpal`/`zarinpal-sandbox` (حالت‌ناوابسته) |
-| اجبار سندباکس | اگر `UseSandbox=true` و نام در خانواده زرین‌پال باشد، به `ZarinpalSandbox` هدایت می‌شود |
+| اجبار سندباکس | فقط با Opt-in صریح `UseSandbox=true`، نام خانواده زرین‌پال به `ZarinpalSandbox` هدایت می‌شود |
+| رد سندباکس | با `UseSandbox=false` یا نبود مقدار، انتخاب صریح `ZarinpalSandbox` نیز رد می‌شود؛ بنابراین Verify/Resume قدیمی به Success تبدیل نمی‌شود |
 | یافت‌نشدن | `InvalidOperationException` با پیام «درگاه پرداخت '{نام}' یافت نشد.» (در `PaymentService` به `ExternalServiceException` ترجمه می‌شود) |
 
 `GetAvailableGateways()` فهرست `GatewayName` تمام `IPaymentGateway`های ثبت‌شده را برمی‌گرداند (در عمل فقط
@@ -58,7 +59,7 @@
 | کلاینت | `HttpClient` تزریقی (Typed) | `IHttpClientFactory.CreateClient("ZarinPalSandbox")` |
 | مسیر درخواست | `request.json` (نسبی به `ApiBaseUrl`) | `pg/v4/payment/request.json` |
 | مسیر تأیید | `verify.json` | `pg/v4/payment/verify.json` |
-| مرچنت | `MerchantId` | `SandboxMerchantId`، سپس `MerchantId`، در نبود هر دو GUID صفر |
+| مرچنت | `MerchantId`؛ در Production باید GUID معتبر ۳۶ کاراکتری و غیرصفر باشد | `SandboxMerchantId`، سپس `MerchantId`، در نبود هر دو GUID صفر (فقط برای Opt-in توسعه) |
 | بازگشت نبود BaseAddress | — (از DI می‌آید) | `https://sandbox.zarinpal.com/` |
 | توضیح خالی | به درگاه ارسال می‌شود | `Wallet TopUp {orderId}` جایگزین می‌شود |
 | متادیتا | `mobile`/`email` اختیاری | در نبود مقدار، `09000000000` و `test@example.com` |
@@ -95,7 +96,7 @@
 - `MockGatewayController` (`api/v{version:apiVersion}/mock-gateway`) نیز از آن استفاده نمی‌کند و فقط در
   محیط Development یک صفحه HTML با فرم ارسال به `/api/payments/mock/callback` برمی‌گرداند؛ در غیر
   Development پاسخ ۴۰۴ است.
-- بخش تنظیمات `PaymentGateway` در `appsettings.json` (`DefaultGateway = ZarinpalSandbox` و
+- بخش تنظیمات `PaymentGateway` در `appsettings.json` (`DefaultGateway = Zarinpal` و
   `EnableMockGateway = false`) در کد **مصرف‌کننده‌ای ندارد**؛ درگاه پیش‌فرض واقعی از
   `ZarinPalOptions.UseSandbox` تعیین می‌شود.
 
@@ -120,10 +121,11 @@ TTL در `PaymentService` برابر ۳۰ دقیقه (`NonceTtl`) است و آد
 
 ## Health Check
 
-`ZarinPalHealthCheck` (`Infrastructure/Payment/ZarinPal/HealthChecks/`) یک درخواست `HEAD` به
-`SandboxApiBaseUrl` (وقتی `UseSandbox`) یا `ApiBaseUrl` می‌فرستد؛ مهلت ۵ ثانیه، نتیجه ۶۰ ثانیه در
-`IMemoryCache` کش می‌شود. `2xx` → Healthy، پاسخ ناموفق → Degraded، استثنا → Unhealthy. ثبت آن در
-`AddHealthChecks` با نام `zarinpal`، `failureStatus = Degraded` و تگ‌های `payment`, `external` است
+`ZarinPalHealthCheck` (`Infrastructure/Payment/ZarinPal/HealthChecks/`) در Production ابتدا و پیش از Cache
+یا HTTP، مقدار `UseSandbox` را بررسی می‌کند: `true` → **Degraded** بدون تماس شبکه و بدون پذیرفتن یک
+`Healthy` کش‌شده. در حالت Live یک درخواست `HEAD` به `ApiBaseUrl` و در Opt-in توسعه به `SandboxApiBaseUrl`
+می‌فرستد؛ مهلت ۵ ثانیه و کش ۶۰ ثانیه است. `2xx` → Healthy، پاسخ ناموفق → Degraded، استثنا → Unhealthy.
+ثبت آن در `AddHealthChecks` با نام `zarinpal`، `failureStatus = Degraded` و تگ‌های `payment`, `external` است
 (فهرست کامل چک‌ها در [02-architecture/cross-cutting.md](../02-architecture/cross-cutting.md)).
 
 ## نکات و محدودیت‌ها
@@ -132,8 +134,14 @@ TTL در `PaymentService` برابر ۳۰ دقیقه (`NonceTtl`) است و آد
   (۵ خطا / ۶۰ ثانیه) دارد، اما کلاینت سندباکس فقط retry دارد.
 - `PaymentReconciliationJob` برای تأیید مجدد تراکنش‌های معلق از همین `PaymentGatewayFactory` استفاده
   می‌کند؛ در خطای ارتباطی، تراکنش `MarkAsFailed` می‌شود (به [background-jobs.md](background-jobs.md)).
-- با `UseSandbox = true` (پیش‌فرض کد) هر درخواست خانواده زرین‌پال به سندباکس می‌رود؛ در محیط واقعی باید
-  این مقدار و مرچنت‌ها بازبینی شوند.
+- مقدار tracked `UseSandbox=false` است و در Production اجباری است؛ Sandbox فقط با Opt-in صریح Development
+  مجاز است. `ValidateProductionHardening` نبود کلید، Merchant نامعتبر/GUID صفر و Sandbox بودن
+  `ApiBaseUrl` یا `StartPayBaseUrl` را نیز رد می‌کند (PAY-01).
+- Resume یک تراکنش موجود URL را از درگاه ذخیره‌شده‌ی همان تراکنش می‌سازد، نه فلگ فعلی. در حالت Live،
+  Resume/Verify تراکنش Sandbox قدیمی رد می‌شود و به `MarkAsSuccess`/`MarkAsPaid` یا Credit کیف پول نمی‌رسد؛
+  حتی رکورد `Successful` سندباکس نیز نمی‌تواند یک سفارش هنوز پرداخت‌نشده را `MarkAsPaid` کند.
+  چنین تراکنش‌هایی برای انقضا یا بازبینی باقی می‌مانند.
+- روش `zarinpal-sandbox` فقط با Sandbox فعال Seed و Resolve می‌شود و در حالت Live به پرداخت واقعی Alias نمی‌شود.
 - بازپرداخت سمت درگاه فراخوانی نمی‌شود؛ `PaymentService` متد Refund درگاه ندارد (توضیح بیزینسی در
   [03-modules/payments.md](../03-modules/payments.md)).
 - سرویس nonce در حالت سندباکس هم صادر می‌شود؛ مصرف آن تنها با فلگ امضای وب‌هوک اجباری می‌شود.

@@ -6,7 +6,8 @@ namespace Infrastructure.Payment.ZarinPal.HealthChecks;
 public sealed class ZarinPalHealthCheck(
     IHttpClientFactory httpClientFactory,
     IOptions<ZarinPalOptions> options,
-    IMemoryCache cache) : IHealthCheck
+    IMemoryCache cache,
+    IHostEnvironment hostEnvironment) : IHealthCheck
 {
     private const string CacheKey = "healthcheck:zarinpal";
     private static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(60);
@@ -15,11 +16,17 @@ public sealed class ZarinPalHealthCheck(
         HealthCheckContext context,
         CancellationToken cancellationToken = default)
     {
+        var settings = options.Value;
+        if (hostEnvironment.IsProduction() && settings.UseSandbox == true)
+        {
+            return HealthCheckResult.Degraded(
+                "ZarinPal is configured in Sandbox mode in Production. Real payments are disabled.");
+        }
+
         if (cache.TryGetValue(CacheKey, out HealthCheckResult cached))
             return cached;
 
-        var settings = options.Value;
-        var baseUrl = settings.UseSandbox ? settings.SandboxApiBaseUrl : settings.ApiBaseUrl;
+        var baseUrl = settings.UseSandbox == true ? settings.SandboxApiBaseUrl : settings.ApiBaseUrl;
 
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
