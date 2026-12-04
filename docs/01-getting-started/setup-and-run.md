@@ -3,17 +3,17 @@
 این سند مسیر عملی اجرای پروژه را روی ماشین توسعه می‌دهد: پیش‌نیازها، آماده‌سازی PostgreSQL،
 اعمال مایگریشن‌ها با dotnet-ef و اجرای API. کد روی PostgreSQL اجرا می‌شود و
 `docker-compose.yml` هم اکنون PostgreSQL (با digest پین‌شده) بالا می‌آورد و
-`migrate.sql` را روی دیتابیس تازه اعمال می‌کند؛ به‌روزرسانی مربوطه در
+مایگریشن‌های EF را با `dotnet ef database update` روی دیتابیس تازه اعمال می‌کند؛ جزئیات در
 [07-operations/deployment.md](../07-operations/deployment.md) آمده است.
 
 ## پیش‌نیازها
 
 | پیش‌نیاز | نسخه / منبع | توضیح |
 |---|---|---|
-| .NET SDK | `9.0.314` طبق `global.json` (با `rollForward: latestFeature`) | بدون نصب این نسخه، build با خطای SDK مواجه می‌شود |
-| PostgreSQL | نسخه‌ای سازگار با Npgsql 9 | سرور اجرا؛ می‌تواند لوکال، Docker یا سرویس ابری باشد |
+| .NET SDK | `11.0.100` طبق `global.json` (با `rollForward: latestFeature`) | همه پروژه‌ها `net11.0` هستند؛ بدون SDK سازگار، build با خطای SDK مواجه می‌شود |
+| PostgreSQL | نسخه‌ای سازگار با Npgsql 11 | سرور اجرا؛ می‌تواند لوکال، Docker یا سرویس ابری باشد |
 | Docker | هر engine سازگار با API داکر | برای تست‌های یکپارچه (Testcontainers) لازم است؛ جزئیات در [06-testing/testing-strategy.md](../06-testing/testing-strategy.md) |
-| dotnet-ef | `9.0.17` طبق manifest محلی (`dotnet-tools.json`) | با `dotnet tool restore` نصب می‌شود |
+| dotnet-ef | `11.0.0` طبق `.config/dotnet-tools.json` | با `dotnet tool restore` نصب می‌شود |
 
 > **docker-compose محلی:** سرویس `db` تصویر `postgres:16-alpine@sha256:...` (digest پین‌شده)
 > را با کاربر/رمز/نام پایگاه‌دادهٔ متغیرهای `POSTGRES_USER`/`POSTGRES_PASSWORD`/`POSTGRES_DB`

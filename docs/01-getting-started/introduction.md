@@ -1,6 +1,6 @@
 # معرفی پروژه
 
-Mechanic API بک‌اند فروشگاهی اینترنتی روی .NET 9 است که با معماری Clean و CQRS ساخته شده و
+Mechanic API بک‌اند فروشگاهی اینترنتی روی .NET 11 است که با معماری Clean و CQRS ساخته شده و
 ۲۱ ماژول دامنه‌ای (از کاتالوگ محصول تا کیف پول و انبار) دارد. این سند هدف دامنه، فهرست
 تکنولوژی‌های اصلی خوانده‌شده از فایل‌های csproj و شمارش پروژه‌های Solution را پوشش می‌دهد.
 
@@ -16,35 +16,35 @@ Mechanic API بک‌اند فروشگاهی اینترنتی روی .NET 9 اس�
 
 ## تکنولوژی‌ها و وابستگی‌های کلیدی
 
-مقادیر زیر مستقیماً از فایل‌های csproj استخراج شده‌اند. همه پروژه‌ها `net9.0` با
+مقادیر زیر مستقیماً از فایل‌های csproj استخراج شده‌اند. همه پروژه‌ها `net11.0` با
 `Nullable=enable` و `ImplicitUsings=enable` هدف‌گذاری شده‌اند.
 
 | فناوری | پکیج و نسخه | نقش |
 |---|---|---|
-| .NET SDK | `9.0.314` (در `global.json` با `rollForward: latestFeature`) | پلتفرم اجرا |
+| .NET SDK | `11.0.100` (در `global.json` با `rollForward: latestFeature`) | پلتفرم اجرا |
 | ASP.NET Core | `Microsoft.NET.Sdk.Web` در `Presentation/Presentation.csproj` | میزبانی API با کنترلرهای attribute-routed |
-| EF Core | `Microsoft.EntityFrameworkCore` 9.0.17 + `Npgsql.EntityFrameworkCore.PostgreSQL` 9.0.0 | ORM روی PostgreSQL |
+| EF Core | `Microsoft.EntityFrameworkCore` 11.0.0 + `Npgsql.EntityFrameworkCore.PostgreSQL` 11.0.0 | ORM روی PostgreSQL |
 | Dapper | `Dapper` 2.1.66 | کوئری‌های سبک ADO.NET (`Application/Common/Contracts/ISqlConnectionFactory.cs`) |
 | MediatR | `MediatR` 14.0.0 | مدیاتور Command/Query و انتشار Domain Event |
 | FluentValidation | `FluentValidation` 12.1.1 | اعتبارسنجی ورودی Command/Query |
 | Mapster | `Mapster` 10.0.7 | نگاشت دامنه به DTO |
-| Redis | `StackExchange.Redis` 2.10.14 + `Microsoft.Extensions.Caching.StackExchangeRedis` 9.0.17 | کش، قفل توزیع‌شده، idempotency، ذخیره کلید DataProtection |
+| Redis | `StackExchange.Redis` 2.10.14 + `Microsoft.Extensions.Caching.StackExchangeRedis` 11.0.0 | کش، قفل توزیع‌شده، idempotency، ذخیره کلید DataProtection |
 | Elasticsearch | `Elastic.Clients.Elasticsearch` 9.3.4 | موتور جست‌وجو با Outbox اختصاصی |
 | AWS S3 | `AWSSDK.S3` 4.0.20.2 | ذخیره فایل و آرشیو حسابرسی |
 | Kavenegar | `Kavenegar` 1.2.5 | ارسال SMS/OTP |
 | زرین‌پال | پیاده‌سازی داخلی در `Infrastructure/Payment/ZarinPal` | درگاه پرداخت (در csproj پکیجی برای آن نیست) |
-| احراز هویت | `Microsoft.AspNetCore.Authentication.JwtBearer` و `.Google` 9.0.17 | JWT Bearer و OAuth گوگل |
+| احراز هویت | `Microsoft.AspNetCore.Authentication.JwtBearer` و `.Google` 11.0.0 | JWT Bearer و OAuth گوگل |
 | BCrypt | `BCrypt.Net-Next` 4.0.3 | هش پسورد (`Infrastructure/Security/Services/PasswordHasher.cs`) |
-| Serilog | `Serilog.AspNetCore` 9.0.0 + Sinkهای Console/File | لاگ‌گیری ساختاریافته |
+| Serilog | `Serilog.AspNetCore` 10.0.0 + Sinkهای Console/File | لاگ‌گیری ساختاریافته |
 | OpenTelemetry | 1.17.0 با Exporter OTLP | Trace و متریک |
 | Feature Flags | `Microsoft.FeatureManagement` 4.6.0 | سوییچ قابلیت‌ها (`SharedContracts/FeatureManagement`) |
-| نسخه‌بندی API | `Asp.Versioning.Mvc` و `.ApiExplorer` 8.1.1 | نسخه‌بندی URL-segment |
-| Swagger | `Swashbuckle.AspNetCore` 9.0.6 (+ Annotations) و `Scalar.AspNetCore` 1.2.3 | مستندسازی OpenAPI |
+| نسخه‌بندی API | `Asp.Versioning.Mvc` و `.ApiExplorer` 10.2.1 | نسخه‌بندی URL-segment |
+| Swagger | `Swashbuckle.AspNetCore` 10.3.0 (+ Annotations) و `Scalar.AspNetCore` 2.18.0 | مستندسازی OpenAPI |
 | Rate Limiting | `AspNetCoreRateLimit` 5.0.0 + `System.Threading.RateLimiting` داخلی | محدودسازی نرخ |
 | Quartz | `Quartz` 3.13.0 | در csproj ارجاع شده اما در کد هیچ استفاده‌ای از آن یافت نشد؛ Jobها با `BackgroundService` نوشته شده‌اند |
-| Key Vault | `Azure.Identity` 1.11.4 + `Azure.Security.KeyVault.Secrets` 4.6.0 | ارجاع در `Infrastructure/Infrastructure.csproj`؛ استفاده فعال از آن در کد فعلی مشخص نیست |
+| Key Vault | `Azure.Identity` 1.21.0 + `Azure.Security.KeyVault.Secrets` 4.6.0 | ارجاع در `Infrastructure/Infrastructure.csproj`؛ استفاده فعال از آن در کد فعلی مشخص نیست |
 
-ابزارها: `dotnet-ef` 9.0.17 در manifest محلی (`dotnet-tools.json` و نسخه تکراری `.config/dotnet-tools.json`)،
+ابزارها: `dotnet-ef` 11.0.0 در `.config/dotnet-tools.json`،
 gitleaks و pre-commit (جزئیات در [07-operations/security.md](../07-operations/security.md)).
 
 ## نمای کلی Solution

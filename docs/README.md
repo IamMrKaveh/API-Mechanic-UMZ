@@ -6,7 +6,7 @@
 
 ## درباره پروژه
 
-Mechanic API یک API فروشگاهی اینترنتی روی .NET 9 است که با معماری Clean و الگوی CQRS سازمان‌دهی شده است.
+Mechanic API یک API فروشگاهی اینترنتی روی .NET 11 است که با معماری Clean و الگوی CQRS سازمان‌دهی شده است.
 دامنه در ۲۱ ماژول مستقل (کاتالوگ، سفارش، پرداخت، کیف پول، انبار، تخفیف، نظر و ...) تقسیم شده و هر ماژول به‌صورت عمودی در
 لایه‌های `Domain`، `Application`، `Infrastructure` و `Presentation` امتداد یافته است. ذخیره‌سازی روی PostgreSQL با EF Core،
 کش و قفل توزیع‌شده روی Redis، جست‌وجو روی Elasticsearch و پیام‌رسانی داخلی بر پایه Outbox و MediatR است.
@@ -14,11 +14,13 @@ Mechanic API یک API فروشگاهی اینترنتی روی .NET 9 است ک�
 | مشخصه | مقدار |
 |---|---|
 | Solution | `API.sln` با ۷ پروژه |
-| نسخه SDK | `9.0.314` (طبق `global.json`) |
+| نسخه SDK | `11.0.100` (طبق `global.json`) |
 | دیتابیس | PostgreSQL / Npgsql (`Infrastructure/Persistence/Context/DBContext.cs`) |
 | الگوی درخواست | CQRS با MediatR ۱۴ و FluentValidation |
 | نقطه ورود اجرا | `Presentation/Program.cs` |
 | نام‌های به‌کاررفته در کد | عنوان Swagger: «Ledka API» — نام برنامه در لاگ Serilog: «Mechanic.Api» |
+
+گزارش آخرین Migration زیرساخت: [DOTNET11-MIGRATION-REPORT.md](../DOTNET11-MIGRATION-REPORT.md).
 
 ## نقشه اسناد موجود
 

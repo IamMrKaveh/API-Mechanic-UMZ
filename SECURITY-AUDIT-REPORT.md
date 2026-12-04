@@ -1,4 +1,6 @@
-# گزارش ممیزی امنیتی پروژه Mechanic.Api (.NET 10)
+# گزارش ممیزی امنیتی پروژه Mechanic.Api (.NET 11)
+
+> وضعیت زیرساخت و نتایج تأیید .NET 11 در [DOTNET11-MIGRATION-REPORT.md](DOTNET11-MIGRATION-REPORT.md) ثبت شده است.
 
 **تاریخ:** ۲۰۲۶-۱۰-۱۸
 **دامنه:** بررسی کامل Solution (Application, Domain, Infrastructure, Presentation, SharedKernel, SharedContracts) + پیکربندی (appsettings, Docker, CI) با تمرکز بر OWASP Top 10.

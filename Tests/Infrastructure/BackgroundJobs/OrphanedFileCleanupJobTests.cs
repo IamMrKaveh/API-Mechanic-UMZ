@@ -47,7 +47,7 @@ public class OrphanedFileCleanupJobTests(PostgresContainerFixture fixture) : Int
         media.ClearDomainEvents();
         Context.Medias.Add(media);
         await Context.SaveChangesAsync(ct);
-        await Context.Database.ExecuteSqlInterpolatedAsync(
+        await Context.Database.ExecuteSqlAsync(
             $"UPDATE \"Medias\" SET \"DeletedAt\" = {deletedAt} WHERE \"Id\" = {media.Id.Value}");
         Context.ChangeTracker.Clear();
         return media;

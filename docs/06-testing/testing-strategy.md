@@ -35,7 +35,7 @@
 | `Respawn` | 7.0.0 | ریست دیتابیس بین تست‌ها |
 | `Xunit.SkippableFact` | 1.5.61 | ساخت Skip پویا (جزئیات در بخش نکات) |
 | `coverlet.collector` | 10.1.0 | پوشش کد |
-| `Microsoft.AspNetCore.Mvc.Testing` | 10.0.13 | ارجاع شده اما استفاده نمی‌شود — هیچ `WebApplicationFactory` یا تست HTTP در ریپو وجود ندارد |
+| `Microsoft.AspNetCore.Mvc.Testing` | 11.0.0 | ارجاع شده اما استفاده نمی‌شود — هیچ `WebApplicationFactory` یا تست HTTP در ریپو وجود ندارد |
 
 ## تست واحد به تفکیک لایه
 

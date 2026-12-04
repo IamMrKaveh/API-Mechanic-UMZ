@@ -95,19 +95,24 @@ public class RequestPhoneChangeOtpHandlerTests : HandlerTestBase
         result.ShouldBeSuccess();
 
         await _otpRepository.Received(1).AddAsync(
-            Arg.Is<UserOtpAggregate>(o =>
-                o.Purpose == OtpPurpose.PhoneVerification &&
-                o.TargetPhoneNumber != null &&
-                o.TargetPhoneNumber.Value == "09123456789" &&
-                o.UserId.Value == _userGuid),
+            Arg.Is<UserOtpAggregate>(o => IsTargetOtp(o, _userGuid)),
             Arg.Any<CancellationToken>());
 
         await _otpService.Received(1).SendOtpAsync(
-            Arg.Is<PhoneNumber>(p => p.Value == "09123456789"),
+            Arg.Is<PhoneNumber>(p => IsTargetPhoneNumber(p)),
             Arg.Any<OtpCode>(),
             OtpPurpose.PhoneVerification,
             Arg.Any<CancellationToken>());
     }
+
+    private static bool IsTargetOtp(UserOtpAggregate? otp, Guid userId)
+        => otp is not null
+            && otp.Purpose == OtpPurpose.PhoneVerification
+            && otp.TargetPhoneNumber is { Value: "09123456789" }
+            && otp.UserId.Value == userId;
+
+    private static bool IsTargetPhoneNumber(PhoneNumber? phoneNumber)
+        => phoneNumber is { Value: "09123456789" };
 
     [Fact]
     public async Task Handle_WhenSendingFails_ReturnsFailureAndDoesNotSave()

@@ -27,7 +27,7 @@ public sealed class OutboxProcessor(
                 await context.Database.BeginTransactionAsync(ct);
 
             var messages = await context.OutboxMessages
-                .FromSqlInterpolated($"""
+                .FromSql($"""
                     SELECT * FROM "OutboxMessages"
                     WHERE "processed_at" IS NULL
                       AND "is_poisoned" = false

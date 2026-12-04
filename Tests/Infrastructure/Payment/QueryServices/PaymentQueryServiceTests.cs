@@ -84,7 +84,7 @@ public class PaymentQueryServiceTests(PostgresContainerFixture fixture) : IAsync
     }
 
     private async Task SetCreatedAtAsync(Guid transactionId, DateTime createdAt)
-        => await _context.Database.ExecuteSqlInterpolatedAsync(
+        => await _context.Database.ExecuteSqlAsync(
             $"UPDATE \"PaymentTransactions\" SET \"CreatedAt\" = {createdAt} WHERE \"Id\" = {transactionId}");
 
     private async Task<PaymentTransactionBuilder> NewTransactionBuilderAsync(

@@ -225,9 +225,9 @@ public class NotificationQueryServiceTests(PostgresContainerFixture fixture) : I
 
         var olderDate = new DateTime(2026, 5, 1, 8, 0, 0, DateTimeKind.Utc);
         var newerDate = new DateTime(2026, 5, 2, 8, 0, 0, DateTimeKind.Utc);
-        await Context.Database.ExecuteSqlInterpolatedAsync(
+        await Context.Database.ExecuteSqlAsync(
             $"UPDATE \"Notifications\" SET \"CreatedAt\" = {olderDate} WHERE \"Id\" = {older.Id.Value}");
-        await Context.Database.ExecuteSqlInterpolatedAsync(
+        await Context.Database.ExecuteSqlAsync(
             $"UPDATE \"Notifications\" SET \"CreatedAt\" = {newerDate} WHERE \"Id\" = {newer.Id.Value}");
         Context.ChangeTracker.Clear();
 

@@ -98,7 +98,7 @@ public class PaymentReconciliationJobTests(PostgresContainerFixture fixture) : I
         transaction.ClearDomainEvents();
         Context.PaymentTransactions.Add(transaction);
         await Context.SaveChangesAsync(ct);
-        await Context.Database.ExecuteSqlInterpolatedAsync(
+        await Context.Database.ExecuteSqlAsync(
             $"UPDATE \"PaymentTransactions\" SET \"CreatedAt\" = {FixedNow.AddHours(-13)} WHERE \"Id\" = {transaction.Id.Value}");
         Context.ChangeTracker.Clear();
         return transaction;

@@ -76,7 +76,7 @@ public class InventoryReservationExpiryJobTests(PostgresContainerFixture fixture
             .BuildReserve();
         Context.StockLedgerEntries.Add(entry);
         await Context.SaveChangesAsync(ct);
-        await Context.Database.ExecuteSqlInterpolatedAsync(
+        await Context.Database.ExecuteSqlAsync(
             $"UPDATE \"StockLedgerEntries\" SET \"CreatedAt\" = {createdAt} WHERE \"Id\" = {entry.Id.Value}");
         Context.ChangeTracker.Clear();
         return variant.Id;

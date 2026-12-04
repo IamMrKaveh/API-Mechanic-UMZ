@@ -15,7 +15,7 @@ public class UserSessionBuilder
     private RefreshToken _refreshToken = RefreshToken.Generate();
     private DeviceInfo _deviceInfo = DeviceInfo.Create(Faker.Internet.UserAgent());
     private IpAddress _ipAddress = IpAddress.Create(Faker.Internet.Ip());
-    private DateTime _expiresAt = DateTime.UtcNow.AddDays(7);
+    private DateTime? _expiresAt;
 
     public UserSessionBuilder WithId(SessionId id)
     {
@@ -65,6 +65,17 @@ public class UserSessionBuilder
         return this;
     }
 
-    public UserSession Build(DateTime? now = null) =>
-        UserSession.Create(_id, _userId, RefreshTokenHasher.Hash(_refreshToken.Value), _deviceInfo, _ipAddress, _expiresAt, now ?? DateTime.UtcNow);
+    public UserSession Build(DateTime? now = null)
+    {
+        var reference = now ?? DateTime.UtcNow;
+        var expiresAt = _expiresAt ?? reference.AddDays(7);
+        return UserSession.Create(
+            _id,
+            _userId,
+            RefreshTokenHasher.Hash(_refreshToken.Value),
+            _deviceInfo,
+            _ipAddress,
+            expiresAt,
+            reference);
+    }
 }

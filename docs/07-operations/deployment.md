@@ -10,8 +10,8 @@
 
 | مرحله | ایمیج | اقدامات |
 |---|---|---|
-| `build` | `mcr.microsoft.com/dotnet/sdk:10.0@sha256:9ef70f...` (digest پین‌شده) | کپی کل context فیلترشده (`.dockerignore`)، `dotnet restore Presentation/Presentation.csproj`، سپس publish با `-c ${BUILD_CONFIGURATION}` (پیش‌فرض Release) و `/p:PublishTrimmed=true` / `/p:PublishSingleFile=true` |
-| `final` | `mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:a34617c...` (digest پین‌شده) | کپی خروجی به `/app`، کاربر غیر root `appuser` (uid 1000)، `EXPOSE 8080`، `HEALTHCHECK` روی `http://localhost:8080/health/live` هر ۳۰ ثانیه، `ENTRYPOINT ["dotnet", "Presentation.dll"]` |
+| `build` | `mcr.microsoft.com/dotnet/sdk:11.0@sha256:df45bb...` (digest پین‌شده) | کپی کل context فیلترشده (`.dockerignore`)، `dotnet restore Presentation/Presentation.csproj`، سپس publish با `-c ${BUILD_CONFIGURATION}` (پیش‌فرض Release)، `SelfContained=false` و بدون Trimming؛ MVC از Trimming پشتیبانی امن نمی‌کند |
+| `final` | `mcr.microsoft.com/dotnet/aspnet:11.0-alpine@sha256:d39b72...` (digest پین‌شده) | کپی خروجی به `/app`، کاربر غیر root `appuser` (uid 1000)، `EXPOSE 8080`، `HEALTHCHECK` روی `http://localhost:8080/health/live` هر ۳۰ ثانیه، `ENTRYPOINT ["dotnet", "Presentation.dll"]` |
 
 تصاویر با digest پین شده‌اند (تگ‌های mcr قابل force-push هستند؛ نمونهٔ TeamPCP februar 2026).
 `docker/db-init.Dockerfile` همان digest مرحلهٔ build را برای جاب مایگریشن محلی استفاده می‌کند؛
@@ -97,7 +97,7 @@
 | `extract.py` | اسکریپت پایتون مستقل (۳۷۴ خط) برای استخراج فایل‌های کد از خروجی متنی LLM — بلوک‌های `@@FILE ... @@END` را می‌خواند و روی دیسک می‌نویسد؛ ابزار کمکی زمان scaffold اولیه پروژه | در سولوشن NET. یا csproj/sln مصرف نمی‌شود؛ اگر دیگر لازم نیست قابل حذف است |
 | `extract.txt` | فایل ورودی پیش‌فرض `extract.py` (هر دو در یک مسیر جای‌گذاری شده‌اند) | فعلاً خالی (فقط یک خط جدید) و بدون محتوا |
 | `using` و `Domain.Product.ValueObjects;` | دو فایل صفر بایتی؛ نام‌ها تکه‌های جدا‌شده جمله `using Domain.Product.ValueObjects;` در C# هستند — به‌نظر می‌رسد حاصل paste اشتباه این جمله در پوسته بوده که به‌جای کامپایل به‌صورت ریدایرکت دو فایل ساخته | artifact تصادفی؛ در کد مصرف نمی‌شود و قابل حذف است |
-| `.config/dotnet-tools.json` | Manifest رسمی ابزارهای NET. — نسخه `dotnet-ef` را روی `9.0.17` قفل می‌کند | معتبر و مرتبط؛ با `dotnet tool restore` مصرف می‌شود (دستورهای ef در [setup-and-run.md](../01-getting-started/setup-and-run.md)) |
+| `.config/dotnet-tools.json` | Manifest رسمی ابزارهای NET. — نسخه `dotnet-ef` را روی `11.0.0` قفل می‌کند | معتبر و مرتبط؛ با `dotnet tool restore` مصرف می‌شود (دستورهای ef در [setup-and-run.md](../01-getting-started/setup-and-run.md)) |
 
 ## اسناد مرتبط
 
