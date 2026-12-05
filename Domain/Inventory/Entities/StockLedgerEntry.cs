@@ -100,6 +100,15 @@ public sealed class StockLedgerEntry : Entity<StockLedgerEntryId>, IAuditable
         return entry;
     }
 
+    public static StockLedgerEntry ReservationReviewRequired(
+        VariantId variantId,
+        int balanceAfter,
+        string referenceNumber,
+        DateTime now,
+        string reason)
+        => Create(variantId, StockEventType.ReservationReviewRequired, 0, balanceAfter,
+            0, referenceNumber, reason, null, now: now);
+
     public static StockLedgerEntry Adjustment(
         VariantId variantId,
         int delta,

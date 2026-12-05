@@ -1,6 +1,4 @@
 using Domain.Inventory.Enums;
-using Domain.Inventory.ValueObjects;
-using Domain.Variant.ValueObjects;
 using Infrastructure.BackgroundJobs.Options;
 
 namespace Infrastructure.BackgroundJobs;
@@ -10,6 +8,7 @@ public sealed class InventoryReservationExpiryJob(
     IOptions<ReservationExpiryOptions> options,
     IDateTimeProvider dateTimeProvider) : BackgroundService
 {
+    private const int BatchSize = 100;
     private readonly TimeSpan _interval = TimeSpan.FromMinutes(5);
     private readonly ReservationExpiryOptions _options = options.Value;
     private static readonly TimeSpan LockExpiry = TimeSpan.FromMinutes(10);
@@ -28,7 +27,7 @@ public sealed class InventoryReservationExpiryJob(
             {
                 using var lockScope = scopeFactory.CreateScope();
                 var distributedLock = lockScope.ServiceProvider.GetRequiredService<IDistributedLock>();
-                
+
                 await using var lockHandle = await distributedLock.AcquireAsync(
                     "jobs:inventory-reservation-expiry", LockExpiry, ct);
 
@@ -58,74 +57,71 @@ public sealed class InventoryReservationExpiryJob(
         var inventoryService = scope.ServiceProvider.GetRequiredService<IInventoryService>();
         var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
 
-        var expiredGroups = await GetExpiredReservationGroupsAsync(scope, ct);
-
-        if (!expiredGroups.Any()) return;
+        var expiredReferences = await GetExpiredReferencesAsync(scope, ct);
+        if (expiredReferences.Count == 0)
+            return;
 
         await auditService.LogInformationAsync(
-            $"Found {expiredGroups.Count} expired reservation groups to release.", ct);
+            $"Found {expiredReferences.Count} expired reservation references to release.", ct);
 
-        foreach (var group in expiredGroups)
+        foreach (var referenceNumber in expiredReferences)
         {
             try
             {
-                ServiceResult result;
-
-                if (!string.IsNullOrEmpty(group.ReferenceNumber))
-                {
-                    result = await inventoryService.RollbackReservationsAsync(group.ReferenceNumber, ct);
-                }
-                else
-                {
-                    result = await inventoryService.ReleaseReservationAsync(
-                        group.VariantId,
-                        StockQuantity.Create(group.TotalQuantity),
-                        $"EXPIRY-{group.VariantId.Value}",
-                        "آزادسازی خودکار رزرو منقضی‌شده",
-                        ct);
-                }
-
+                var result = await inventoryService.RollbackReservationsAsync(referenceNumber, ct);
                 if (!result.IsSuccess)
                 {
                     await auditService.LogWarningAsync(
-                        $"Failed to release expired reservation for Variant {group.VariantId.Value}", ct);
+                        $"Failed to release expired reservations for reference {referenceNumber}.", ct);
                 }
             }
             catch (Exception ex)
             {
                 await auditService.LogErrorAsync(
-                    $"Error releasing expired reservation for Variant {group.VariantId.Value}: {ex.Message}", ct);
+                    $"Error releasing expired reservations for reference {referenceNumber}: {ex.Message}", ct);
             }
         }
     }
 
-    private async Task<List<(VariantId VariantId, string? ReferenceNumber, int TotalQuantity)>>
-       GetExpiredReservationGroupsAsync(IServiceScope scope, CancellationToken ct)
+    private async Task<List<string>> GetExpiredReferencesAsync(
+        IServiceScope scope,
+        CancellationToken ct)
     {
         var context = scope.ServiceProvider.GetRequiredService<Persistence.Context.DBContext>();
-        var now = dateTimeProvider.UtcNow;
-        var cutoff = now.AddMinutes(-_options.ExpiryMinutes);
+        var cutoff = dateTimeProvider.UtcNow.AddMinutes(-_options.ExpiryMinutes);
 
-        var expiredEntries = await context.StockLedgerEntries
-            .Where(e =>
-                e.EventType == StockEventType.Reservation &&
-                e.CreatedAt < cutoff &&
-                e.ReferenceNumber != null &&
-                !context.StockLedgerEntries.Any(r =>
-                    r.ReferenceNumber == e.ReferenceNumber &&
-                    (r.EventType == StockEventType.ReservationRelease ||
-                     r.EventType == StockEventType.ReservationCommit)))
-            .GroupBy(e => new { VariantIdValue = e.VariantId.Value, e.ReferenceNumber })
+        var groups = await context.StockLedgerEntries
+            .Where(e => e.ReferenceNumber != null)
+            .GroupBy(e => e.ReferenceNumber)
             .Select(g => new
             {
-                g.Key.VariantIdValue,
-                g.Key.ReferenceNumber,
-                TotalQuantity = g.Sum(e => Math.Abs(e.QuantityDelta))
+                g.Key,
+                Reserved = g.Sum(e => e.EventType == StockEventType.Reservation
+                    ? -e.QuantityDelta
+                    : 0),
+                Released = g.Sum(e => e.EventType == StockEventType.ReservationRelease
+                    ? e.QuantityDelta
+                    : 0),
+                Committed = g.Sum(e => e.EventType == StockEventType.ReservationCommit
+                    ? -e.QuantityDelta
+                    : 0),
+                LastAttemptAt = g.Where(e =>
+                    e.EventType == StockEventType.Reservation ||
+                    e.EventType == StockEventType.ReservationRelease)
+                    .Max(e => (DateTime?)e.CreatedAt),
+                HasReviewMarker = g.Any(e => e.EventType == StockEventType.ReservationReviewRequired)
             })
+            .Where(g =>
+                g.Reserved - g.Released - g.Committed > 0 &&
+                g.LastAttemptAt < cutoff &&
+                !g.HasReviewMarker)
+            .OrderBy(g => g.LastAttemptAt)
+            .Take(BatchSize)
             .ToListAsync(ct);
 
-        return expiredEntries
-            .Select(e => (VariantId.From(e.VariantIdValue), e.ReferenceNumber, e.TotalQuantity))
+        return groups
+            .Select(g => g.Key!)
+            .Distinct(StringComparer.Ordinal)
             .ToList();
     }
 }

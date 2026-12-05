@@ -38,7 +38,7 @@
 | Job | دوره | قفل | کار |
 |---|---|---|---|
 | `ExpiredOrderCleanupJob` | هر ۳۰ دقیقه | `jobs:expired-order-cleanup` (۱۰ دقیقه) | `FindPendingExpiredAsync` (وضعیت‌های Created/Reserved/Pending با عمر بیش از ۳۰ دقیقه) → `order.Expire(...)` و ذخیره؛ لاگ «{n} سفارش منقضی‌شده پردازش شد.» |
-| `InventoryReservationExpiryJob` | هر ۵ دقیقه | `jobs:inventory-reservation-expiry` (۱۰ دقیقه) | یافتن ردیف‌های `Reservation` در `StockLedgerEntries` بدون ردیف آزادسازی/تأیید متناظر و قدیمی‌تر از `ReservationExpiry:ExpiryMinutes` (پیش‌فرض ۳۰) → `RollbackReservationsAsync` بر اساس شماره مرجع یا `ReleaseReservationAsync` با دلیل «آزادسازی خودکار رزرو منقضی‌شده» |
+| `InventoryReservationExpiryJob` | هر ۵ دقیقه | `jobs:inventory-reservation-expiry` (۱۰ دقیقه) | گروه‌بندی بر اساس Reference و محاسبه‌ی `Reservation − Release − Commit`؛ دسته حداکثر ۱۰۰ مرجع به‌ترتیب آخرین تلاش آزادسازی → `RollbackReservationsAsync` فقط یک بار در Run. ناسازگاری → `ReservationReviewRequired` + Audit و حذف از انتخاب بعدی. Release/Commit برای واریانت نامحدود نیز ثبت می‌شود |
 
 ### پرداخت
 

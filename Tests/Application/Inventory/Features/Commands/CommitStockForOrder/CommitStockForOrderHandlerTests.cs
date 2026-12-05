@@ -55,7 +55,7 @@ public class CommitStockForOrderHandlerTests : HandlerTestBase
         InventoryDomainService.Reserve(inv, StockQuantity.Create(4), "ORDER-2", DateTime.UtcNow).ShouldBeSuccess();
 
         _inventoryRepository
-            .GetByVariantIdAsync(inv.VariantId, Arg.Any<CancellationToken>())
+            .GetByVariantIdWithLedgerAsync(inv.VariantId, Arg.Any<CancellationToken>())
             .Returns(inv);
 
         var command = new CommitStockForOrderCommand(new[]
@@ -81,7 +81,7 @@ public class CommitStockForOrderHandlerTests : HandlerTestBase
     public async Task Handle_WhenInventoryMissing_ThrowsDomainException()
     {
         _inventoryRepository
-            .GetByVariantIdAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
+            .GetByVariantIdWithLedgerAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
             .Returns((Inv?)null);
 
         var command = new CommitStockForOrderCommand(new[]
@@ -98,7 +98,7 @@ public class CommitStockForOrderHandlerTests : HandlerTestBase
     {
         var inv = new InventoryBuilder().WithInitialStock(10).Build();
         _inventoryRepository
-            .GetByVariantIdAsync(inv.VariantId, Arg.Any<CancellationToken>())
+            .GetByVariantIdWithLedgerAsync(inv.VariantId, Arg.Any<CancellationToken>())
             .Returns(inv);
 
         var command = new CommitStockForOrderCommand(new[]

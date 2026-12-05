@@ -23,8 +23,8 @@
 | `IncreaseStock` | مقدار باید مثبت باشد؛ `IsUnlimited` را خاموش می‌کند؛ دفتر `StockIn`؛ صدور `StockIncreasedEvent` |
 | `DecreaseStock` | در حالت نامحدود رد می‌شود؛ بدون منفی‌شدن (`TrySubtract`)؛ دفتر `Adjustment` با مقدار منفی؛ صدور `StockDecreasedEvent` |
 | `ReserveStock` | جلوگیری از رزرو بیش از موجودی آزاد؛ افزایش `ReservedQuantity`؛ دفتر `Reserve`؛ صدور `StockReservedEvent` |
-| `ReleaseReservation` | آزادسازی `min(quantity, ReservedQuantity)`؛ دفتر `ReleaseReservation`؛ صدور `StockReservationReleasedEvent` |
-| `ConfirmReservation` | الزام `ReservedQuantity >= quantity` (وگرنه `Inventory.InsufficientReservation`)؛ کاهش هم‌زمان موجودی و رزرو؛ دفتر `CommitReservation`؛ صدور `StockCommittedEvent` |
+| `ReleaseReservation` | آزادسازی `min(quantity, GetOutstandingReservationQuantity(reference))`؛ دفتر `ReleaseReservation`؛ صدور `StockReservationReleasedEvent`. باقی‌مانده = Reservation − Release − Commit برای همان Reference؛ مقدار ناسازگار به `Inventory.ReservationMismatch` و رویداد `ReservationReviewRequired` می‌رسد، نه کاهش اجباری موجودی |
+| `ConfirmReservation` | الزام باقی‌مانده‌ی همان Reference (وگرنه `Inventory.InsufficientReservation`)؛ کاهش هم‌زمان موجودی و رزرو برای واریانت محدود؛ دفتر `CommitReservation` برای محدود و نامحدود؛ صدور `StockCommittedEvent` |
 | `AdjustStock` / `AdjustStockTo` | تنظیم دستی؛ `AdjustStockTo` اختلاف را به `IncreaseStock`/`DecreaseStock` می‌سپارد؛ دفتر `Adjustment`؛ صدور `StockAdjustedEvent` |
 | `ReturnStock` | برگرداندن مرجوعی به موجودی؛ دفتر `StockIn`؛ صدور `StockRestoredEvent` |
 | `RecordDamage` | کسر ضایعات با یادداشت «ضایعات: {reason}»؛ **رویدادی صادر نمی‌کند** |
@@ -45,8 +45,8 @@
 `Adjustment`. قاعده سخت: `BalanceAfter` منفی ممنوع است. کلید Idempotency با الگوی
 `{variantId}:{eventType}:{referenceNumber ?? Guid}` ساخته می‌شود و در دیتابیس ایندکس یگانه دارد.
 `StockEventType`: `StockIn=1, Sale=2, Reservation=3, ReservationRelease=4, ReservationCommit=5,
-Adjustment=6, Return=7, Damage=8, Transfer=9, InitialStock=10` — از این میان فقط
-`StockIn`, `Reservation`, `ReservationRelease`, `ReservationCommit` و `Adjustment` در کد نوشته می‌شوند.
+Adjustment=6, Return=7, Damage=8, Transfer=9, InitialStock=10, ReservationReviewRequired=11` — از این میان فقط
+`StockIn`, `Reservation`, `ReservationRelease`, `ReservationCommit`, `ReservationReviewRequired` و `Adjustment` در کد نوشته می‌شوند.
 
 `StockQuantity`: بازه ۰ تا ۱٬۰۰۰٬۰۰۰ (`MaxStockValue`)؛ `Subtract` در کمبود خطای «موجودی کافی نیست...»
 می‌دهد و `TrySubtract` نتیجه `ServiceResult` برمی‌گرداند.
@@ -125,8 +125,11 @@ Validatorها برای `AdjustStock`, `BulkAdjustStock`, `ReconcileStock` و `Re
   و `StockLedgerEntryConfiguration` ایندکس یگانه روی `IdempotencyKey` دارد؛ ایندکس‌های `VariantId` و
   `(VariantId, CreatedAt desc)` برای پرس‌وجوهای دفتر ساخته شده‌اند.
 - `InventoryReservationExpiryJob` (`Infrastructure/BackgroundJobs/`) هر ۵ دقیقه با قفل توزیع‌شده
-  `jobs:inventory-reservation-expiry` ردیف‌های `Reservation` قدیمی‌تر از `ReservationExpiryOptions.ExpiryMinutes`
-  (پیش‌فرض ۳۰ دقیقه) را که Release/Commit نشده‌اند آزاد می‌کند («آزادسازی خودکار رزرو منقضی‌شده»).
+  `jobs:inventory-reservation-expiry` مراجع دارای باقی‌مانده‌ی مثبت را در دسته‌های حداکثر ۱۰۰تایی و به‌ترتیب آخرین
+  تلاش آزادسازی انتخاب می‌کند. هر Reference در هر Run فقط یک بار `RollbackReservationsAsync` می‌گیرد. مراجع ناسازگار
+  با رویداد `ReservationReviewRequired` و Audit برای بازبینی علامت‌گذاری می‌شوند و در انتخاب بعدی کنار گذاشته نمی‌شوند،
+  بنابراین نه آزادسازی تکراری و نه گرسنگی مراجع رخ می‌دهد. برای واریانت نامحدود نیز Release/Commit ثبت می‌شود و
+  رزرو پس از انقضا بسته می‌ماند.
 - همگام‌سازی جست‌وجو از مسیر Outbox اختصاصی Elasticsearch انجام می‌شود (به [search.md](search.md)).
 - مصرف‌کنندگان این ماژول در سایر ماژول‌ها: Saga سفارش (`ReserveStockAsync`، `CommitStockForOrderCommand`،
   آزادسازی در لغو/انقضا)، `ApproveReturn` در Order و Endpointهای `stock` در کنترلر واریانت.

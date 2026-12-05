@@ -1,4 +1,5 @@
 using Domain.Inventory.Aggregates;
+using Domain.Inventory.Enums;
 using Domain.Inventory.Interfaces;
 using Domain.Inventory.ValueObjects;
 using Domain.Order.Interfaces;
@@ -90,7 +91,7 @@ public class InventoryServiceTests : HandlerTestBase
     {
         var inventory = NewInventory(stock: 10);
         inventory.ReserveStock(StockQuantity.Create(4), "ORDER-7", DateTime.UtcNow);
-        _inventoryRepository.GetByVariantIdAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
+        _inventoryRepository.GetByVariantIdWithLedgerAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
             .Returns(inventory);
 
         var result = await _sut.ReleaseReservationAsync(
@@ -105,7 +106,7 @@ public class InventoryServiceTests : HandlerTestBase
     [Fact]
     public async Task ReleaseReservationAsync_WhenInventoryIsMissing_ReturnsNotFound()
     {
-        _inventoryRepository.GetByVariantIdAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
+        _inventoryRepository.GetByVariantIdWithLedgerAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
             .Returns((global::Domain.Inventory.Aggregates.Inventory?)null);
 
         var result = await _sut.ReleaseReservationAsync(
@@ -240,6 +241,26 @@ public class InventoryServiceTests : HandlerTestBase
         other.AvailableQuantity.ShouldBe(7);
         _inventoryRepository.Received(1).Update(matching);
         _inventoryRepository.DidNotReceive().Update(other);
+    }
+
+    [Fact]
+    public async Task RollbackReservationsAsync_WhenLedgerAndReservedMismatch_MarksReviewWithoutReleasingStock()
+    {
+        var inventory = NewInventory(stock: 10);
+        inventory.ReserveStock(StockQuantity.Create(4), "ORDER-MISMATCH", DateTime.UtcNow);
+        inventory.ReservedQuantity.GetType().GetProperty("Value")!.SetValue(inventory.ReservedQuantity, 1);
+        _inventoryRepository.GetByReferenceNumberAsync("ORDER-MISMATCH", Arg.Any<CancellationToken>())
+            .Returns([inventory]);
+
+        var result = await _sut.RollbackReservationsAsync("ORDER-MISMATCH", CancellationToken.None);
+
+        result.ShouldFailWith("Inventory.ReservationMismatch");
+        inventory.ReservedQuantity.Value.ShouldBe(1);
+        inventory.LedgerEntries.Count(entry => entry.EventType == StockEventType.ReservationReviewRequired).ShouldBe(1);
+        _inventoryRepository.Received(1).Update(inventory);
+        await AuditService.Received(1).LogWarningAsync(
+            Arg.Is<string>(message => message!.Contains("ORDER-MISMATCH")), Arg.Any<CancellationToken>());
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

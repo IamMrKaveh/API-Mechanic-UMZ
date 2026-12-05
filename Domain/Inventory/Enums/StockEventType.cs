@@ -12,4 +12,5 @@ public enum StockEventType
     Damage = 8,
     Transfer = 9,
     InitialStock = 10,
+    ReservationReviewRequired = 11,
 }

@@ -191,19 +191,27 @@ public sealed class Inventory : AggregateRoot<InventoryId>, ISoftDeletable
     {
         if (quantity <= 0)
             return ServiceResult.Failure(new Error("Inventory.InvalidQuantity", "مقدار باید بزرگتر از صفر باشد."));
-        if (IsUnlimited)
-            return ServiceResult.Success();
 
-        var actualRelease = Math.Min(quantity, ReservedQuantity);
+        var remaining = GetOutstandingReservationQuantity(referenceNumber);
+        var actualRelease = Math.Min(quantity.Value, remaining);
         if (actualRelease == 0)
             return ServiceResult.Success();
 
-        ReservedQuantity = ReservedQuantity.Subtract(actualRelease);
+        if (!IsUnlimited && actualRelease > ReservedQuantity.Value)
+        {
+            return ServiceResult.Failure(new Error(
+                "Inventory.ReservationMismatch",
+                "باقی‌مانده‌ی رزرو این مرجع با کل رزرو واریانت سازگار نیست؛ آزادسازی رزرو سفارش دیگر مجاز نیست."));
+        }
+
+        if (!IsUnlimited)
+            ReservedQuantity = ReservedQuantity.Subtract(actualRelease);
+
         UpdatedAt = now;
         IncrementVersion();
 
         var entry = StockLedgerEntry.ReleaseReservation(
-            VariantId, actualRelease, AvailableQuantity, referenceNumber, now, reason);
+            VariantId, actualRelease, IsUnlimited ? 0 : AvailableQuantity, referenceNumber, now, reason);
 
         _ledgerEntries.Add(entry);
         RaiseDomainEvent(
@@ -219,7 +227,6 @@ public sealed class Inventory : AggregateRoot<InventoryId>, ISoftDeletable
         OrderItemId? orderItemId = null)
     {
         if (quantity <= 0) return ServiceResult.Failure(new Error("Inventory.InvalidQuantity", "مقدار باید بزرگتر از صفر باشد."));
-        if (IsUnlimited) return ServiceResult.Success();
 
         // Committing the same reservation twice must not take the stock out a
         // second time. The step is retried whenever the outbox republishes it,
@@ -227,22 +234,63 @@ public sealed class Inventory : AggregateRoot<InventoryId>, ISoftDeletable
         if (IsAlreadyCommitted(referenceNumber, orderItemId))
             return ServiceResult.Success();
 
-        if (ReservedQuantity < quantity)
-            return ServiceResult.Failure(new Error("Inventory.InsufficientReservation", $"موجودی رزرو شده کافی نیست. رزرو شده: {ReservedQuantity}، درخواستی: {quantity}"));
+        var remaining = GetOutstandingReservationQuantity(referenceNumber);
+        if (remaining < quantity.Value)
+        {
+            return ServiceResult.Failure(new Error(
+                "Inventory.InsufficientReservation",
+                $"باقی‌مانده‌ی رزرو این مرجع کافی نیست. باقی‌مانده: {remaining}، درخواستی: {quantity.Value}"));
+        }
 
-        ReservedQuantity = ReservedQuantity.Subtract(quantity.Value);
-        StockQuantity = StockQuantity.Subtract(quantity.Value);
+        if (!IsUnlimited)
+        {
+            ReservedQuantity = ReservedQuantity.Subtract(quantity.Value);
+            StockQuantity = StockQuantity.Subtract(quantity.Value);
+        }
 
         UpdatedAt = now;
         IncrementVersion();
 
         var entry = StockLedgerEntry.CommitReservation(
-            VariantId, quantity, StockQuantity, referenceNumber, now, orderItemId);
+            VariantId, quantity, IsUnlimited ? 0 : StockQuantity, referenceNumber, now, orderItemId);
 
         _ledgerEntries.Add(entry);
         RaiseDomainEvent(new StockCommittedEvent(Id, VariantId, orderItemId, quantity));
 
         return ServiceResult.Success();
+    }
+
+    public void MarkReservationReviewRequired(string referenceNumber, DateTime now, string reason)
+    {
+        if (_ledgerEntries.Any(entry =>
+            entry.EventType == StockEventType.ReservationReviewRequired
+            && string.Equals(entry.ReferenceNumber, referenceNumber, StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        UpdatedAt = now;
+        IncrementVersion();
+        _ledgerEntries.Add(StockLedgerEntry.ReservationReviewRequired(
+            VariantId, IsUnlimited ? 0 : AvailableQuantity, referenceNumber, now, reason));
+    }
+
+    public int GetOutstandingReservationQuantity(string referenceNumber)
+    {
+        var reserved = _ledgerEntries
+            .Where(entry => entry.EventType == StockEventType.Reservation
+                && string.Equals(entry.ReferenceNumber, referenceNumber, StringComparison.Ordinal))
+            .Sum(entry => Math.Abs(entry.QuantityDelta));
+        var released = _ledgerEntries
+            .Where(entry => entry.EventType == StockEventType.ReservationRelease
+                && string.Equals(entry.ReferenceNumber, referenceNumber, StringComparison.Ordinal))
+            .Sum(entry => Math.Abs(entry.QuantityDelta));
+        var committed = _ledgerEntries
+            .Where(entry => entry.EventType == StockEventType.ReservationCommit
+                && string.Equals(entry.ReferenceNumber, referenceNumber, StringComparison.Ordinal))
+            .Sum(entry => Math.Abs(entry.QuantityDelta));
+
+        return Math.Max(0, reserved - released - committed);
     }
 
     /// <summary>

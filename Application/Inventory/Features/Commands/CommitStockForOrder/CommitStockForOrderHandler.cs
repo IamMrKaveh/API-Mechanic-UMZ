@@ -33,7 +33,7 @@ public class CommitStockForOrderHandler(
             {
                 var variantId = VariantId.From(item.VariantId);
 
-                var inventory = await inventoryRepository.GetByVariantIdAsync(
+                var inventory = await inventoryRepository.GetByVariantIdWithLedgerAsync(
                     variantId,
                     cancellationToken) ?? throw new DomainException(
                         $"موجودی واریانت {item.VariantId} یافت نشد.");

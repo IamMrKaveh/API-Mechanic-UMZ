@@ -93,6 +93,13 @@
 - **تست و تأیید:** ۱۳ تست جدید برای Retry، Permanent/Transient/Unknown errors، Manual Review، رکوردهای Failed قبلی و Wallet اضافه شد. ۱۳۰ تست هدفمند و سپس **۱۱٬۶۹۸ تست موفق، صفر Failed و صفر Skipped** روی .NET 11 تأیید شدند.
 - **اسناد:** Background Jobs، Payment Gateways، Payments و همین گزارش به‌روز شدند.
 
+### ✅ وضعیت اجرا — INV-01 رفع شد: Rollback رزرو و Mismatch (۲۰۲۶-۱۲-۰۵)
+- **محاسبه‌ی خالص:** `GetOutstandingReservationQuantity` اکنون Reservation منهای Release و Commit را برای همان Reference محاسبه می‌کند. Release و Confirm دیگر به کل `ReservedQuantity` یا رزرو سفارش دیگر تکیه ندارند و Commit مکرر موجودی را دوباره کم نمی‌کند.
+- **Expiry:** هر Reference در هر Run فقط یک بار rollback می‌شود. Query حداکثر ۱۰۰ مرجع را به‌ترتیب آخرین تلاش آزادسازی انتخاب می‌کند و Release/Commit برای واریانت نامحدود نیز ثبت می‌شود، بنابراین رزرو نامحدود و تکراری دیگر بی‌پایان نمی‌ماند.
+- **Mismatch:** کاهش اجباری موجودی ممنوع است. ناسازگاری `ReservedQuantity` با Ledger به `Inventory.ReservationMismatch` و رویداد `ReservationReviewRequired` همراه Audit تبدیل می‌شود و در انتخاب بعدی کنار گذاشته می‌شود. ریشه‌ی محتمل: داده‌ی قدیمی، Release/Commit ناقص یا باگ آزادسازی تکراری قبلی؛ علت دقیق هر رکورد باید در بازبینی مشخص شود.
+- **تست‌ها:** ۷ تست جدید/به‌روزشده برای Reference رقابتی، Multi-Variant، Unlimited، Commit مکرر، Mismatch و ۱۰۱ مرجع اضافه شد. هر ۲۲۶ تست هدفمند و سپس **۱۱٬۷۰۵ تست موفق، صفر Failed و صفر Skipped** روی .NET 11 سبز شدند.
+- **مستندات:** `docs/03-modules/inventory.md` و `docs/04-integrations/background-jobs.md` به‌روز شدند.
+
 ### ✅ وضعیت نهایی — SEC-01 بسته شد (۲۰۲۶-۱۰-۲۰)
 - **چرخش انجام‌شده:** `Jwt__Key` و `Auth__OtpPepper` با مقادیر تصادفی جدید (۴۸ بایت، Base64) در `.env` محلی جایگزین شدند؛ کلید JWT قدیمی (الگوی `Breaking\d+Bad`) دیگر در working tree و تاریخچه وجود ندارد. کلیدهای Supabase/Arvan/Kavenegar فقط از داشبورد خودشان قابل چرخش‌اند و مقادیر جدید باید در `.env`/Secret Manager جایگزین شوند (جدول وضعیت در `docs/07-operations/security-verification.md`).
 - **بازنویسی تاریخچه:** `scripts/security/purge-git-history.ps1` (با fallback `python -m git_filter_repo` برای ویندوز) اجرا شد؛ ۳۴۹ commit بازنویسی شد، مسیرهای `otp.json`، `Presentation/appsettings.Production.json`، `MainApi/.env`، `MainApi/appsettings.json` و `DataAccessLayer/MechanicContext.cs` از تاریخچه حذف شدند و مقادیر راز با `CHANGE_ME` جایگزین شد. بکاپ پیش از بازنویسی در `%USERPROFILE%\mechanic-pre-rewrite-*.bundle` نگه داشته شد (حاوی رازهای قبل از چرخش است؛ پس از تکمیل چرخش کلیدهای بیرونی حذف شود).

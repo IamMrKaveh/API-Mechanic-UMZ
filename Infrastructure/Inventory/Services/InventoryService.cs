@@ -1,5 +1,4 @@
 using Application.Common.Exceptions;
-using Domain.Inventory.Enums;
 using Domain.Inventory.Interfaces;
 using Domain.Inventory.ValueObjects;
 using Domain.Order.Interfaces;
@@ -98,7 +97,7 @@ public sealed class InventoryService(
     {
         foreach (var item in reserved)
         {
-            var inventory = await inventoryRepository.GetByVariantIdAsync(item.VariantId, ct);
+            var inventory = await inventoryRepository.GetByVariantIdWithLedgerAsync(item.VariantId, ct);
             if (inventory is null)
                 continue;
 
@@ -119,7 +118,7 @@ public sealed class InventoryService(
         string? reason = null,
         CancellationToken ct = default)
     {
-        var inventory = await inventoryRepository.GetByVariantIdAsync(variantId, ct);
+        var inventory = await inventoryRepository.GetByVariantIdWithLedgerAsync(variantId, ct);
         if (inventory is null)
             return ServiceResult.NotFound($"موجودی واریانت {variantId.Value} یافت نشد.");
 
@@ -215,11 +214,21 @@ public sealed class InventoryService(
 
         foreach (var inventory in inventories)
         {
-            var reservedQty = GetReservedQuantityForReference(inventory, referenceNumber);
+            var reservedQty = inventory.GetOutstandingReservationQuantity(referenceNumber);
             if (reservedQty <= 0) continue;
 
             var quantity = StockQuantity.Create(reservedQty);
             var result = inventory.ReleaseReservation(quantity, referenceNumber, dateTimeProvider.UtcNow, "آزادسازی خودکار رزرو");
+
+            if (result.IsFailure && result.Error.Code == "Inventory.ReservationMismatch")
+            {
+                inventory.MarkReservationReviewRequired(referenceNumber, dateTimeProvider.UtcNow, result.Error.Message);
+                inventoryRepository.Update(inventory);
+                await auditService.LogWarningAsync(
+                    $"Reservation reference {referenceNumber} requires manual review: {result.Error.Message}", ct);
+                await unitOfWork.SaveChangesAsync(ct);
+                return ServiceResult.Failure(result.Error);
+            }
 
             if (result.IsSuccess)
                 inventoryRepository.Update(inventory);
@@ -245,8 +254,4 @@ public sealed class InventoryService(
             .Any(e => e.ReferenceNumber == referenceNumber));
     }
 
-    private static int GetReservedQuantityForReference(Domain.Inventory.Aggregates.Inventory inventory, string referenceNumber)
-        => inventory.LedgerEntries
-            .Where(e => e.ReferenceNumber == referenceNumber && e.EventType == StockEventType.Reservation)
-            .Sum(e => Math.Abs(e.QuantityDelta));
 }

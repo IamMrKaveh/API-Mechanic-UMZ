@@ -471,6 +471,55 @@ public class InventoryTests
     }
 
     [Fact]
+    public void ReleaseReservation_OnlyReleasesTheMatchingReferenceAndIsIdempotent()
+    {
+        var sut = new InventoryBuilder().WithInitialStock(10).Build();
+        sut.ReserveStock(StockQuantity.Create(4), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(3), "ORDER-B", DateTime.UtcNow).ShouldBeSuccess();
+
+        sut.ReleaseReservation(StockQuantity.Create(4), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(4), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
+
+        sut.ReservedQuantity.Value.ShouldBe(3);
+        sut.GetOutstandingReservationQuantity("ORDER-A").ShouldBe(0);
+        sut.GetOutstandingReservationQuantity("ORDER-B").ShouldBe(3);
+        sut.LedgerEntries.Count(entry => entry.EventType == StockEventType.ReservationRelease).ShouldBe(1);
+    }
+
+    [Fact]
+    public void ReleaseReservation_SubtractsPreviousReleasesAndCommits()
+    {
+        var sut = new InventoryBuilder().WithInitialStock(10).Build();
+        sut.ReserveStock(StockQuantity.Create(5), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(2), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(1), "REF", DateTime.UtcNow).ShouldBeSuccess();
+
+        sut.GetOutstandingReservationQuantity("REF").ShouldBe(2);
+
+        sut.ReleaseReservation(StockQuantity.Create(2), "REF", DateTime.UtcNow).ShouldBeSuccess();
+
+        sut.GetOutstandingReservationQuantity("REF").ShouldBe(0);
+        sut.ReservedQuantity.Value.ShouldBe(0);
+        sut.StockQuantity.Value.ShouldBe(9);
+    }
+
+    [Fact]
+    public void ConfirmReservation_AfterPartialRelease_CannotConsumeAnotherReferencesReservation()
+    {
+        var sut = new InventoryBuilder().WithInitialStock(10).Build();
+        sut.ReserveStock(StockQuantity.Create(5), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "ORDER-B", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(4), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
+
+        sut.ConfirmReservation(StockQuantity.Create(2), "ORDER-A", DateTime.UtcNow)
+            .ShouldFailWith("Inventory.InsufficientReservation");
+
+        sut.GetOutstandingReservationQuantity("ORDER-A").ShouldBe(1);
+        sut.GetOutstandingReservationQuantity("ORDER-B").ShouldBe(4);
+        sut.StockQuantity.Value.ShouldBe(10);
+    }
+
+    [Fact]
     public void ConfirmReservation_WithZeroQuantity_ReturnsInvalidQuantityFailure()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
@@ -479,14 +528,19 @@ public class InventoryTests
     }
 
     [Fact]
-    public void ConfirmReservation_WhenUnlimited_ReturnsSuccessWithoutSideEffects()
+    public void ConfirmReservation_WhenUnlimited_AppendsCommitWithoutChangingStockTotals()
     {
         var sut = new InventoryBuilder().AsUnlimited().Build();
+        sut.ReserveStock(StockQuantity.Create(3), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        var stockBefore = sut.StockQuantity.Value;
         sut.ClearDomainEvents();
 
         sut.ConfirmReservation(StockQuantity.Create(3), "REF", DateTime.UtcNow).ShouldBeSuccess();
 
-        sut.DomainEvents.ShouldBeEmpty();
+        sut.StockQuantity.Value.ShouldBe(stockBefore);
+        sut.ReservedQuantity.Value.ShouldBe(0);
+        sut.GetOutstandingReservationQuantity("REF").ShouldBe(0);
+        sut.LedgerEntries.Last().EventType.ShouldBe(StockEventType.ReservationCommit);
     }
 
     [Fact]
