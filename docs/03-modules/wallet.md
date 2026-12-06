@@ -22,8 +22,9 @@ Application آن ۲۲ Command و ۱۷ Query و ۱۴ Event Handler دارد، ۲�
 | `CreateReservation(reservationId, amount, purpose, now, expiresAt?)` | کیف فعال، مبلغ مثبت و مانده آزاد کافی؛ صدور `WalletReservationCreatedEvent` |
 | `ReleaseReservation(reservationId, now)` | فقط رزرو فعال؛ در نبود شناسه بی‌صدا رد می‌شود؛ صدور `WalletReservationReleasedEvent` |
 | `CreateDebitRequest(...)` | کیف فعال و مانده کافی؛ رزروی با هدف `AdminDebitRequest:{requestId}` نگه می‌دارد و `WalletDebitRequest` با انقضا می‌سازد |
-| `ApproveDebitRequest` | **فقط مالک کیف پول** (`approvedBy.Equals(OwnerId)`، وگرنه `UnauthorizedWalletDebitApprovalException`)؛ منقضی → علامت `Expired` + آزادسازی رزرو + Exception؛ موفق → آزادسازی رزرو، کسر از `Balance` و صدور `WalletDebitedEvent` با کلید Idempotency `debit-req-approve:{requestId:N}` |
-| `RejectDebitRequest` / `CancelDebitRequest` | فقط در وضعیت Pending؛ آزادسازی رزرو و صدور رویداد متناظر |
+| `ApproveDebitRequest` | **فقط مالک کیف پول** (`approvedBy.Equals(OwnerId)`، وگرنه `UnauthorizedWalletDebitApprovalException`)؛ منقضی یا قبلاً Expired → `WalletDebitRequestExpiredException` **بدون هیچ تغییر وضعیت/رزرو/رویداد**؛ موفق → آزادسازی رزرو، کسر از `Balance` و صدور `WalletDebitedEvent` با کلید Idempotency `debit-req-approve:{requestId:N}` |
+| `ExpireDebitRequest` | فقط Pending با `ExpiresAt <= now` را Expired و رزرو فعال را آزاد می‌کند؛ اجرای دوم no-op است و زمان آینده را رد می‌کند |
+| `RejectDebitRequest` / `CancelDebitRequest` | فقط در وضعیت Pending؛ آزادسازی رزرو و صدور رویداد متناظر. اگر مهلت گذشته اما Job هنوز اجرا نشده باشد، به‌عنوان تسویه مجازند و وضعیت Rejected/Cancelled می‌گیرند؛ پس از Expired شدن توسط Job، وضعیت نهایی است و دوباره تغییر نمی‌کند |
 | `Freeze` / `Unfreeze` | idempotent؛ صدور `WalletFrozenEvent`/`WalletUnfrozenEvent` |
 
 **`WalletTransfer`** — انتقال میان کاربران با ثابت‌های `MinimumAmount = 10_000` و `MaxOtpAttempts = 5`؛
@@ -95,7 +96,9 @@ Enumهای مهم: `WalletTransactionType` (`Credit, Debit, ReservationConfirmed
 `POST wallet/debit-requests/{requestId}/approve` با `ApproveWalletDebitCommand` تأیید می‌کند
 (Handler مالکیت را بررسی و دامنه دوباره کنترل می‌کند) → آزادسازی رزرو، کسر از مانده و صدور
 `WalletDebitedEvent` سپس `WalletDebitRequestApprovedEvent`. رد (`RejectWalletDebitCommand`) فقط از سمت
-مالک است. درخواست‌های منقضی در لحظه تأیید منقضی علامت می‌خورند.
+مالک است. Approve روی درخواست منقضی فقط پیام «مهلت پاسخ به این درخواست به پایان رسیده است» می‌دهد و هیچ
+تغییری ایجاد نمی‌کند. `WalletDebitRequestExpiryJob` مسیر انقضای خودکار است و وضعیت را Expired و رزرو را آزاد
+می‌کند؛ `CancelWalletDebitCommand` وجود ندارد و Cancel فقط متد دامنه است.
 
 **۴) بستانکار/شارژ ادمین** — `CreditWalletCommand` → قفل + Idempotency + ساخت خودکار کیف در نبود آن؛
 اگر کیف تجمید باشد و فراخوان ادمین باشد، خودکار با دلیل `[ADMIN-CREDIT-AUTO-UNFREEZE]` باز می‌شود →
@@ -225,7 +228,12 @@ Saga اختصاصی در این ماژول وجود ندارد؛ تنها Saga �
   `DailyLimit=50,000,000`, `OtpLength=6`, `OtpTtlSeconds=180`, `MaxPendingTransfersPerHour=5`, `Currency="IRT"`.
 - `WalletRepository.GetByUserIdForUpdateAsync` بارگذاری با قفل ردیف (SELECT ... FOR UPDATE) انجام می‌دهد
   و Handlerهای حساس با `IDistributedLock` قفل `wallet:{userId}` می‌گیرند.
-- سه Job مرتبط: `WalletReconciliationJob`، `WalletReservationExpiryJob` و `WalletTopUpCleanupJob`.
+- چهار Job مرتبط: `WalletReconciliationJob`، `WalletDebitRequestExpiryJob`، `WalletReservationExpiryJob` و
+  `WalletTopUpCleanupJob`. Job انقضای Debit Request از `WalletDebitRequestExpiry` برای دوره، TTL قفل و Batch
+  استفاده می‌کند، هر درخواست را در تراکنش مستقل و با قفل `wallet:{userId}` پردازش می‌کند و برای تسویه کاربران
+  غیرفعال `IgnoreQueryFilters` دارد. آزادسازی با Job رزرو و مسیر Reject/Cancel فقط یک‌بار اتفاق می‌افتد.
+- `WalletRepository.Update` علاوه بر ریشه، Owned Entityِ `Balance` را Modified علامت می‌زند تا کسر موفق
+  Approve همراه تغییر وضعیت‌ها در PostgreSQL ذخیره شود.
 
 ## نکات و محدودیت‌ها
 

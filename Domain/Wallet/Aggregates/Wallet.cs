@@ -166,16 +166,14 @@ public sealed class Wallet : AggregateRoot<WalletId>
         if (!approvedBy.Equals(OwnerId))
             throw new UnauthorizedWalletDebitApprovalException();
 
+        if (request.Status == WalletDebitRequestStatus.Expired)
+            throw new WalletDebitRequestExpiredException();
+
         if (request.Status != WalletDebitRequestStatus.Pending)
             throw new InvalidWalletDebitRequestStatusException(request.Status.ToString());
 
         if (request.ExpiresAt <= now)
-        {
-            request.MarkExpired(now);
-            ReleaseReservationInternal(request.ReservationId, now);
-            UpdatedAt = now;
             throw new WalletDebitRequestExpiredException();
-        }
 
         ReleaseReservationInternal(request.ReservationId, now);
 
@@ -193,6 +191,24 @@ public sealed class Wallet : AggregateRoot<WalletId>
 
         RaiseDomainEvent(new WalletDebitRequestApprovedEvent(
             Id, OwnerId, requestId, request.Amount, approvedBy));
+    }
+
+    public void ExpireDebitRequest(WalletDebitRequestId requestId, DateTime now)
+    {
+        Guard.Against.Null(requestId, nameof(requestId));
+
+        var request = _debitRequests.FirstOrDefault(r => r.Id == requestId)
+            ?? throw new WalletDebitRequestNotFoundException(requestId);
+
+        if (request.Status != WalletDebitRequestStatus.Pending)
+            return;
+
+        if (request.ExpiresAt > now)
+            throw new DomainException("مهلت درخواست کسر هنوز به پایان نرسیده است.");
+
+        request.MarkExpired(now);
+        ReleaseReservationInternal(request.ReservationId, now);
+        UpdatedAt = now;
     }
 
     public void RejectDebitRequest(WalletDebitRequestId requestId, UserId rejectedBy, string? rejectionReason, DateTime now)

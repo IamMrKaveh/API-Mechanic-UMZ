@@ -52,6 +52,7 @@
 | Job | دوره | قفل | کار |
 |---|---|---|---|
 | `WalletReconciliationJob` | هر ۱ ساعت | `jobs:wallet-reconciliation` (۴۵ دقیقه) | مقایسه `Wallet.Balance` با جمع `WalletLedgerEntries` در دسته‌های ۲۰۰تایی؛ مغایرت بیش از ۰٫۰۱ → ثبت `WalletReconciliationDiscrepancy` در حسابرسی؛ **فقط گزارش، اصلاحی انجام نمی‌دهد** |
+| `WalletDebitRequestExpiryJob` | `WalletDebitRequestExpiry:CheckIntervalMinutes` (پیش‌فرض ۵) | `jobs:wallet-debit-request-expiry` و `wallet:{userId}` (پیش‌فرض ۱۰ دقیقه) | درخواست‌های Pending با `ExpiresAt` گذشته در دسته‌های `BatchSize` (پیش‌فرض ۵۰)؛ هر مورد در Scope و تراکنش مستقل → `ExpireDebitRequest` + آزادسازی رزرو فعال. وضعیت قبل از تغییر دوباره بررسی می‌شود و اجرای دوم no-op است. Query و بارگذاری Wallet با `IgnoreQueryFilters` انجام می‌شود تا تسویه کاربر غیرفعال نیز انجام شود |
 | `WalletReservationExpiryJob` | هر ۵ دقیقه | `jobs:wallet-reservation-expiry` (۱۰ دقیقه) | رزروهای `Active` منقضی‌شده (دسته ۵۰) → ارسال `ReleaseWalletReservationCommand` |
 | `WalletTopUpCleanupJob` | هر ۵ دقیقه | `jobs:wallet-topup-cleanup` (۴ دقیقه) | شارژهای `Pending` قدیمی‌تر از ۳۰ دقیقه (دسته ۱۰۰) → `MarkFailed("زمان درخواست شارژ منقضی شد (Timeout).")` |
 | `FraudDetectionJob` | هر ۱۵ دقیقه (شروع با تأخیر ۲ دقیقه) | `jobs:fraud-detection` (۱۰ دقیقه) | اجرای ۴ قاعده `IFraudDetectionRule` (`HighVelocityRule`, `UnusualAmountRule`, `RapidTopUpWithdrawRule`, `MultipleFailedTopUpRule`) روی کیف پول‌هایی که در ۱ ساعت گذشته ردیف دفتر دارند (دسته ۵۰)؛ هشدار تکراری با دوره خنک ۶ ساعت رد می‌شود و `WalletFraudAlert.Raise` ثبت می‌گردد |

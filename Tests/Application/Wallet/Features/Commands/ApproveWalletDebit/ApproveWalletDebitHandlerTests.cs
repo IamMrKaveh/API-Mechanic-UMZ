@@ -1,6 +1,7 @@
 using Application.Wallet.Features.Commands.ApproveWalletDebit;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Entities;
+using Domain.Wallet.Enums;
 using Domain.Wallet.Interfaces;
 using Domain.Wallet.ValueObjects;
 using SharedKernel.Abstractions.Interfaces;
@@ -139,5 +140,58 @@ public sealed class ApproveWalletDebitHandlerTests : HandlerTestBase
         var result = await _sut.Handle(new ApproveWalletDebitCommand(request.Id.Value), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_WhenRequestIsExpired_ReturnsExpiredFailureWithoutMutation()
+    {
+        var ownerId = UserId.NewId();
+        CurrentUserService.UserId.Returns(ownerId.Value);
+        var (wallet, request) = new WalletDebitRequestBuilder()
+            .WithOwner(ownerId)
+            .WithInitialBalance(500_000m)
+            .WithAmount(100_000m)
+            .WithExpiry(TimeSpan.FromSeconds(-1))
+            .Build();
+        _debitRequestRepository.GetByIdAsync(Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(request);
+        _distributedLock.AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns(new FakeLockHandle("wallet", true));
+        _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(wallet);
+
+        var result = await _sut.Handle(new ApproveWalletDebitCommand(request.Id.Value), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Message.ShouldBe("مهلت پاسخ به این درخواست به پایان رسیده است.");
+        request.Status.ShouldBe(WalletDebitRequestStatus.Pending);
+        wallet.ReservedBalance.Amount.ShouldBe(100_000m);
+        wallet.Balance.Amount.ShouldBe(500_000m);
+        _walletRepository.DidNotReceiveWithAnyArgs().Update(default!);
+    }
+
+    [Fact]
+    public async Task Handle_WhenRequestWasExpiredByJob_ReturnsSameExpiredFailureWithoutMutation()
+    {
+        var ownerId = UserId.NewId();
+        CurrentUserService.UserId.Returns(ownerId.Value);
+        var (wallet, request) = new WalletDebitRequestBuilder()
+            .WithOwner(ownerId)
+            .WithInitialBalance(500_000m)
+            .WithAmount(100_000m)
+            .WithExpiry(TimeSpan.FromSeconds(-1))
+            .Build();
+        wallet.ExpireDebitRequest(request.Id, DateTime.UtcNow);
+        _debitRequestRepository.GetByIdAsync(Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(request);
+        _distributedLock.AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns(new FakeLockHandle("wallet", true));
+        _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(wallet);
+
+        var result = await _sut.Handle(new ApproveWalletDebitCommand(request.Id.Value), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Message.ShouldBe("مهلت پاسخ به این درخواست به پایان رسیده است.");
+        request.Status.ShouldBe(WalletDebitRequestStatus.Expired);
+        wallet.ReservedBalance.Amount.ShouldBe(0m);
+        wallet.Balance.Amount.ShouldBe(500_000m);
+        _walletRepository.DidNotReceiveWithAnyArgs().Update(default!);
     }
 }

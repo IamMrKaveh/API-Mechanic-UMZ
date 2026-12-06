@@ -88,6 +88,7 @@
 | `CacheEncryptionOptions` | `Cache:Encryption` | `Infrastructure/Cache/Options/CacheEncryptionOptions.cs` (سکشن در appsettings پایه نیست) |
 | `OtpOptions` | `Otp` | `Infrastructure/Auth/Options/OtpOptions.cs` — ناسازگاری: سکشن `Otp` وجود ندارد و تنظیمات OTP زیر `Auth` است |
 | `ReservationExpiryOptions` | `ReservationExpiry` | `Infrastructure/BackgroundJobs/Options/ReservationExpiryOptions.cs` |
+| `WalletDebitRequestExpiryOptions` | `WalletDebitRequestExpiry` (`CheckIntervalMinutes`, `LockExpiryMinutes`, `BatchSize`) | `Infrastructure/BackgroundJobs/Options/WalletDebitRequestExpiryOptions.cs` |
 | `FrontendUrlsOptions` | `FrontendUrls` | `Infrastructure/Common/Options/FrontendUrlsOptions.cs` |
 | `KavenegarOptions` | `Kavenegar` | `Infrastructure/Communication/Options/KavenegarOptions.cs` |
 | `ZarinPalOptions` | `Zarinpal` | `Infrastructure/Payment/ZarinPal/Options/ZarinPalOptions.cs` |

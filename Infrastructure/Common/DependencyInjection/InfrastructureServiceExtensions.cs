@@ -556,6 +556,7 @@ public static class InfrastructureServiceExtensions
         services.AddHostedService<PaymentMethodSeeder>();
         services.AddHostedService<PaymentReconciliationJob>();
         services.AddHostedService<WalletReconciliationJob>();
+        services.AddHostedService<WalletDebitRequestExpiryJob>();
         services.AddHostedService<WalletReservationExpiryJob>();
         services.AddHostedService<WalletTopUpCleanupJob>();
 
@@ -572,6 +573,11 @@ public static class InfrastructureServiceExtensions
 
         services.AddOptions<ReservationExpiryOptions>()
             .BindConfiguration(ReservationExpiryOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<WalletDebitRequestExpiryOptions>()
+            .BindConfiguration(WalletDebitRequestExpiryOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
     }

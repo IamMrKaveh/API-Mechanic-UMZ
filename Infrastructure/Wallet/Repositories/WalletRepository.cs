@@ -51,5 +51,9 @@ public sealed class WalletRepository(DBContext context)
                 entry.State = EntityState.Modified;
                 break;
         }
+
+        var balanceEntry = entry.Reference(w => w.Balance).TargetEntry;
+        if (balanceEntry is { State: EntityState.Unchanged })
+            balanceEntry.State = EntityState.Modified;
     }
 }

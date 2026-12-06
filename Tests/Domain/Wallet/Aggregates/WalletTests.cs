@@ -405,7 +405,28 @@ public class WalletTests
     }
 
     [Fact]
-    public void ApproveDebitRequest_OnExpiredRequest_MarksExpiredReleasesReservationAndThrows()
+    public void ApproveDebitRequest_OnExpiredRequest_DoesNotMutateAndThrows()
+    {
+        var ownerId = UserId.NewId();
+        var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
+        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        var requestId = WalletDebitRequestId.NewId();
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), DateTime.UtcNow);
+        sut.ClearDomainEvents();
+        var updatedAt = sut.UpdatedAt;
+
+        Should.Throw<WalletDebitRequestExpiredException>(() => sut.ApproveDebitRequest(requestId, ownerId, DateTime.UtcNow));
+
+        sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Pending);
+        sut.ReservedBalance.Amount.ShouldBe(100m);
+        sut.AvailableBalance.Amount.ShouldBe(400m);
+        sut.Balance.Amount.ShouldBe(500m);
+        sut.UpdatedAt.ShouldBe(updatedAt);
+        sut.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void ExpireDebitRequest_WhenExpired_ExpiresAndReleasesOnce()
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
@@ -414,13 +435,69 @@ public class WalletTests
         sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), DateTime.UtcNow);
         sut.ClearDomainEvents();
 
-        Should.Throw<WalletDebitRequestExpiredException>(() => sut.ApproveDebitRequest(requestId, ownerId, DateTime.UtcNow));
+        sut.ExpireDebitRequest(requestId, DateTime.UtcNow);
+        sut.ExpireDebitRequest(requestId, DateTime.UtcNow);
 
         sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Expired);
         sut.ReservedBalance.Amount.ShouldBe(0m);
         sut.Balance.Amount.ShouldBe(500m);
         sut.DomainEvents.Count.ShouldBe(1);
         sut.DomainEvents.Single().ShouldBeOfType<WalletReservationReleasedEvent>();
+
+        Should.Throw<WalletDebitRequestExpiredException>(() =>
+            sut.ApproveDebitRequest(requestId, ownerId, DateTime.UtcNow));
+        sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Expired);
+    }
+
+    [Fact]
+    public void ExpireDebitRequest_WhenNotExpired_ThrowsWithoutMutation()
+    {
+        var ownerId = UserId.NewId();
+        var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
+        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        var requestId = WalletDebitRequestId.NewId();
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
+        sut.ClearDomainEvents();
+
+        Should.Throw<global::SharedKernel.Exceptions.DomainException>(() => sut.ExpireDebitRequest(requestId, DateTime.UtcNow));
+
+        sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Pending);
+        sut.ReservedBalance.Amount.ShouldBe(100m);
+        sut.DomainEvents.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void RejectDebitRequest_WhenExpiredButStillPending_SettlesAsRejected()
+    {
+        var ownerId = UserId.NewId();
+        var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
+        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        var requestId = WalletDebitRequestId.NewId();
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), DateTime.UtcNow);
+        sut.ClearDomainEvents();
+
+        sut.RejectDebitRequest(requestId, ownerId, "expired response", DateTime.UtcNow);
+
+        sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Rejected);
+        sut.ReservedBalance.Amount.ShouldBe(0m);
+        sut.Balance.Amount.ShouldBe(500m);
+    }
+
+    [Fact]
+    public void CancelDebitRequest_WhenExpiredButStillPending_SettlesAsCancelled()
+    {
+        var ownerId = UserId.NewId();
+        var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
+        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        var requestId = WalletDebitRequestId.NewId();
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), DateTime.UtcNow);
+        sut.ClearDomainEvents();
+
+        sut.CancelDebitRequest(requestId, UserId.NewId(), DateTime.UtcNow);
+
+        sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Cancelled);
+        sut.ReservedBalance.Amount.ShouldBe(0m);
+        sut.Balance.Amount.ShouldBe(500m);
     }
 
     [Fact]
