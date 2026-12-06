@@ -10,7 +10,7 @@ public record CheckoutFromCartCommand(
     string? PaymentMethod,
     Guid? PaymentMethodId,
     Guid IdempotencyKey)
-    : ICommand<CheckoutResultDto>, IIdempotentCommand
+    : ICommand<CheckoutResultDto>, IIdempotentCommand, IManualTransactionRequest
 {
     public Guid UserId { get; init; }
     public string IpAddress { get; init; } = string.Empty;

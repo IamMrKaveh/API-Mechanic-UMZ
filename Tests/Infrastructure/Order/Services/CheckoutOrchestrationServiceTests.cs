@@ -5,7 +5,12 @@ using Application.Inventory.Contracts;
 using Domain.Cart.Aggregates;
 using Domain.Cart.Interfaces;
 using Domain.Cart.ValueObjects;
+using Domain.Order.Interfaces;
 using Domain.Order.ValueObjects;
+using Domain.Payment.Aggregates;
+using Domain.Payment.Interfaces;
+using Domain.Payment.ValueObjects;
+using Domain.User.ValueObjects;
 using Infrastructure.Order.Services;
 using SharedKernel.Abstractions.Interfaces;
 using SharedKernel.Results;
@@ -26,6 +31,8 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
     private readonly ICheckoutPaymentStrategyResolver _strategyResolver = Substitute.For<ICheckoutPaymentStrategyResolver>();
     private readonly IInventoryService _inventoryService = Substitute.For<IInventoryService>();
     private readonly ICartRepository _cartRepository = Substitute.For<ICartRepository>();
+    private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
+    private readonly IPaymentTransactionRepository _paymentTransactionRepository = Substitute.For<IPaymentTransactionRepository>();
     private readonly ICheckoutPaymentStrategy _strategy = Substitute.For<ICheckoutPaymentStrategy>();
     private readonly CheckoutOrchestrationService _sut;
 
@@ -42,7 +49,13 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
             _strategyResolver,
             _inventoryService,
             _cartRepository,
+            _orderRepository,
+            _paymentTransactionRepository,
+            UnitOfWork,
             DateTimeProvider);
+
+        SetupUnitOfWorkTransactionPassthrough<ServiceResult<CheckoutOrchestrationService.CheckoutPreparationResult>>();
+        SetupUnitOfWorkTransactionPassthrough<CheckoutOrchestrationService.CompensationResult>();
 
         _inventoryService.ReserveStockForOrderAsync(
                 Arg.Any<IReadOnlyCollection<StockReservationRequest>>(),
@@ -119,6 +132,28 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
         cart.ClearDomainEvents();
         return cart;
     }
+
+    private static global::Domain.Order.Aggregates.Order NewOrder(CheckoutFromCartCommand command)
+    {
+        var order = new OrderBuilder()
+            .WithUserId(UserId.From(command.UserId))
+            .WithIdempotencyKey(command.IdempotencyKey)
+            .Build();
+        order.ClearDomainEvents();
+        return order;
+    }
+
+    private static CheckoutResultDto ToCheckoutResult(global::Domain.Order.Aggregates.Order order) => new()
+    {
+        OrderId = order.Id.Value,
+        OrderNumber = order.OrderNumber.Value,
+        FinalAmount = order.FinalAmount.Amount
+    };
+
+    private static Dictionary<string, object?> CompensationMetadata() => new()
+    {
+        [CheckoutPaymentFailureMetadata.CompensationRequired] = "true"
+    };
 
     [Fact]
     public async Task ProcessCheckoutAsync_ReservesTheStockForTheOrder()
@@ -358,5 +393,150 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
             Arg.Is<Money>(m => m!.Amount == 100_000m),
             command.UserId,
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ProcessCheckoutAsync_WhenExternalGatewayFails_CompensatesAndRetriesSameOrder()
+    {
+        var command = NewCommand();
+        var order = NewOrder(command);
+        var orderDto = ToCheckoutResult(order);
+        StubHappyPath(command, orderDto);
+        _strategy.Code.Returns(PaymentMethodCode.Zarinpal);
+        _orderRepository.FindByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        var idempotencyLookups = 0;
+        _orderRepository.FindByIdempotencyKeyAsync(command.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns(_ => idempotencyLookups++ == 0
+                ? null
+                : order);
+        _inventoryService.RollbackReservationsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(ServiceResult.Success());
+        var paymentAttempts = 0;
+        _strategy.ExecuteAsync(
+                Arg.Any<CheckoutResultDto>(), Arg.Any<OrderId>(), Arg.Any<UserId>(), Arg.Any<Money>(),
+                Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                paymentAttempts++;
+                if (paymentAttempts == 1)
+                {
+                    return ServiceResult<CheckoutResultDto>.Failure(
+                        Error.ExternalService("timeout").WithMetadata(CompensationMetadata()));
+                }
+
+                return ServiceResult<CheckoutResultDto>.Success(
+                    call.Arg<CheckoutResultDto>()! with { PaymentAuthority = "AUTH-RETRY" });
+            });
+
+        var first = await _sut.ProcessCheckoutAsync(command, CancellationToken.None);
+
+        first.Error.Type.ShouldBe(ErrorType.ExternalService);
+        order.IsCancelled.ShouldBeTrue();
+        order.CancellationReason.ShouldBe(global::Domain.Order.Aggregates.Order.CheckoutPaymentFailureCancellationReason);
+        await _inventoryService.Received(1).RollbackReservationsAsync(
+            $"ORDER-{order.Id.Value}", Arg.Any<CancellationToken>());
+
+        var second = await _sut.ProcessCheckoutAsync(command, CancellationToken.None);
+
+        second.ShouldBeSuccess();
+        second.Value.PaymentAuthority.ShouldBe("AUTH-RETRY");
+        order.Status.ShouldBe(OrderStatusValue.Pending);
+        paymentAttempts.ShouldBe(2);
+        await _inventoryService.Received(2).ReserveStockForOrderAsync(
+            Arg.Any<IReadOnlyCollection<StockReservationRequest>>(),
+            $"ORDER-{order.Id.Value}",
+            Arg.Any<CancellationToken>());
+        await _orderCreation.Received(1).CreateAsync(
+            Arg.Any<Guid>(), Arg.Any<ReceiverInfo>(), Arg.Any<DeliveryAddress>(),
+            Arg.Any<IReadOnlyCollection<OrderItemSnapshot>>(), Arg.Any<Money>(), Arg.Any<Money>(),
+            Arg.Any<Guid?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ProcessCheckoutAsync_WhenAuthorityPersistenceFails_RecordsFailedRecoveryAndCancelsOrder()
+    {
+        var command = NewCommand();
+        var order = NewOrder(command);
+        var orderDto = ToCheckoutResult(order);
+        StubHappyPath(command, orderDto);
+        _strategy.Code.Returns(PaymentMethodCode.Zarinpal);
+        _orderRepository.FindByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        _orderRepository.FindByIdempotencyKeyAsync(command.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns((global::Domain.Order.Aggregates.Order?)null);
+        _inventoryService.RollbackReservationsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(ServiceResult.Success());
+        var authority = "A" + new string('8', 24);
+        var transactionId = Guid.NewGuid();
+        var metadata = CompensationMetadata();
+        metadata[CheckoutPaymentFailureMetadata.Authority] = authority;
+        metadata[CheckoutPaymentFailureMetadata.PaymentUrl] = $"https://pay.example/{authority}";
+        metadata[CheckoutPaymentFailureMetadata.TransactionId] = transactionId.ToString("N");
+        _strategy.ExecuteAsync(
+                Arg.Any<CheckoutResultDto>(), Arg.Any<OrderId>(), Arg.Any<UserId>(), Arg.Any<Money>(),
+                Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(ServiceResult<CheckoutResultDto>.Failure(
+                Error.Infrastructure("database unavailable").WithMetadata(metadata)));
+        PaymentTransaction? recovery = null;
+        await _paymentTransactionRepository.AddAsync(
+            Arg.Do<PaymentTransaction>(transaction => recovery = transaction),
+            Arg.Any<CancellationToken>());
+
+        var result = await _sut.ProcessCheckoutAsync(command, CancellationToken.None);
+
+        result.Error.Type.ShouldBe(ErrorType.Infrastructure);
+        order.IsCancelled.ShouldBeTrue();
+        order.IsPaid.ShouldBeFalse();
+        recovery.ShouldNotBeNull();
+        recovery!.Id.Value.ShouldBe(transactionId);
+        recovery.Authority.Value.ShouldBe(authority);
+        recovery.Status.ShouldBe(PaymentStatus.Failed);
+        recovery.IsSuccessful().ShouldBeFalse();
+        recovery.ErrorMessage.ShouldStartWith("Reconciliation:");
+        await _inventoryService.Received(1).RollbackReservationsAsync(
+            $"ORDER-{order.Id.Value}", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ProcessCheckoutAsync_PositiveZarinPalPaymentRunsOutsidePreparationTransaction()
+    {
+        var command = NewCommand();
+        var order = NewOrder(command);
+        var orderDto = ToCheckoutResult(order);
+        StubHappyPath(command, orderDto);
+        _strategy.Code.Returns(PaymentMethodCode.Zarinpal);
+        _orderRepository.FindByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+        _orderRepository.FindByIdempotencyKeyAsync(command.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns((global::Domain.Order.Aggregates.Order?)null);
+        var transactionDepth = 0;
+        UnitOfWork.ExecuteTransactionAsync(
+                Arg.Any<Func<CancellationToken, Task<ServiceResult<CheckoutOrchestrationService.CheckoutPreparationResult>>>>(),
+                Arg.Any<Func<ServiceResult<CheckoutOrchestrationService.CheckoutPreparationResult>, bool>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                transactionDepth++;
+                try
+                {
+                    return await call.Arg<Func<CancellationToken, Task<ServiceResult<CheckoutOrchestrationService.CheckoutPreparationResult>>>>()!(
+                        call.Arg<CancellationToken>());
+                }
+                finally
+                {
+                    transactionDepth--;
+                }
+            });
+        _strategy.ExecuteAsync(
+                Arg.Any<CheckoutResultDto>(), Arg.Any<OrderId>(), Arg.Any<UserId>(), Arg.Any<Money>(),
+                Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                transactionDepth.ShouldBe(0);
+                return ServiceResult<CheckoutResultDto>.Success(call.Arg<CheckoutResultDto>()!);
+            });
+
+        var result = await _sut.ProcessCheckoutAsync(command, CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        transactionDepth.ShouldBe(0);
     }
 }

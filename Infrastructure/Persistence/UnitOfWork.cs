@@ -48,6 +48,7 @@ public sealed class UnitOfWork(
                     logger.LogWarning(
                         "Transaction rolled back because the operation reported a rejected result.");
                     await efTransaction.RollbackAsync(CancellationToken.None);
+                    context.ChangeTracker.Clear();
                     return result;
                 }
 
@@ -58,6 +59,7 @@ public sealed class UnitOfWork(
             {
                 logger.LogError(ex, "Transaction rolled back due to exception.");
                 await efTransaction.RollbackAsync(CancellationToken.None);
+                context.ChangeTracker.Clear();
                 throw;
             }
         });

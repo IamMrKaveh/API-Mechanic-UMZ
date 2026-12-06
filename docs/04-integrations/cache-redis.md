@@ -76,7 +76,11 @@
 | `CacheIdempotencyService` | `idempotency:{guid:N}`      | ۲۴ ساعت | روی همان `ICacheService` فعال                            |
 
 مصرف‌کننده هر دو، `IdempotencyBehavior` در پایپ‌لاین MediatR است
-([02-architecture/cqrs-features.md](../02-architecture/cqrs-features.md)).
+([02-architecture/cqrs-features.md](../02-architecture/cqrs-features.md)). این Behavior فقط موفقیت و شکست قطعی
+تجاری را برای ۲۴ ساعت نگه می‌دارد. `ExternalService`, `Infrastructure`, `Unexpected`, `RateLimitExceeded`،
+`ErrorCode.ConcurrencyConflict` و استثناهایی مانند `ConcurrencyException` کش نمی‌شوند تا همان کلید بتواند Retry
+شود. Serialize/Deserialize پاسخ‌های `ServiceResult` و `ServiceResult<T>` نیز پشتیبانی می‌شود؛ `Value` فقط برای
+موفقیت از `ValueOrDefault` بازیابی می‌شود و getterِ استثناپرتاب‌کننده آن وارد JSON نمی‌شود.
 
 ## قفل توزیع‌شده
 

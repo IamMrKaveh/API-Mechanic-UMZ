@@ -97,6 +97,8 @@ public class PaymentServiceTests : HandlerTestBase
         _orderRepository.FindByIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>()).Returns(order);
         _paymentRepository.GetActiveByOrderIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>())
             .Returns(existing);
+        _paymentRepository.GetByAuthorityAsync(existing.Authority.Value, Arg.Any<CancellationToken>())
+            .Returns(existing);
 
         var result = await _sut.InitiatePaymentAsync(
             order.Id, order.FinalAmount, IpAddress.Create("127.0.0.1"), userId, null, CancellationToken.None);
@@ -116,6 +118,8 @@ public class PaymentServiceTests : HandlerTestBase
         _orderRepository.FindByIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>()).Returns(order);
         _paymentRepository.GetActiveByOrderIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>())
             .Returns(existing);
+        _paymentRepository.GetByAuthorityAsync(existing.Authority.Value, Arg.Any<CancellationToken>())
+            .Returns(existing);
 
         await Should.ThrowAsync<ExternalServiceException>(() => _sut.InitiatePaymentAsync(
             order.Id, order.FinalAmount, IpAddress.Create("127.0.0.1"), userId, null, CancellationToken.None));
@@ -133,6 +137,8 @@ public class PaymentServiceTests : HandlerTestBase
         var sut = BuildService(useSandbox: true);
         _orderRepository.FindByIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>()).Returns(order);
         _paymentRepository.GetActiveByOrderIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>())
+            .Returns(existing);
+        _paymentRepository.GetByAuthorityAsync(existing.Authority.Value, Arg.Any<CancellationToken>())
             .Returns(existing);
 
         var result = await sut.InitiatePaymentAsync(
@@ -164,6 +170,7 @@ public class PaymentServiceTests : HandlerTestBase
         result.Authority.ShouldNotBeNullOrWhiteSpace();
         captured.ShouldNotBeNull();
         captured!.OrderId.ShouldBe(order.Id);
+        result.TransactionId.ShouldBe(captured.Id.Value);
         order.Status.ShouldBe(OrderStatusValue.Pending);
         _orderRepository.Received(1).Update(order);
         await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());

@@ -34,7 +34,7 @@ Validator و Handler دارد و Behaviors مشترک، نگرانی‌های ف
 |---|---|
 | `ICommand` / `ICommand<T>` و `IQuery` / `IQuery<T>` | برچسب Command/Query روی `IRequest` مدیاتور |
 | `ICommandHandler<T,TResult>` / `IQueryHandler<T,TResult>` | هندلرهای استاندارد که همگی `ServiceResult<TResult>` برمی‌گردانند |
-| `IUnitOfWork` | فقط `SaveChangesAsync` و `ExecuteStrategyAsync<T>`؛ پیاده‌سازی `UnitOfWork` در `Infrastructure/Persistence/UnitOfWork.cs` |
+| `IUnitOfWork` | `SaveChangesAsync`, `ExecuteStrategyAsync<T>` و `ExecuteTransactionAsync<T>` با predicate برای Commit/Rollback؛ پیاده‌سازی `UnitOfWork` در `Infrastructure/Persistence/UnitOfWork.cs` |
 | `ITransaction` | مارکر تراکنش (`IDisposable, IAsyncDisposable`) |
 | `ICacheableQuery` | کلید کش و expiry برای رفتار کش |
 | `IAuditableCommand` | متادیتای حسابرسی برای رفتار AuditingBehavior |
@@ -53,7 +53,7 @@ Validator و Handler دارد و Behaviors مشترک، نگرانی‌های ف
 | ۴ | `ValidationBehavior<,>` | اجرای Validatorهای FluentValidation و قطعه‌کوتاه با خطای Validation |
 | ۵ | `DomainExceptionBehavior<,>` | ترجمه `DomainException` به `ServiceResult` |
 | ۶ | `CachingBehavior<,>` | کش خواندنی برای `ICacheableQuery` از طریق `ICacheService` |
-| ۷ | `IdempotencyBehavior<,>` | بازگرداندن نتیجه قبلی برای Commandهای دارای `IdempotencyKey` (با قفل توزیع‌شده اختیاری) |
+| ۷ | `IdempotencyBehavior<,>` | بازگرداندن نتیجه قبلی برای Commandهای دارای `IdempotencyKey` (با قفل توزیع‌شده اختیاری)؛ فقط موفقیت و شکست قطعی تجاری کش می‌شود، نه خطای موقت یا همزمانی |
 | ۸ | `TransactionBehavior<,>` | Execution Strategy + `IUnitOfWork.SaveChangesAsync` برای Commandها؛ رد شدن برای Query و `IBypassTransactionBehavior`/`IManualTransactionRequest`؛ نگاشت `DbUpdateException` یکتایی/کلید خارجی به Conflict |
 | ۹ | `AuditingBehavior<,>` | ثبت رکورد حسابرسی برای `IAuditableCommand` با غنی‌سازی کاربر/IP |
 

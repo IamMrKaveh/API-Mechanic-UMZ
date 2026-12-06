@@ -76,6 +76,9 @@ Domain Eventها (۱۰): `PaymentInitiatedEvent`, `PaymentSucceededEvent`, `Paym
    (`IPaymentCallbackNonceService`) و آدرس بازگشت به‌صورت
    `{FrontendBaseUrl}/payment/callback?paymentId={id:N}&nonce={nonce}` ساخته می‌شود (آدرس فرانت‌اند، نه API).
    سپس `PaymentTransaction.InitiateWithId` اجرا و در صورت `Created` بودن سفارش، `order.MoveToPending()` صدا زده می‌شود.
+   برای Checkout این دو بخش از هم جدا هستند: `InitiatePaymentGatewayAsync` تماس درگاه را بیرون تراکنش انجام
+   می‌دهد و `CompletePaymentInitiationAsync` با همان `PaymentTransactionId` و مبلغ سمت سرور، Authority را در
+   تراکنش دوم ثبت می‌کند. تکرار Complete با یک Authority فقط همان رکورد را برمی‌گرداند و ردیف دوم نمی‌سازد.
 2. **هدایت به درگاه** — خروجی `PaymentInitiationResult(Authority, PaymentUrl, PaymentTransactionId)` و
    `PaymentUrl` برابر `{StartPayBaseUrl}/{authority}` است.
 3. **بازگشت و تأیید** — `GET api/v{version:apiVersion}/payments/verify?authority=&status=` (**بدون `[Authorize]`**،
@@ -127,6 +130,7 @@ Domain Eventها (۱۰): `PaymentInitiatedEvent`, `PaymentSucceededEvent`, `Paym
 
 - **Sandbox در Production ممنوع است (PAY-01):** مقدار `UseSandbox=false` و Merchant واقعی اجباری است. انتخاب صریح یا Resume/Verify تراکنش Sandbox در حالت Live به `MarkAsSuccess`/`MarkAsPaid` یا Credit کیف پول نمی‌رسد؛ حتی رکورد `Successful` سندباکس نیز سفارش هنوز پرداخت‌نشده را Paid نمی‌کند و موارد قدیمی برای انقضا یا بازبینی باقی می‌مانند.
 - **Reconciliation (PAY-02):** خطای موقت درگاه تراکنش را Failed نمی‌کند و Run بعدی Retry می‌شود. فقط رد قطعی تجاری به Failed می‌رسد. موفقیت بدون RefId یا موفقیت درگاه برای رکورد Failed قبلی به Manual Review می‌رود و `IsVerificationInProgress` جلوی پردازش خودکار بعدی را می‌گیرد.
+- **Authority یتیم Checkout (CHK-01):** اگر درگاه Authority بدهد اما تراکنش دوم ثبت پرداخت شکست بخورد، جبران رزرو را آزاد و سفارش را لغو می‌کند و Authority را با وضعیت `Failed` و پیام `Reconciliation:` ثبت می‌کند. این رکورد نشان‌دهنده پرداخت موفق نیست و Credit ندارد؛ Job در Run بعدی آن را Verify می‌کند و موفقیت احتمالی را فقط به Manual Review می‌برد.
 - **بازپرداخت سمت درگاه فراخوانی نمی‌شود**: `Refund()` فقط وضعیت تراکنش و سفارش را در سیستم تغییر می‌دهد
   و در کد فراخوانی API بازپرداخت زرین‌پال دیده نمی‌شود.
 - وضعیت `Processing` و `Cancelled` در `PaymentStatus` تعریف شده‌اند اما هیچ متد دامنه‌ای آن‌ها را

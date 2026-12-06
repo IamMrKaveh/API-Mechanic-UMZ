@@ -99,6 +99,20 @@ public abstract class HandlerTestBase
             });
     }
 
+    protected void SetupUnitOfWorkTransactionPassthrough<T>()
+    {
+        UnitOfWork
+            .ExecuteTransactionAsync(
+                Arg.Any<Func<CancellationToken, Task<T>>>(),
+                Arg.Any<Func<T, bool>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(async ci =>
+            {
+                var operation = ci.Arg<Func<CancellationToken, Task<T>>>();
+                return await operation!(ci.Arg<CancellationToken>());
+            });
+    }
+
     /// <summary>Pass-through for the most common <c>int</c> strategy result (bulk operations).</summary>
     protected void SetupUnitOfWorkIntPassthrough() => SetupUnitOfWorkPassthrough<int>();
 }

@@ -278,6 +278,147 @@ public class IdempotencyBehaviorTests
         await _lock.DidNotReceiveWithAnyArgs().AcquireAsync(default!, default, default);
     }
 
+    [Theory]
+    [InlineData(ErrorType.ExternalService)]
+    [InlineData(ErrorType.Infrastructure)]
+    [InlineData(ErrorType.Unexpected)]
+    [InlineData(ErrorType.RateLimitExceeded)]
+    public async Task Handle_WhenServiceResultIsTransient_DoesNotCache(ErrorType errorType)
+    {
+        var idempotency = Substitute.For<IIdempotencyService>();
+        idempotency.GetResultAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<string?>(null));
+        var features = Substitute.For<IFeatureManager>();
+        features.IsEnabledAsync(FeatureFlags.IdempotencyDistributedLockEnabled).Returns(false);
+        var sut = new IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>(
+            idempotency,
+            Substitute.For<IDistributedLock>(),
+            features,
+            Substitute.For<ILogger<IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>>>());
+        var request = new IdempotentServiceResultCommand(Guid.NewGuid());
+
+        var result = await sut.Handle(
+            request,
+            _ => Task.FromResult(ServiceResult<string>.Failure("temporary", errorType)),
+            CancellationToken.None);
+
+        result.Error.Type.ShouldBe(errorType);
+        await idempotency.DidNotReceiveWithAnyArgs().MarkAsProcessedAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task Handle_WhenServiceResultIsConcurrencyConflict_DoesNotCache()
+    {
+        var idempotency = Substitute.For<IIdempotencyService>();
+        idempotency.GetResultAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<string?>(null));
+        var features = Substitute.For<IFeatureManager>();
+        features.IsEnabledAsync(FeatureFlags.IdempotencyDistributedLockEnabled).Returns(false);
+        var sut = new IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>(
+            idempotency,
+            Substitute.For<IDistributedLock>(),
+            features,
+            Substitute.For<ILogger<IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>>>());
+
+        await sut.Handle(
+            new IdempotentServiceResultCommand(Guid.NewGuid()),
+            _ => Task.FromResult(ServiceResult<string>.Failure(
+                Error.Conflict(ErrorCode.ConcurrencyConflict, "concurrent"))),
+            CancellationToken.None);
+
+        await idempotency.DidNotReceiveWithAnyArgs().MarkAsProcessedAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task Handle_WhenNextThrowsConcurrencyException_DoesNotCache()
+    {
+        var idempotency = Substitute.For<IIdempotencyService>();
+        idempotency.GetResultAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<string?>(null));
+        var features = Substitute.For<IFeatureManager>();
+        features.IsEnabledAsync(FeatureFlags.IdempotencyDistributedLockEnabled).Returns(false);
+        var sut = new IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>(
+            idempotency,
+            Substitute.For<IDistributedLock>(),
+            features,
+            Substitute.For<ILogger<IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>>>());
+
+        await Should.ThrowAsync<ConcurrencyException>(() => sut.Handle(
+            new IdempotentServiceResultCommand(Guid.NewGuid()),
+            _ => Task.FromException<ServiceResult<string>>(new ConcurrencyException("concurrent")),
+            CancellationToken.None));
+
+        await idempotency.DidNotReceiveWithAnyArgs().MarkAsProcessedAsync(default, default!, default);
+    }
+
+    [Fact]
+    public async Task Handle_WhenPermanentFailureIsCached_ReturnsSameFailureWithoutInvokingNextAgain()
+    {
+        var idempotency = Substitute.For<IIdempotencyService>();
+        idempotency.GetResultAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<string?>(null));
+        var features = Substitute.For<IFeatureManager>();
+        features.IsEnabledAsync(FeatureFlags.IdempotencyDistributedLockEnabled).Returns(false);
+        var sut = new IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>(
+            idempotency,
+            Substitute.For<IDistributedLock>(),
+            features,
+            Substitute.For<ILogger<IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>>>());
+        var request = new IdempotentServiceResultCommand(Guid.NewGuid());
+        string? payload = null;
+        idempotency.MarkAsProcessedAsync(request.IdempotencyKey, Arg.Do<string>(value => payload = value), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+        idempotency.GetResultAsync(request.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<string?>(payload));
+        var invocations = 0;
+
+        Task<ServiceResult<string>> Next(CancellationToken _)
+        {
+            invocations++;
+            return Task.FromResult(ServiceResult<string>.Failure("declined", ErrorType.BusinessRule));
+        }
+
+        var first = await sut.Handle(request, Next, CancellationToken.None);
+        var second = await sut.Handle(request, Next, CancellationToken.None);
+
+        invocations.ShouldBe(1);
+        first.Error.Type.ShouldBe(ErrorType.BusinessRule);
+        second.Error.Type.ShouldBe(ErrorType.BusinessRule);
+        second.Error.Message.ShouldBe("declined");
+    }
+
+    [Fact]
+    public async Task Handle_WhenSuccessfulServiceResultIsCached_RoundTripsValue()
+    {
+        var idempotency = Substitute.For<IIdempotencyService>();
+        idempotency.GetResultAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<string?>(null));
+        var features = Substitute.For<IFeatureManager>();
+        features.IsEnabledAsync(FeatureFlags.IdempotencyDistributedLockEnabled).Returns(false);
+        var sut = new IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>(
+            idempotency,
+            Substitute.For<IDistributedLock>(),
+            features,
+            Substitute.For<ILogger<IdempotencyBehavior<IdempotentServiceResultCommand, ServiceResult<string>>>>());
+        var request = new IdempotentServiceResultCommand(Guid.NewGuid());
+        string? payload = null;
+        idempotency.MarkAsProcessedAsync(request.IdempotencyKey, Arg.Do<string>(value => payload = value), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+        idempotency.GetResultAsync(request.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<string?>(payload));
+
+        await sut.Handle(request, _ => Task.FromResult(ServiceResult<string>.Success("paid")), CancellationToken.None);
+        var cached = await sut.Handle(
+            request,
+            _ => Task.FromResult(ServiceResult<string>.Success("duplicate")),
+            CancellationToken.None);
+
+        cached.Value.ShouldBe("paid");
+    }
+
+    public sealed record IdempotentServiceResultCommand(Guid IdempotencyKey)
+        : IRequest<ServiceResult<string>>, IIdempotentCommand;
+
     public sealed record IdempotentTestCommand(Guid IdempotencyKey)
         : IRequest<TestResponse>, IIdempotentCommand;
 

@@ -14,6 +14,22 @@ public interface IPaymentService
         string? gatewayName = null,
         CancellationToken ct = default);
 
+    Task<PaymentInitiationResult> InitiatePaymentGatewayAsync(
+        OrderId orderId,
+        Money amount,
+        IpAddress ipAddress,
+        UserId userId,
+        string? gatewayName = null,
+        CancellationToken ct = default);
+
+    Task<PaymentInitiationResult> CompletePaymentInitiationAsync(
+        OrderId orderId,
+        UserId userId,
+        Money amount,
+        string gatewayName,
+        PaymentInitiationResult initiationResult,
+        CancellationToken ct = default);
+
     Task<PaymentVerificationResult> VerifyPaymentAsync(
         string authority,
         CancellationToken ct = default);

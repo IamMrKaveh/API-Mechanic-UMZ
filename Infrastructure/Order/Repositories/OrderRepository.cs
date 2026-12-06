@@ -30,6 +30,15 @@ public sealed class OrderRepository(DBContext context) : IOrderRepository
             .AnyAsync(o => o.IdempotencyKey == idempotencyKey, ct);
     }
 
+    public async Task<Domain.Order.Aggregates.Order?> FindByIdempotencyKeyAsync(
+        Guid idempotencyKey,
+        CancellationToken ct = default)
+    {
+        return await context.Orders
+            .Include(o => o.OrderItems)
+            .FirstOrDefaultAsync(o => o.IdempotencyKey == idempotencyKey, ct);
+    }
+
     public async Task<IReadOnlyList<Domain.Order.Aggregates.Order>> FindPendingExpiredAsync(
         CancellationToken ct = default)
     {

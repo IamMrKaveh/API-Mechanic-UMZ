@@ -1,9 +1,12 @@
-﻿namespace SharedKernel.Results;
+﻿using System.Text.Json.Serialization;
+
+namespace SharedKernel.Results;
 
 public sealed class ServiceResult<T> : ServiceResult
 {
     private readonly T? _value;
 
+    [JsonIgnore]
     public T Value => IsSuccess
         ? _value!
         : throw new InvalidOperationException("Cannot access Value when result is failure.");
@@ -18,6 +21,12 @@ public sealed class ServiceResult<T> : ServiceResult
     private ServiceResult(Error error) : base(false, error)
     {
         _value = default;
+    }
+
+    [JsonConstructor]
+    public ServiceResult(bool isSuccess, Error error, T? valueOrDefault) : base(isSuccess, error)
+    {
+        _value = valueOrDefault;
     }
 
     public static ServiceResult<T> Success(T value) => new(value);

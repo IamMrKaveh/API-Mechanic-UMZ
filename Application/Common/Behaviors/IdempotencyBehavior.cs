@@ -101,12 +101,27 @@ public sealed class IdempotencyBehavior<TRequest, TResponse>(
     {
         var response = await next(ct);
 
+        if (!ShouldCache(response))
+            return response;
+
         await idempotencyService.MarkAsProcessedAsync(
             request.IdempotencyKey,
             System.Text.Json.JsonSerializer.Serialize(response),
             ct);
 
         return response;
+    }
+
+    private static bool ShouldCache(TResponse response)
+    {
+        if (response is not ServiceResult result || result.IsSuccess)
+            return true;
+
+        return result.Error.Type is not ErrorType.ExternalService
+            and not ErrorType.Infrastructure
+            and not ErrorType.Unexpected
+            and not ErrorType.RateLimitExceeded
+            && result.Error.Code != ErrorCode.ConcurrencyConflict;
     }
 
     private static TResponse Deserialize(string payload)

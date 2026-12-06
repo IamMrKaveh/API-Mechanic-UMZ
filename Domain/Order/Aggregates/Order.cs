@@ -12,6 +12,9 @@ namespace Domain.Order.Aggregates;
 
 public sealed class Order : AggregateRoot<OrderId>
 {
+    public const string CheckoutPaymentFailureCancellationReason =
+        "Checkout payment initiation failed; retry with the same idempotency key is allowed.";
+
     public OrderNumber OrderNumber { get; private init; } = null!;
     public OrderStatusValue Status { get; private set; } = null!;
     public ReceiverInfo ReceiverInfo { get; private set; } = null!;
@@ -161,6 +164,21 @@ public sealed class Order : AggregateRoot<OrderId>
         CancellationReason = reason;
 
         RaiseDomainEvent(new OrderCancelledEvent(Id, OrderNumber, UserId, reason, wasPaid));
+    }
+
+    public void RetryPaymentAfterCheckoutFailure()
+    {
+        if (Status != OrderStatusValue.Cancelled ||
+            !string.Equals(CancellationReason, CheckoutPaymentFailureCancellationReason, StringComparison.Ordinal))
+        {
+            throw new InvalidOrderTransitionException(Status, OrderStatusValue.Pending);
+        }
+
+        var previous = Status;
+        Status = OrderStatusValue.Pending;
+        CancellationReason = null;
+        UpdatedAt = TruncateToMicroseconds(DateTime.UtcNow);
+        RaiseDomainEvent(new OrderStatusChangedEvent(Id, OrderNumber, UserId, previous, Status));
     }
 
     public void Expire(OrderStatusValue orderStatusValue)

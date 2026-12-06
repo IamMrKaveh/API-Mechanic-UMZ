@@ -76,7 +76,9 @@ public sealed class WalletCheckoutPaymentStrategy(
             await auditService.LogSystemEventAsync(
                 "WalletCheckoutConcurrencyConflict",
                 $"تعارض همزمانی در پرداخت با کیف پول برای سفارش {orderId.Value}", ct);
-            return ServiceResult<CheckoutResultDto>.Conflict("تعارض همزمانی رخ داد. لطفاً مجدداً تلاش کنید.");
+            return ServiceResult<CheckoutResultDto>.Failure(Error.Conflict(
+                ErrorCode.ConcurrencyConflict,
+                "تعارض همزمانی رخ داد. لطفاً مجدداً تلاش کنید."));
         }
         catch (DomainException ex)
         {

@@ -133,7 +133,9 @@ TTL در `PaymentService` برابر ۳۰ دقیقه (`NonceTtl`) است و آد
 - `Httpx`های زرین‌پال تاب‌آوری نامتقارن دارند: کلاینت اصلی ۲ بار retry و Circuit Breaker
   (۵ خطا / ۶۰ ثانیه) دارد، اما کلاینت سندباکس فقط retry دارد.
 - `PaymentReconciliationJob` برای تأیید مجدد تراکنش‌های معلق از همین `PaymentGatewayFactory` استفاده
-  می‌کند؛ در خطای ارتباطی، تراکنش `MarkAsFailed` می‌شود (به [background-jobs.md](background-jobs.md)).
+  می‌کند؛ خطای ارتباطی Pending می‌ماند و فقط رد قطعی تجاری به Failed می‌رسد. رکوردهای Failed با پیشوند
+  `Reconciliation:`، از جمله Authority یتیم ناشی از شکست تراکنش دوم Checkout، نیز Verify می‌شوند و موفقیت آن‌ها
+  فقط به Manual Review می‌رسد (به [background-jobs.md](background-jobs.md)).
 - مقدار tracked `UseSandbox=false` است و در Production اجباری است؛ Sandbox فقط با Opt-in صریح Development
   مجاز است. `ValidateProductionHardening` نبود کلید، Merchant نامعتبر/GUID صفر و Sandbox بودن
   `ApiBaseUrl` یا `StartPayBaseUrl` را نیز رد می‌کند (PAY-01).

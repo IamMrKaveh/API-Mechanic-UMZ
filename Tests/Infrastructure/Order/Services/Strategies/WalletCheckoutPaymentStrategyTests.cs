@@ -268,7 +268,8 @@ public class WalletCheckoutPaymentStrategyTests : HandlerTestBase
             NewOrderResult(order.Id.Value), order.Id, userId, Money.FromDecimal(150_000m),
             "127.0.0.1", null, Guid.NewGuid(), CancellationToken.None);
 
-        result.ShouldFailWith(ErrorCode.Conflict);
+        result.ShouldFailWith(ErrorCode.ConcurrencyConflict);
+        result.Error.Type.ShouldBe(ErrorType.Conflict);
         await AuditService.Received(1).LogSystemEventAsync(
             "WalletCheckoutConcurrencyConflict",
             Arg.Any<string>(),

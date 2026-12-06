@@ -84,6 +84,7 @@
 - **Health Check:** حالت Production + Sandbox پیش از Cache یا تماس HTTP به `Degraded` می‌رسد؛ یک `Healthy` کش‌شده یا خطای شبکه دیگر Misconfiguration را پنهان نمی‌کند.
 - **تست و تأیید:** ۲۸ تست جدید برای Options، Startup، Factory، Seeder/Resolver، Resume/Verify، Wallet، Health و Invariantهای پیکربندی اضافه شد. Build با `-warnaserror` بدون Warning/Error؛ **۱۱٬۶۸۵ تست موفق، صفر Failed و صفر Skipped**. Build کانتینر با .NET 11 نیز موفق است.
 - **اسناد:** راهنمای Configuration، Payment Gateway، Payments، Background Jobs، Deployment، Security Verification و Security Invariants به‌روز شدند.
+- **کامیت مبنا:** `96f7640b fix(payment): prevent sandbox payments in production`.
 
 ### ✅ وضعیت اجرا — PAY-02 رفع شد: Reconciliation و خطاهای موقت (۲۰۲۶-۱۲-۰۴)
 - **تفکیک خطاها:** شبکه/Timeout/Deserialize و `-12/-52` به `TransientGatewayException` و ردهای قطعی تجاری به `PermanentGatewayException` تبدیل شدند. کد ناشناخته Failed خودکار ایجاد نمی‌کند.
@@ -92,6 +93,7 @@
 - **Callback و Wallet:** موفقیت بدون RefId به `MarkAsPaid` یا Credit کیف پول نمی‌رسد و Authority دیگر جای RefId قرار نمی‌گیرد. متد Inquiry در مستندات زرین‌پال `ref_id` ندارد، بنابراین بازیابی قطعی شناسه وعده داده نمی‌شود.
 - **تست و تأیید:** ۱۳ تست جدید برای Retry، Permanent/Transient/Unknown errors، Manual Review، رکوردهای Failed قبلی و Wallet اضافه شد. ۱۳۰ تست هدفمند و سپس **۱۱٬۶۹۸ تست موفق، صفر Failed و صفر Skipped** روی .NET 11 تأیید شدند.
 - **اسناد:** Background Jobs، Payment Gateways، Payments و همین گزارش به‌روز شدند.
+- **کامیت مبنا:** `ee97f9ff fix(payment): preserve pending transactions on transient gateway errors`.
 
 ### ✅ وضعیت اجرا — INV-01 رفع شد: Rollback رزرو و Mismatch (۲۰۲۶-۱۲-۰۵)
 - **محاسبه‌ی خالص:** `GetOutstandingReservationQuantity` اکنون Reservation منهای Release و Commit را برای همان Reference محاسبه می‌کند. Release و Confirm دیگر به کل `ReservedQuantity` یا رزرو سفارش دیگر تکیه ندارند و Commit مکرر موجودی را دوباره کم نمی‌کند.
@@ -99,6 +101,17 @@
 - **Mismatch:** کاهش اجباری موجودی ممنوع است. ناسازگاری `ReservedQuantity` با Ledger به `Inventory.ReservationMismatch` و رویداد `ReservationReviewRequired` همراه Audit تبدیل می‌شود و در انتخاب بعدی کنار گذاشته می‌شود. ریشه‌ی محتمل: داده‌ی قدیمی، Release/Commit ناقص یا باگ آزادسازی تکراری قبلی؛ علت دقیق هر رکورد باید در بازبینی مشخص شود.
 - **تست‌ها:** ۷ تست جدید/به‌روزشده برای Reference رقابتی، Multi-Variant، Unlimited، Commit مکرر، Mismatch و ۱۰۱ مرجع اضافه شد. هر ۲۲۶ تست هدفمند و سپس **۱۱٬۷۰۵ تست موفق، صفر Failed و صفر Skipped** روی .NET 11 سبز شدند.
 - **مستندات:** `docs/03-modules/inventory.md` و `docs/04-integrations/background-jobs.md` به‌روز شدند.
+- **کامیت مبنا:** `4cd6ebe0 fix(inventory): make reservation rollback reference-safe and review-aware`.
+
+### ✅ وضعیت اجرا — CHK-01 رفع شد: Checkout و Idempotency (۲۰۲۶-۱۲-۰۷)
+- **تأیید ریشه پیش از اصلاح:** `CheckoutFromCartCommand` فقط `IIdempotentCommand` بود و `TransactionBehavior` کل جریان را یک تراکنش می‌کرد. `ZarinPalCheckoutPaymentStrategy.ExecuteAsync` داخل همان تراکنش `IPaymentService.InitiatePaymentAsync` و HTTP درگاه را پس از رزرو انجام می‌داد. `IdempotencyBehavior.RunAsync` نیز هر پاسخ را با TTL ۲۴ ساعته ذخیره می‌کرد. `TransientFailureException` و `lock_timeout` در کد وجود ندارند؛ به‌جای افزودن Timeout، I/O از تراکنش خارج شد.
+- **کش نهایی و Retry:** فقط موفقیت و شکست قطعی تجاری کش می‌شود. `ExternalService`, `Infrastructure`, `Unexpected`, `RateLimitExceeded`, `ConcurrencyConflict` و استثناهای موقت/همزمانی کش نمی‌شوند. شکست موقت پس از برطرف شدن خطا با همان کلید موفق می‌شود و شکست قطعی از کش تکرار می‌شود.
+- **رفع واقعی Cache Serialization:** تست round-trip نشان داد `ServiceResult<T>` هنگام شکست از getterِ `Value` استثنا می‌پرتد و هنگام بازیابی سازنده‌ی قابل‌استفاده ندارد. سازنده‌های JSON و نگاشت `ValueOrDefault` اضافه شد؛ بنابراین کش قبلی فقط برای DTOهای ساده کار می‌کرد و برای Checkout واقعاً قابل بازیابی نبود.
+- **تراکنش‌های کوتاه:** Command به `IManualTransactionRequest` تغییر کرد. مسیر Wallet/COD و سفارش رایگان اتمی باقی ماند. برای زرین‌پال مثبت، تراکنش اول سفارش Pending و رزرو را Commit می‌کند؛ `InitiatePaymentGatewayAsync` بیرون تراکنش اجرا می‌شود و تراکنش دوم با همان TransactionId و مبلغ سمت سرور Authority را ثبت می‌کند. Complete با یک Authority فقط یک ردیف می‌سازد.
+- **جبران و سفارش رهاشده:** شکست درگاه یا ثبت Authority به تراکنش جبرانی جدا و idempotent می‌رود: رزرو آزاد و سفارش با دلیل اختصاصی لغو می‌شود. Retry فقط همین دلیل لغو را به Pending برمی‌گرداند و رزرو تازه می‌گیرد؛ سفارش و کلید دوم ساخته نمی‌شود. ChangeTracker پس از Rollback پاک می‌شود تا وضعیت رول‌بک‌شده به جبران نشت نکند.
+- **Authority یتیم:** در شکست تراکنش دوم هیچ Payment موفق یا Credit ثبت نمی‌شود. Authority در رکورد `Failed` با پیام `Reconciliation:` حفظ می‌شود و `PaymentReconciliationJob` آن را Verify می‌کند؛ موفقیت واقعی درگاه فقط به Manual Review می‌رسد، نه Success خودکار.
+- **تست‌ها:** ۱۶ تست Behavior/Serialization، تست‌های Strategy/Orchestrator برای مرز تراکنش، Retry، جبران و Recovery، و ۳ تست PostgreSQL برای Authority idempotent، Rollback هنگام ConcurrencyFailure و Race یک IdempotencyKey اضافه/به‌روز شد. مجموع هدفمند **۳۸۱ تست موفق، صفر Failed و صفر Skipped** و سپس کل Suite با **۱۱٬۷۲۱ تست موفق، صفر Failed و صفر Skipped** روی .NET 11 سبز شد.
+- **مستندات:** `docs/03-modules/orders.md`, `docs/03-modules/payments.md`, `docs/02-architecture/cqrs-features.md`, `docs/04-integrations/cache-redis.md` و `docs/04-integrations/payment-gateways.md` به‌روز شدند.
 
 ### ✅ وضعیت نهایی — SEC-01 بسته شد (۲۰۲۶-۱۰-۲۰)
 - **چرخش انجام‌شده:** `Jwt__Key` و `Auth__OtpPepper` با مقادیر تصادفی جدید (۴۸ بایت، Base64) در `.env` محلی جایگزین شدند؛ کلید JWT قدیمی (الگوی `Breaking\d+Bad`) دیگر در working tree و تاریخچه وجود ندارد. کلیدهای Supabase/Arvan/Kavenegar فقط از داشبورد خودشان قابل چرخش‌اند و مقادیر جدید باید در `.env`/Secret Manager جایگزین شوند (جدول وضعیت در `docs/07-operations/security-verification.md`).

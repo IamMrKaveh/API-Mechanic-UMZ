@@ -36,6 +36,20 @@ public sealed class PaymentService(
         string? gatewayName = null,
         CancellationToken ct = default)
     {
+        var initiationResult = await InitiatePaymentGatewayAsync(
+            orderId, amount, ipAddress, userId, gatewayName, ct);
+        return await CompletePaymentInitiationAsync(
+            orderId, userId, amount, gatewayName ?? string.Empty, initiationResult, ct);
+    }
+
+    public async Task<PaymentInitiationResult> InitiatePaymentGatewayAsync(
+        OrderId orderId,
+        Money amount,
+        IpAddress ipAddress,
+        UserId userId,
+        string? gatewayName = null,
+        CancellationToken ct = default)
+    {
         var order = await orderRepository.FindByIdAsync(orderId, ct)
             ?? throw new OrderNotFoundException(orderId);
 
@@ -72,19 +86,19 @@ public sealed class PaymentService(
         }
 
         var paymentTransactionId = PaymentTransactionId.NewId();
-
         var nonce = await callbackNonceService.IssueAsync(paymentTransactionId.Value, NonceTtl, ct);
         var callbackUrl = BuildCallbackUrl(paymentTransactionId.Value, nonce);
 
-        PaymentInitiationResult gatewayResult;
         try
         {
-            gatewayResult = await gateway.InitiateAsync(
+            var gatewayResult = await gateway.InitiateAsync(
                 orderId,
                 amount,
                 $"پرداخت سفارش {order.OrderNumber.Value}",
                 callbackUrl,
                 ct: ct);
+
+            return gatewayResult with { TransactionId = paymentTransactionId.Value };
         }
         catch (ExternalServiceException ex)
         {
@@ -92,12 +106,56 @@ public sealed class PaymentService(
                 $"[Payment] Gateway initiation failed for Order {orderId.Value}: {ex.Message}", ct);
             throw;
         }
+    }
 
+    public async Task<PaymentInitiationResult> CompletePaymentInitiationAsync(
+        OrderId orderId,
+        UserId userId,
+        Money amount,
+        string gatewayName,
+        PaymentInitiationResult initiationResult,
+        CancellationToken ct = default)
+    {
+        var existing = await paymentRepository.GetByAuthorityAsync(initiationResult.Authority, ct);
+        if (existing is not null)
+        {
+            if (existing.OrderId != orderId || existing.UserId != userId)
+            {
+                throw new ExternalServiceException(
+                    gatewayName,
+                    "شناسه پرداخت درگاه با سفارش یا کاربر تراکنش قبلی ناسازگار است.");
+            }
+
+            return new PaymentInitiationResult(
+                existing.Authority.Value,
+                initiationResult.PaymentUrl,
+                existing.Id.Value);
+        }
+
+        var order = await orderRepository.FindByIdAsync(orderId, ct)
+            ?? throw new OrderNotFoundException(orderId);
+        if (order.IsPaid)
+            throw new OrderAlreadyPaidException(orderId);
+
+        IPaymentGateway gateway;
+        try
+        {
+            gateway = gatewayFactory.GetGateway(gatewayName);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new ExternalServiceException("PaymentGatewayFactory", ex.Message, ex);
+        }
+
+        if (initiationResult.TransactionId == Guid.Empty)
+            throw new ArgumentException("Payment transaction identifier is required.", nameof(initiationResult));
+
+        var paymentTransactionId = PaymentTransactionId.From(initiationResult.TransactionId);
         var transaction = PaymentTransaction.InitiateWithId(
             paymentTransactionId,
             orderId,
             userId,
-            gatewayResult.Authority,
+            initiationResult.Authority,
             amount.Amount,
             gateway.GatewayName,
             dateTimeProvider.UtcNow);
@@ -111,8 +169,8 @@ public sealed class PaymentService(
         await unitOfWork.SaveChangesAsync(ct);
 
         return new PaymentInitiationResult(
-            gatewayResult.Authority,
-            gatewayResult.PaymentUrl,
+            initiationResult.Authority,
+            initiationResult.PaymentUrl,
             transaction.Id.Value);
     }
 

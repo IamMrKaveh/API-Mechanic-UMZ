@@ -1,4 +1,6 @@
-﻿namespace SharedKernel.Results;
+﻿using System.Text.Json.Serialization;
+
+namespace SharedKernel.Results;
 
 public class ServiceResult
 {
@@ -7,7 +9,8 @@ public class ServiceResult
     public bool IsFailed => !IsSuccess;
     public Error Error { get; }
 
-    protected ServiceResult(bool isSuccess, Error error)
+    [JsonConstructor]
+    public ServiceResult(bool isSuccess, Error error)
     {
         if (isSuccess && error != Error.None)
             throw new InvalidOperationException("Successful result cannot carry an error.");

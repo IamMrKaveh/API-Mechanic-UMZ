@@ -59,6 +59,8 @@
 متدهای انتقال روی Aggregate: `MoveToPending`, `MarkAsPaid`, `StartProcessing`, `MarkAsShipped`,
 `MarkAsDelivered`, `Cancel`, `Expire`, `Refund`, `MarkAsReturned` — همه از مسیر خصوصی `TransitionTo`
 عبور می‌کنند که `CanTransitionTo` را می‌سنجد و `OrderStatusChangedEvent` صادر می‌کند.
+`RetryPaymentAfterCheckoutFailure` تنها استثنای محدود است: فقط سفارش `Cancelled` با دلیل دقیق
+`CheckoutPaymentFailureCancellationReason` را به `Pending` برمی‌گرداند و مجوز عمومی باز کردن سفارش لغوشده نیست.
 
 ### Exceptionها
 
@@ -110,15 +112,21 @@ Command آن از `POST api/v{version:apiVersion}/orders` آغاز می‌شود
 7. اعمال تخفیف (`CheckoutDiscountApplicatorService`).
 8. ساخت سفارش (`CheckoutOrderCreationService`): بررسی Idempotency، `Order.Place(...)` و ذخیره؛
    **`OrderCreatedEvent` همین‌جا صادر می‌شود و Saga رزرو موجودی را آغاز می‌کند.**
-9. اجرای استراتژی پرداخت:
-   - `cash-on-delivery`: تنها `order.MoveToPending()`؛ پرداختی انجام نمی‌شود.
-   - `wallet`: بررسی Idempotency، `wallet.Debit(...)` و سپس تسویه سفارش به‌عنوان پرداخت‌شده
-     (خطاهای موجودی ناکافی/کیف غیرفعال/همزمانی گرفته می‌شوند)؛ مبلغ صفر یا کمتر مسیر «سفارش رایگان» را می‌رود.
-   - `zarinpal`: `paymentService.InitiatePaymentAsync(...)` و بازگشت `PaymentUrl`/`Authority`؛ سفارش تا
-     بازگشت از درگاه در وضعیت `Pending` می‌ماند (به [payments.md](payments.md)).
-10. `cart.Checkout()` و ذخیره؛ صدور `CartCheckedOutEvent`.
+9. رزرو موجودی و اجرای استراتژی پرداخت:
+   - `cash-on-delivery`, `wallet` و سفارش رایگان در همان تراکنش سفارش/رزرو باقی می‌مانند؛ رفتار اتمی قبلی
+     Wallet تغییر نکرده است.
+   - پرداخت مثبت `zarinpal` از `IManualTransactionRequest` و دو تراکنش کوتاه استفاده می‌کند. تراکنش اول
+     اعتبارسنجی، ایجاد سفارش `Pending` و رزرو را Commit می‌کند. سپس `InitiatePaymentGatewayAsync` بیرون از
+     تراکنش دیتابیس اجرا می‌شود و تراکنش دوم با `CompletePaymentInitiationAsync` فقط ثبت Authority و وضعیت
+     پرداخت را انجام می‌دهد؛ تماس HTTP دیگر زیر قفل ردیف موجودی نمی‌ماند.
+10. پس از موفقیت پرداخت `cart.Checkout()` و ذخیره انجام می‌شود؛ صدور `CartCheckedOutEvent`.
 
-شکست در هر یک از مراحل ۱ تا ۸ به `ServiceResult.Failure` می‌رسد و چیزی ذخیره نمی‌شود.
+شکست در اعتبارسنجی یا تراکنش اول همه نوشته‌ها را Rollback می‌کند. شکست درگاه پس از Commit اول به یک تراکنش
+جبرانی idempotent می‌رود: رزرو آزاد و سفارش با `CheckoutPaymentFailureCancellationReason` لغو می‌شود. Retry با
+همان کلید فقط چنین سفارش لغوشده‌ای را دوباره رزرو و به `Pending` می‌برد و سفارش دوم نمی‌سازد. شکست ثبت Authority
+نیز همان جبران را انجام می‌دهد و Authority را در یک رکورد `Failed` با پیشوند `Reconciliation:` نگه می‌دارد؛
+هیچ پرداخت موفق یا Credit ثبت نمی‌شود و `PaymentReconciliationJob` در صورت تأیید واقعی درگاه آن را فقط به
+Manual Review می‌برد. پاسخ قطعی تجاری کش می‌شود، اما خطاهای موقت و همزمانی برای Retry کش نمی‌شوند.
 
 ### Saga فرآیند سفارش
 

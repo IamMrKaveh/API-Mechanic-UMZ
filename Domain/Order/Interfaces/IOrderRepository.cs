@@ -12,6 +12,10 @@ public interface IOrderRepository
         Guid idempotencyKey,
         CancellationToken ct = default);
 
+    Task<Aggregates.Order?> FindByIdempotencyKeyAsync(
+        Guid idempotencyKey,
+        CancellationToken ct = default);
+
     Task<IReadOnlyList<Aggregates.Order>> FindPendingExpiredAsync(
         CancellationToken ct = default);
 

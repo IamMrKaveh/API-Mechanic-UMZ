@@ -40,7 +40,7 @@ public sealed class ZarinPalCheckoutPaymentStrategy(
         PaymentInitiationResult initResult;
         try
         {
-            initResult = await paymentService.InitiatePaymentAsync(
+            initResult = await paymentService.InitiatePaymentGatewayAsync(
                 orderId, finalAmount, ip, userId, gatewayName: Code, ct);
         }
         catch (OrderNotFoundException ex)
@@ -51,19 +51,65 @@ public sealed class ZarinPalCheckoutPaymentStrategy(
         {
             return ServiceResult<CheckoutResultDto>.Conflict(ex.Message);
         }
+        catch (PermanentGatewayException ex)
+        {
+            return GatewayFailure(
+                Error.BusinessRule(ex.ErrorCode ?? ErrorCode.BusinessRule, ex.Message));
+        }
         catch (ExternalServiceException ex)
         {
-            return ServiceResult<CheckoutResultDto>.Failure(ex.Message);
+            return GatewayFailure(Error.ExternalService(ex.Message));
         }
 
-        return ServiceResult<CheckoutResultDto>.Success(orderResult with
+        try
         {
-            PaymentUrl = initResult.PaymentUrl,
-            PaymentAuthority = initResult.Authority,
-            PaymentTransactionId = initResult.TransactionId,
-            IsPaid = false,
-            PaymentMethodCode = Code
-        });
+            return await unitOfWork.ExecuteTransactionAsync(async cancellationToken =>
+            {
+                var completed = await paymentService.CompletePaymentInitiationAsync(
+                    orderId, userId, finalAmount, Code, initResult, cancellationToken);
+
+                return ServiceResult<CheckoutResultDto>.Success(orderResult with
+                {
+                    PaymentUrl = completed.PaymentUrl,
+                    PaymentAuthority = completed.Authority,
+                    PaymentTransactionId = completed.TransactionId,
+                    IsPaid = false,
+                    PaymentMethodCode = Code
+                });
+            }, result => result.IsSuccess, ct);
+        }
+        catch (OrderNotFoundException ex)
+        {
+            return ServiceResult<CheckoutResultDto>.NotFound(ex.Message);
+        }
+        catch (OrderAlreadyPaidException ex)
+        {
+            return ServiceResult<CheckoutResultDto>.Conflict(ex.Message);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            var metadata = new Dictionary<string, object?>
+            {
+                [CheckoutPaymentFailureMetadata.CompensationRequired] = "true",
+                [CheckoutPaymentFailureMetadata.Authority] = initResult.Authority,
+                [CheckoutPaymentFailureMetadata.PaymentUrl] = initResult.PaymentUrl,
+                [CheckoutPaymentFailureMetadata.TransactionId] = initResult.TransactionId.ToString("N")
+            };
+
+            return ServiceResult<CheckoutResultDto>.Failure(
+                Error.Infrastructure("ثبت اطلاعات پرداخت تکمیل نشد. تراکنش برای بررسی و تطبیق ثبت می‌شود.")
+                    .WithMetadata(metadata));
+        }
+    }
+
+    private static ServiceResult<CheckoutResultDto> GatewayFailure(Error error)
+    {
+        var metadata = new Dictionary<string, object?>
+        {
+            [CheckoutPaymentFailureMetadata.CompensationRequired] = "true"
+        };
+
+        return ServiceResult<CheckoutResultDto>.Failure(error.WithMetadata(metadata));
     }
 
     private async Task<ServiceResult<CheckoutResultDto>> SettleFreeOrderAsync(

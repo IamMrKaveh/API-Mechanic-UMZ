@@ -29,12 +29,18 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
     public ZarinPalCheckoutPaymentStrategyTests()
     {
         DateTimeProvider.UtcNow.Returns(FixedNow);
+        _paymentService.CompletePaymentInitiationAsync(
+                Arg.Any<OrderId>(), Arg.Any<UserId>(), Arg.Any<Money>(), Arg.Any<string>(),
+                Arg.Any<PaymentInitiationResult>(), Arg.Any<CancellationToken>())
+            .Returns(new Func<NSubstitute.Core.CallInfo, Task<PaymentInitiationResult>>(
+                call => Task.FromResult(call.Arg<PaymentInitiationResult>()!)));
         _sut = new ZarinPalCheckoutPaymentStrategy(
             _paymentService,
             _orderRepository,
             _paymentTransactionRepository,
             UnitOfWork,
             DateTimeProvider);
+        SetupUnitOfWorkTransactionPassthrough<ServiceResult<CheckoutResultDto>>();
     }
 
     private static CheckoutResultDto NewOrderResult(Guid? orderId = null, decimal finalAmount = 150_000m) => new()
@@ -76,7 +82,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
         result.Value.PaymentTransactionId.ShouldNotBeNull();
         result.Value.PaymentMethodCode.ShouldBe(PaymentMethodCode.Zarinpal);
         order.IsPaid.ShouldBeTrue();
-        await _paymentService.DidNotReceiveWithAnyArgs().InitiatePaymentAsync(
+        await _paymentService.DidNotReceiveWithAnyArgs().InitiatePaymentGatewayAsync(
             default!, default!, default!, default!, default, default);
     }
 
@@ -87,7 +93,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
         var order = NewOrder(userId);
         var orderResult = NewOrderResult(order.Id.Value);
         var transactionId = Guid.NewGuid();
-        _paymentService.InitiatePaymentAsync(
+        _paymentService.InitiatePaymentGatewayAsync(
                 Arg.Any<OrderId>(), Arg.Any<Money>(), Arg.Any<IpAddress>(),
                 Arg.Any<UserId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new PaymentInitiationResult("AUTH-999", "https://pay.example/999", transactionId));
@@ -110,7 +116,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
     {
         var userId = UserId.NewId();
         var order = NewOrder(userId);
-        _paymentService.InitiatePaymentAsync(
+        _paymentService.InitiatePaymentGatewayAsync(
                 Arg.Any<OrderId>(), Arg.Any<Money>(), Arg.Any<IpAddress>(),
                 Arg.Any<UserId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new PaymentInitiationResult("A", "https://pay.example/a", Guid.NewGuid()));
@@ -119,7 +125,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
             NewOrderResult(order.Id.Value), order.Id, userId, Money.FromDecimal(150_000m),
             "10.0.0.5", null, Guid.NewGuid(), CancellationToken.None);
 
-        await _paymentService.Received(1).InitiatePaymentAsync(
+        await _paymentService.Received(1).InitiatePaymentGatewayAsync(
             Arg.Is<OrderId>(id => id! == order.Id),
             Arg.Is<Money>(m => m!.Amount == 150_000m),
             Arg.Is<IpAddress>(ip => ip!.Value == "10.0.0.5"),
@@ -133,7 +139,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
     {
         var userId = UserId.NewId();
         var order = NewOrder(userId);
-        _paymentService.InitiatePaymentAsync(
+        _paymentService.InitiatePaymentGatewayAsync(
                 Arg.Any<OrderId>(), Arg.Any<Money>(), Arg.Any<IpAddress>(),
                 Arg.Any<UserId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(new PaymentInitiationResult("A", "https://pay.example/a", Guid.NewGuid()));
@@ -142,7 +148,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
             NewOrderResult(order.Id.Value), order.Id, userId, Money.FromDecimal(150_000m),
             "   ", null, Guid.NewGuid(), CancellationToken.None);
 
-        await _paymentService.Received(1).InitiatePaymentAsync(
+        await _paymentService.Received(1).InitiatePaymentGatewayAsync(
             Arg.Any<OrderId>(), Arg.Any<Money>(),
             Arg.Is<IpAddress>(ip => ip!.Value == "0.0.0.0"),
             Arg.Any<UserId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
@@ -151,7 +157,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
     [Fact]
     public async Task ExecuteAsync_WhenOrderNotFoundInPaymentService_ReturnsNotFound()
     {
-        _paymentService.InitiatePaymentAsync(
+        _paymentService.InitiatePaymentGatewayAsync(
                 Arg.Any<OrderId>(), Arg.Any<Money>(), Arg.Any<IpAddress>(),
                 Arg.Any<UserId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<PaymentInitiationResult>(
@@ -167,7 +173,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
     [Fact]
     public async Task ExecuteAsync_WhenOrderAlreadyPaid_ReturnsConflict()
     {
-        _paymentService.InitiatePaymentAsync(
+        _paymentService.InitiatePaymentGatewayAsync(
                 Arg.Any<OrderId>(), Arg.Any<Money>(), Arg.Any<IpAddress>(),
                 Arg.Any<UserId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<PaymentInitiationResult>(
@@ -183,7 +189,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
     [Fact]
     public async Task ExecuteAsync_WhenGatewayFails_ReturnsFailure()
     {
-        _paymentService.InitiatePaymentAsync(
+        _paymentService.InitiatePaymentGatewayAsync(
                 Arg.Any<OrderId>(), Arg.Any<Money>(), Arg.Any<IpAddress>(),
                 Arg.Any<UserId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException<PaymentInitiationResult>(
@@ -193,7 +199,7 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
             NewOrderResult(), OrderId.NewId(), UserId.NewId(), Money.FromDecimal(150_000m),
             "127.0.0.1", null, Guid.NewGuid(), CancellationToken.None);
 
-        result.ShouldFailWith(ErrorCode.Failure);
+        result.ShouldFailWith(ErrorCode.ExternalService);
     }
 
     [Fact]
@@ -218,7 +224,50 @@ public class ZarinPalCheckoutPaymentStrategyTests : HandlerTestBase
         result.ShouldBeSuccess();
         result.Value.IsPaid.ShouldBeTrue();
         result.Value.PaymentTransactionId.ShouldBe(paidTx.Id.Value);
-        await _paymentService.DidNotReceiveWithAnyArgs().InitiatePaymentAsync(
+        await _paymentService.DidNotReceiveWithAnyArgs().InitiatePaymentGatewayAsync(
             default!, default!, default!, default!, default, default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenGatewayPermanentlyRejects_ReturnsFinalBusinessFailure()
+    {
+        _paymentService.InitiatePaymentGatewayAsync(
+                Arg.Any<OrderId>(), Arg.Any<Money>(), Arg.Any<IpAddress>(),
+                Arg.Any<UserId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<PaymentInitiationResult>(
+                new PermanentGatewayException("Zarinpal", "invalid merchant", "-9")));
+
+        var result = await _sut.ExecuteAsync(
+            NewOrderResult(), OrderId.NewId(), UserId.NewId(), Money.FromDecimal(150_000m),
+            "127.0.0.1", null, Guid.NewGuid(), CancellationToken.None);
+
+        result.Error.Type.ShouldBe(ErrorType.BusinessRule);
+        result.Error.Code.ShouldBe("-9");
+        result.Error.Metadata![CheckoutPaymentFailureMetadata.CompensationRequired].ShouldBe("true");
+        await UnitOfWork.DidNotReceiveWithAnyArgs().ExecuteTransactionAsync<ServiceResult<CheckoutResultDto>>(
+            default!, default!, default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenCompletionTransactionFails_ReturnsInfrastructureFailureWithRecoveryMetadata()
+    {
+        var initiation = new PaymentInitiationResult("AUTH-999", "https://pay.example/999", Guid.NewGuid());
+        _paymentService.InitiatePaymentGatewayAsync(
+                Arg.Any<OrderId>(), Arg.Any<Money>(), Arg.Any<IpAddress>(),
+                Arg.Any<UserId>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
+            .Returns(initiation);
+        _paymentService.CompletePaymentInitiationAsync(
+                Arg.Any<OrderId>(), Arg.Any<UserId>(), Arg.Any<Money>(), Arg.Any<string>(),
+                Arg.Any<PaymentInitiationResult>(), Arg.Any<CancellationToken>())
+            .Throws(new InvalidOperationException("database unavailable"));
+
+        var result = await _sut.ExecuteAsync(
+            NewOrderResult(), OrderId.NewId(), UserId.NewId(), Money.FromDecimal(150_000m),
+            "127.0.0.1", null, Guid.NewGuid(), CancellationToken.None);
+
+        result.Error.Type.ShouldBe(ErrorType.Infrastructure);
+        result.Error.Metadata![CheckoutPaymentFailureMetadata.Authority].ShouldBe(initiation.Authority);
+        result.Error.Metadata[CheckoutPaymentFailureMetadata.TransactionId].ShouldBe(initiation.TransactionId.ToString("N"));
+        result.Error.Metadata[CheckoutPaymentFailureMetadata.PaymentUrl].ShouldBe(initiation.PaymentUrl);
     }
 }
