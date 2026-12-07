@@ -25,6 +25,8 @@ public sealed class WalletQueryService(DBContext context) : IWalletQueryService
 
         if (includeInactiveUsers)
             query = query.IgnoreQueryFilters();
+        else
+            query = query.Where(e => e.Owner.IsActive);
 
         query = query.Where(e => e.OwnerId == userId);
         query = ApplyFilter(query, filter);
@@ -63,6 +65,8 @@ public sealed class WalletQueryService(DBContext context) : IWalletQueryService
 
         if (includeInactiveUsers)
             query = query.IgnoreQueryFilters();
+        else
+            query = query.Where(e => e.Owner.IsActive);
 
         query = query.Where(e => e.OwnerId == userId);
         query = ApplyFilter(query, filter);
@@ -120,6 +124,9 @@ public sealed class WalletQueryService(DBContext context) : IWalletQueryService
                 Wallet = w,
                 User = u
             };
+
+        if (!includeInactiveUsers)
+            baseQuery = baseQuery.Where(x => x.Wallet.Owner.IsActive);
 
         baseQuery = ApplyOverviewFilter(baseQuery, filter);
 

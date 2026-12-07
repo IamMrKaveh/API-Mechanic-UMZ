@@ -1,4 +1,5 @@
 using Domain.User.ValueObjects;
+using Domain.Wallet.Exceptions;
 using Domain.Wallet.Interfaces;
 using Domain.Wallet.ValueObjects;
 using SharedKernel.Abstractions.Interfaces;
@@ -22,12 +23,16 @@ public class ReleaseWalletReservationHandler(
 
             var wallet = await walletRepository.GetByUserIdForUpdateAsync(userId, ct);
             if (wallet is null)
-                return ServiceResult<Unit>.Success(Unit.Value);
+                return ServiceResult<Unit>.NotFound("کیف پول یافت نشد.");
 
             wallet.ReleaseReservation(reservationId, dateTimeProvider.UtcNow);
             walletRepository.Update(wallet);
 
             return ServiceResult<Unit>.Success(Unit.Value);
+        }
+        catch (WalletReservationNotFoundException)
+        {
+            return ServiceResult<Unit>.NotFound("رزرو کیف پول یافت نشد.");
         }
         catch (ConcurrencyException)
         {

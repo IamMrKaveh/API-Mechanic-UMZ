@@ -20,7 +20,7 @@ Application آن ۲۲ Command و ۱۷ Query و ۱۴ Event Handler دارد، ۲�
 | `Credit(amount, description, referenceId, now, idempotencyKey?, correlationId?)` | مبلغ مثبت؛ بررسی `IsActive` **نمی‌کند**؛ صدور `WalletCreditedEvent` |
 | `Debit(...)` | `EnsureActive`، مبلغ مثبت، `AvailableBalance >= amount` (وگرنه `InsufficientWalletBalanceException`)؛ صدور `WalletDebitedEvent` |
 | `CreateReservation(reservationId, amount, purpose, now, expiresAt?)` | کیف فعال، مبلغ مثبت و مانده آزاد کافی؛ صدور `WalletReservationCreatedEvent` |
-| `ReleaseReservation(reservationId, now)` | فقط رزرو فعال؛ در نبود شناسه بی‌صدا رد می‌شود؛ صدور `WalletReservationReleasedEvent` |
+| `ReleaseReservation(reservationId, now)` | نبود شناسه → `WalletReservationNotFoundException`؛ رزرو فعال آزاد و رویداد صادر می‌شود؛ تکرار روی رزرو قبلاً Released بدون رویداد و no-op است |
 | `CreateDebitRequest(...)` | کیف فعال و مانده کافی؛ رزروی با هدف `AdminDebitRequest:{requestId}` نگه می‌دارد و `WalletDebitRequest` با انقضا می‌سازد |
 | `ApproveDebitRequest` | **فقط مالک کیف پول** (`approvedBy.Equals(OwnerId)`، وگرنه `UnauthorizedWalletDebitApprovalException`)؛ منقضی یا قبلاً Expired → `WalletDebitRequestExpiredException` **بدون هیچ تغییر وضعیت/رزرو/رویداد**؛ موفق → آزادسازی رزرو، کسر از `Balance` و صدور `WalletDebitedEvent` با کلید Idempotency `debit-req-approve:{requestId:N}` |
 | `ExpireDebitRequest` | فقط Pending با `ExpiresAt <= now` را Expired و رزرو فعال را آزاد می‌کند؛ اجرای دوم no-op است و زمان آینده را رد می‌کند |
@@ -136,6 +136,21 @@ Enumهای مهم: `WalletTransactionType` (`Credit, Debit, ReservationConfirmed
 **محاسبه مانده:** `AvailableBalance = Balance − Σ(رزروهای فعال)`؛ `GetWalletBalanceQuery` هر سه مقدار
 `CurrentBalance`, `ReservedBalance`, `AvailableBalance` را برمی‌گرداند.
 
+### سیاست User غیرفعال و تسویه
+
+فیلتر سراسری `Owner.IsActive` از `WalletConfiguration`, `WalletReservationConfiguration` و
+`WalletLedgerEntryConfiguration` حذف شده است؛ وجود Wallet، رزرو یا دفتر دیگر به فعال بودن Owner وابسته نیست.
+`WalletOwnerActivityPolicy` در Application با `IUserRepository` وضعیت مالک را برای عملیات جدید بررسی می‌کند:
+
+- برداشت فوری، درخواست کسر/برداشت، TopUp جدید، انتقال و پرداخت Wallet در Checkout برای User غیرفعال رد می‌شود.
+- Approve درخواست کسر نیز به‌عنوان حرکت مالی جدید رد می‌شود، اما Reject/Cancel و Release آن مجاز است.
+- Release، انقضا با `WalletDebitRequestExpiryJob`, Reject/Cancel، نمایش مانده و `Refund` مجاز است. تکمیل TopUp یا
+  Withdrawal قبلی نیز تسویه محسوب می‌شود و به فیلتر سراسری وابسته نیست.
+- Wallet تجمیدشده با User غیرفعال یکسان نیست؛ رفتار Auto-Unfreeze ادمین در `CreditWallet` برای کاربر فعال حفظ
+  شده است و Domain همچنان عملیات نامجاز روی Wallet تجمیدشده را رد می‌کند.
+- `includeInactiveUsers=false` در Ledger/Overview دیگر به Global Query Filter تکیه ندارد و Predicate
+  `Owner.IsActive` در همان QueryService اعمال می‌شود؛ نمایش و تسویه صریح همچنان مجاز است.
+
 ## Application (`Application/Wallet`)
 
 **۲۲ Command:** `ReserveWallet`, `ReleaseWalletReservation`, `CreditWallet`, `DebitWallet`,
@@ -226,8 +241,14 @@ Saga اختصاصی در این ماژول وجود ندارد؛ تنها Saga �
   از آن استفاده می‌کند.
 - `WalletTransferOptions` (بخش `WalletTransfer`): `MinimumAmount=10000`, `MaximumAmount=1,000,000,000`,
   `DailyLimit=50,000,000`, `OtpLength=6`, `OtpTtlSeconds=180`, `MaxPendingTransfersPerHour=5`, `Currency="IRT"`.
-- `WalletRepository.GetByUserIdForUpdateAsync` بارگذاری با قفل ردیف (SELECT ... FOR UPDATE) انجام می‌دهد
-  و Handlerهای حساس با `IDistributedLock` قفل `wallet:{userId}` می‌گیرند.
+- `WalletRepository.GetByUserIdForUpdateAsync` با `SELECT "Wallets".*, "Wallets"."xmin" ... FOR UPDATE`
+  قفل ردیفی واقعی روی شناسه Wallet می‌گیرد. Root و رزروهای Active پس از قفل Refresh می‌شوند تا مقدار Track‌شده
+  کهن مصرف نشود؛ توکن `xmin` نیز به‌عنوان دفاع دوم حفظ است و بلوک بازنویسی دستی آن حذف شده است.
+- `GetWithDebitRequestAsync` همان قفل را می‌گیرد و DebitRequest مشخص را صریحاً بارگذاری یا Reload می‌کند.
+  Approve/Reject فقط از این مسیر استفاده می‌کنند و دیگر به EF fix-up وابسته نیستند. `CancelWalletDebitCommand`
+  وجود ندارد و Cancel در تست‌های دامنه/Repository پوشش داده می‌شود.
+- `ReleaseWalletReservationHandler` برای نبود Wallet یا Reservation خطای `NotFound` می‌دهد؛ Release روی رزرو
+  قبلاً آزادشده idempotent است و رویداد دوم ندارد.
 - چهار Job مرتبط: `WalletReconciliationJob`، `WalletDebitRequestExpiryJob`، `WalletReservationExpiryJob` و
   `WalletTopUpCleanupJob`. Job انقضای Debit Request از `WalletDebitRequestExpiry` برای دوره، TTL قفل و Batch
   استفاده می‌کند، هر درخواست را در تراکنش مستقل و با قفل `wallet:{userId}` پردازش می‌کند و برای تسویه کاربران

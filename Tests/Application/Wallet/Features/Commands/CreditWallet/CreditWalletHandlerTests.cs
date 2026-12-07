@@ -3,6 +3,8 @@ using Application.Cache.Contracts;
 using Application.Common.Exceptions;
 using Application.Common.Interfaces;
 using Application.Wallet.Features.Commands.CreditWallet;
+using Application.Wallet.Features.Shared;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Enums;
 using Domain.Wallet.Interfaces;
@@ -18,7 +20,9 @@ namespace Tests.Application.Wallet.Features.Commands.CreditWallet;
 public class CreditWalletHandlerTests : HandlerTestBase
 {
     private readonly IWalletRepository _walletRepository = Substitute.For<IWalletRepository>();
-    private readonly IWalletLedgerRepository _ledgerRepository = Substitute.For<IWalletLedgerRepository>(); private readonly IDistributedLock _distributedLock = Substitute.For<IDistributedLock>(); private readonly ILockHandle _lockHandle = Substitute.For<ILockHandle>(); private readonly CreditWalletHandler _sut;
+    private readonly IWalletLedgerRepository _ledgerRepository = Substitute.For<IWalletLedgerRepository>();
+    private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
+    private readonly IDistributedLock _distributedLock = Substitute.For<IDistributedLock>(); private readonly ILockHandle _lockHandle = Substitute.For<ILockHandle>(); private readonly CreditWalletHandler _sut;
 
     public CreditWalletHandlerTests()
     {
@@ -30,10 +34,13 @@ public class CreditWalletHandlerTests : HandlerTestBase
 
         CurrentUserService.UserId.Returns((Guid?)Guid.NewGuid());
         CurrentUserService.IsAdmin.Returns(false);
+        _userRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(_ => new UserBuilder().Build());
 
         _sut = new CreditWalletHandler(
             _walletRepository,
             _ledgerRepository,
+            _userRepository,
             _distributedLock,
             AuditService,
             DateTimeProvider,
@@ -212,6 +219,42 @@ public class CreditWalletHandlerTests : HandlerTestBase
             "WalletAutoUnfrozenOnAdminCredit",
             Arg.Any<string>(),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenOwnerIsInactive_RejectsNewCreditWithoutTouchingWallet()
+    {
+        var inactive = new UserBuilder().Build();
+        inactive.Deactivate();
+        _userRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(inactive);
+        var command = ValidCommand();
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Message.ShouldBe(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+        await _walletRepository.DidNotReceiveWithAnyArgs().GetByUserIdForUpdateAsync(default!, default);
+        _walletRepository.DidNotReceiveWithAnyArgs().Update(default!);
+    }
+
+    [Fact]
+    public async Task Handle_WhenOwnerIsInactive_AllowsRefundSettlement()
+    {
+        var inactive = new UserBuilder().Build();
+        inactive.Deactivate();
+        _userRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(inactive);
+        var command = ValidCommand(amount: 10_000m) with { TransactionType = WalletTransactionType.Refund };
+        var wallet = new WalletBuilder().WithOwnerId(UserId.From(command.UserId)).Build();
+        _walletRepository.HasIdempotencyKeyAsync(Arg.Any<UserId>(), command.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns(false);
+        _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(wallet);
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        wallet.Balance.Amount.ShouldBe(10_000m);
+        _walletRepository.Received(1).Update(wallet);
     }
 
     [Fact]

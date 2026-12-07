@@ -72,7 +72,7 @@ public sealed class RejectWalletDebitHandlerTests : HandlerTestBase
         CurrentUserService.UserId.Returns(ownerId.Value);
         var (_, request) = new WalletDebitRequestBuilder().WithOwner(ownerId).Build();
         _debitRequestRepository.GetByIdAsync(Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(request);
-        _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+        _walletRepository.GetWithDebitRequestAsync(Arg.Any<UserId>(), Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>())
             .Returns((Wallets?)null);
 
         var result = await _sut.Handle(new RejectWalletDebitCommand(request.Id.Value, "no"), CancellationToken.None);
@@ -88,7 +88,7 @@ public sealed class RejectWalletDebitHandlerTests : HandlerTestBase
         var (wallet, request) = new WalletDebitRequestBuilder()
             .WithOwner(ownerId).WithInitialBalance(500_000m).WithAmount(100_000m).Build();
         _debitRequestRepository.GetByIdAsync(Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(request);
-        _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(wallet);
+        _walletRepository.GetWithDebitRequestAsync(Arg.Any<UserId>(), Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(wallet);
 
         var result = await _sut.Handle(new RejectWalletDebitCommand(request.Id.Value, "user says no"), CancellationToken.None);
 
@@ -108,7 +108,7 @@ public sealed class RejectWalletDebitHandlerTests : HandlerTestBase
         wallet.RejectDebitRequest(request.Id, ownerId, "first rejection", DateTime.UtcNow);
 
         _debitRequestRepository.GetByIdAsync(Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(request);
-        _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(wallet);
+        _walletRepository.GetWithDebitRequestAsync(Arg.Any<UserId>(), Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(wallet);
 
         var result = await _sut.Handle(new RejectWalletDebitCommand(request.Id.Value, "again"), CancellationToken.None);
 

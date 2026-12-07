@@ -1,6 +1,7 @@
 using Domain.User.ValueObjects;
 using Domain.Wallet.Enums;
 using Domain.Wallet.Events;
+using Domain.Wallet.Exceptions;
 using Domain.Wallet.ValueObjects;
 using SharedKernel.Exceptions;
 using SharedKernel.ValueObjects;
@@ -166,13 +167,14 @@ public class WalletReservationTests
     }
 
     [Fact]
-    public void ReleaseReservation_WithUnknownId_IsSilentNoOp()
+    public void ReleaseReservation_WithUnknownId_ThrowsNotFoundWithoutSideEffects()
     {
         var wallet = BuildFunded(500);
         wallet.ClearDomainEvents();
         var versionBefore = wallet.Version;
 
-        Should.NotThrow(() => wallet.ReleaseReservation(WalletReservationId.NewId(), DateTime.UtcNow));
+        Should.Throw<WalletReservationNotFoundException>(() =>
+            wallet.ReleaseReservation(WalletReservationId.NewId(), DateTime.UtcNow));
 
         wallet.Version.ShouldBe(versionBefore);
         wallet.DomainEvents.ShouldBeEmpty();

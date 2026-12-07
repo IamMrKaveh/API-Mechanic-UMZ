@@ -1,4 +1,7 @@
+using Application.Wallet.Features.Shared;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
+using Domain.Wallet.Enums;
 using Domain.Wallet.Interfaces;
 using SharedKernel.Abstractions.Interfaces;
 
@@ -7,6 +10,7 @@ namespace Application.Wallet.Features.Commands.CreditWallet;
 public class CreditWalletHandler(
     IWalletRepository walletRepository,
     IWalletLedgerRepository ledgerRepository,
+    IUserRepository userRepository,
     IDistributedLock distributedLock,
     IAuditService auditService,
     IDateTimeProvider dateTimeProvider,
@@ -34,6 +38,12 @@ public class CreditWalletHandler(
             var alreadyProcessed = await walletRepository.HasIdempotencyKeyAsync(userId, request.IdempotencyKey, ct);
             if (alreadyProcessed)
                 return ServiceResult<Unit>.Success(Unit.Value);
+
+            if (request.TransactionType != WalletTransactionType.Refund &&
+                !await WalletOwnerActivityPolicy.CanStartNewOperationAsync(userRepository, userId, ct))
+            {
+                return ServiceResult<Unit>.Failure(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+            }
 
             var now = dateTimeProvider.UtcNow;
             var wallet = await walletRepository.GetByUserIdForUpdateAsync(userId, ct);

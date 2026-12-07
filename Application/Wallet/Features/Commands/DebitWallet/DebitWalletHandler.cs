@@ -1,3 +1,5 @@
+using Application.Wallet.Features.Shared;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Exceptions;
 using Domain.Wallet.Interfaces;
@@ -8,6 +10,7 @@ namespace Application.Wallet.Features.Commands.DebitWallet;
 public class DebitWalletHandler(
     IWalletRepository walletRepository,
     IWalletLedgerRepository ledgerRepository,
+    IUserRepository userRepository,
     IAuditService auditService,
     ICurrentUserService currentUserService,
     IDateTimeProvider dateTimeProvider,
@@ -32,6 +35,9 @@ public class DebitWalletHandler(
             var alreadyProcessed = await walletRepository.HasIdempotencyKeyAsync(userId, request.IdempotencyKey, ct);
             if (alreadyProcessed)
                 return ServiceResult<Unit>.Success(Unit.Value);
+
+            if (!await WalletOwnerActivityPolicy.CanStartNewOperationAsync(userRepository, userId, ct))
+                return ServiceResult<Unit>.Failure(WalletOwnerActivityPolicy.InactiveOwnerMessage);
 
             var walletResult = await (walletRepository.GetByUserIdForUpdateAsync(userId, ct)).OrNotFoundAsync("کیف پول یافت نشد.");
             if (walletResult.IsFailure) return walletResult.Error;

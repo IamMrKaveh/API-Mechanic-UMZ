@@ -146,7 +146,7 @@ public class WalletReservationConfigurationTests(PostgresContainerFixture fixtur
     }
 
     [SkippableFact]
-    public async Task Persist_Reservation_QueryFilterHidesReservationWhenOwnerIsInactive()
+    public async Task Persist_Reservation_RemainsReadableWhenOwnerIsInactive()
     {
         var owner = await SeedActiveUserAsync();
         var wallet = new WalletBuilder().WithOwnerId(owner.Id).Build();
@@ -167,7 +167,7 @@ public class WalletReservationConfigurationTests(PostgresContainerFixture fixtur
             .IgnoreQueryFilters()
             .FirstOrDefaultAsync(r => r.Id == reservationId);
 
-        visible.ShouldBeNull();
+        visible.ShouldNotBeNull();
         ignoringFilters.ShouldNotBeNull();
     }
 

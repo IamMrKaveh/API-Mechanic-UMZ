@@ -1,5 +1,6 @@
 using Application.Auth.Contracts;
 using Application.Wallet.Features.Commands.InitiateWalletTransfer;
+using Application.Wallet.Features.Shared;
 using Application.Wallet.Options;
 using Domain.Security.Enums;
 using Domain.Security.ValueObjects;
@@ -51,6 +52,23 @@ public sealed class InitiateWalletTransferHandlerTests : HandlerTestBase
             new InitiateWalletTransferCommand("09121111111", 50_000m, null), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_WhenSenderIsInactive_RejectsNewTransfer()
+    {
+        var senderId = UserId.NewId();
+        CurrentUserService.UserId.Returns(senderId.Value);
+        var sender = BuildUser(PhoneNumber.Create("09120000000"));
+        sender.Deactivate();
+        _userRepository.GetByIdAsync(senderId, Arg.Any<CancellationToken>()).Returns(sender);
+
+        var result = await _sut.Handle(
+            new InitiateWalletTransferCommand("09121111111", 50_000m, null), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Message.ShouldBe(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+        await _transferRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
     }
 
     [Fact]

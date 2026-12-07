@@ -7,6 +7,7 @@ using Domain.Wallet.ValueObjects;
 using Infrastructure.BackgroundJobs;
 using Infrastructure.BackgroundJobs.Options;
 using Infrastructure.Persistence;
+using Infrastructure.User.Repositories;
 using Infrastructure.Wallet.Repositories;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -154,10 +155,12 @@ public sealed class WalletDebitRequestExpiryJobTests(PostgresContainerFixture fi
         approved.IsSuccess.ShouldBeTrue();
         var afterApproval = await LoadWalletAsync(Context, wallet.Id);
         afterApproval.Balance.Amount.ShouldBe(400_000m);
+        await Context.SaveChangesAsync();
         var rejected = await BuildRejectHandler(user).Handle(
             new RejectWalletDebitCommand(rejectRequest.Id.Value, "reviewed"),
             CancellationToken.None);
         rejected.IsSuccess.ShouldBeTrue();
+        await Context.SaveChangesAsync();
         var loadedForCancel = await LoadWalletAsync(Context, wallet.Id);
         loadedForCancel.Balance.Amount.ShouldBe(400_000m);
         loadedForCancel.CancelDebitRequest(cancelRequest.Id, user.Id, FixedNow);
@@ -174,7 +177,10 @@ public sealed class WalletDebitRequestExpiryJobTests(PostgresContainerFixture fi
             .ShouldBe(WalletDebitRequestStatus.Rejected);
         persisted.DebitRequests.Single(item => item.Id == cancelRequest.Id).Status
             .ShouldBe(WalletDebitRequestStatus.Cancelled);
-        persisted.Reservations.ShouldAllBe(item => item.Status == WalletReservationStatus.Released);
+        persisted.Reservations
+            .Where(item => item.Status != WalletReservationStatus.Released)
+            .Select(item => $"{item.Id.Value}:{item.Status}")
+            .ShouldBeEmpty();
         persisted.Balance.Amount.ShouldBe(400_000m);
     }
 
@@ -184,6 +190,7 @@ public sealed class WalletDebitRequestExpiryJobTests(PostgresContainerFixture fi
         return new ApproveWalletDebitHandler(
             new WalletDebitRequestRepository(Context),
             new WalletRepository(Context),
+            new UserRepository(Context),
             _distributedLock,
             DateTimeProvider,
             _currentUser);

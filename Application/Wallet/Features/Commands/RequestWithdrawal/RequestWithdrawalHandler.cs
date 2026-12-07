@@ -1,3 +1,5 @@
+using Application.Wallet.Features.Shared;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Aggregates;
 using Domain.Wallet.Enums;
@@ -10,6 +12,7 @@ namespace Application.Wallet.Features.Commands.RequestWithdrawal;
 
 public sealed class RequestWithdrawalHandler(
     IWalletRepository walletRepository,
+    IUserRepository userRepository,
     IWalletWithdrawalRepository withdrawalRepository,
     IAuditService auditService,
     IDateTimeProvider dateTimeProvider,
@@ -65,6 +68,9 @@ public sealed class RequestWithdrawalHandler(
 
         try
         {
+            if (!await WalletOwnerActivityPolicy.CanStartNewOperationAsync(userRepository, userId, ct))
+                return ServiceResult<Guid>.Failure(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+
             var pendingCount = await withdrawalRepository
                 .CountByUserAndStatusAsync(userId, WalletWithdrawalStatus.Pending, ct);
 

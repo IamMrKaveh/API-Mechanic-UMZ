@@ -1,9 +1,11 @@
 using Application.Common.Exceptions;
 using Application.Order.Features.Shared;
+using Application.Wallet.Features.Shared;
 using Domain.Order.Aggregates;
 using Domain.Order.Interfaces;
 using Domain.Order.ValueObjects;
 using Domain.Payment.Interfaces;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Aggregates;
 using Domain.Wallet.Exceptions;
@@ -23,6 +25,7 @@ public class WalletCheckoutPaymentStrategyTests : HandlerTestBase
 {
     private readonly IWalletRepository _walletRepository = Substitute.For<IWalletRepository>();
     private readonly IWalletLedgerRepository _ledgerRepository = Substitute.For<IWalletLedgerRepository>();
+    private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
     private readonly IPaymentTransactionRepository _paymentTransactionRepository = Substitute.For<IPaymentTransactionRepository>();
     private readonly WalletCheckoutPaymentStrategy _sut;
@@ -32,9 +35,12 @@ public class WalletCheckoutPaymentStrategyTests : HandlerTestBase
     public WalletCheckoutPaymentStrategyTests()
     {
         DateTimeProvider.UtcNow.Returns(FixedNow);
+        _userRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(_ => new UserBuilder().Build());
         _sut = new WalletCheckoutPaymentStrategy(
             _walletRepository,
             _ledgerRepository,
+            _userRepository,
             _orderRepository,
             _paymentTransactionRepository,
             UnitOfWork,
@@ -300,5 +306,26 @@ public class WalletCheckoutPaymentStrategyTests : HandlerTestBase
         result.ShouldBeSuccess();
         result.Value.IsPaid.ShouldBeTrue();
         result.Value.PaymentTransactionId.ShouldBe(paidTx.Id.Value);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenOwnerIsInactive_RejectsNewWalletDebit()
+    {
+        var inactive = new UserBuilder().Build();
+        inactive.Deactivate();
+        _userRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(inactive);
+        var userId = UserId.NewId();
+        var order = NewOrder(userId);
+        _walletRepository.HasIdempotencyKeyAsync(Arg.Any<UserId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var result = await _sut.ExecuteAsync(
+            NewOrderResult(order.Id.Value), order.Id, userId, Money.FromDecimal(150_000m),
+            "127.0.0.1", null, Guid.NewGuid(), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Message.ShouldBe(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+        await _walletRepository.DidNotReceiveWithAnyArgs().GetByUserIdForUpdateAsync(default!, default);
+        _orderRepository.DidNotReceiveWithAnyArgs().Update(default!);
     }
 }

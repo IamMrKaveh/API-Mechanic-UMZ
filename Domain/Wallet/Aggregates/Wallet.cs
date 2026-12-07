@@ -273,6 +273,9 @@ public sealed class Wallet : AggregateRoot<WalletId>
     public void ReleaseReservation(WalletReservationId reservationId, DateTime now)
     {
         Guard.Against.Null(reservationId, nameof(reservationId));
+        if (!_reservations.Any(reservation => reservation.Id == reservationId))
+            throw new WalletReservationNotFoundException(reservationId);
+
         ReleaseReservationInternal(reservationId, now);
         UpdatedAt = now;
     }

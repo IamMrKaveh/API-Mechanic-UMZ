@@ -1,4 +1,6 @@
 using Application.Common.Exceptions;
+using Application.Wallet.Features.Shared;
+using Domain.User.Interfaces;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Application.Order.Features.Shared;
 using Domain.Order.Interfaces;
@@ -15,6 +17,7 @@ namespace Infrastructure.Order.Services.Strategies;
 public sealed class WalletCheckoutPaymentStrategy(
     IWalletRepository walletRepository,
     IWalletLedgerRepository ledgerRepository,
+    IUserRepository userRepository,
     IOrderRepository orderRepository,
     IPaymentTransactionRepository paymentTransactionRepository,
     IUnitOfWork unitOfWork,
@@ -43,6 +46,9 @@ public sealed class WalletCheckoutPaymentStrategy(
 
             if (!alreadyProcessed)
             {
+                if (!await WalletOwnerActivityPolicy.CanStartNewOperationAsync(userRepository, userId, ct))
+                    return ServiceResult<CheckoutResultDto>.Failure(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+
                 var wallet = await walletRepository.GetByUserIdForUpdateAsync(userId, ct);
                 if (wallet is null)
                     return ServiceResult<CheckoutResultDto>.NotFound("کیف پول یافت نشد.");

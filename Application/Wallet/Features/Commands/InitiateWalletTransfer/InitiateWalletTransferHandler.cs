@@ -39,6 +39,9 @@ public sealed class InitiateWalletTransferHandler(
             if (sender is null || sender.PhoneNumber is null)
                 return ServiceResult<InitiateWalletTransferResultDto>.Failure("اطلاعات کاربر جهت ارسال کد تأیید کامل نیست.");
 
+            if (!sender.IsActive)
+                return ServiceResult<InitiateWalletTransferResultDto>.Failure(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+
             var recipientResult = await (userRepository.GetByPhoneNumberAsync(recipientPhone, ct)).OrNotFoundAsync("کاربری با این شماره یافت نشد.");
             if (recipientResult.IsFailure) return recipientResult.Error;
             var recipient = recipientResult.Value;

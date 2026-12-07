@@ -107,6 +107,5 @@ public sealed class WalletLedgerEntryConfiguration : IEntityTypeConfiguration<Wa
         builder.HasIndex(e => e.TransferId).HasFilter("\"TransferId\" IS NOT NULL").HasDatabaseName("IX_WalletLedgerEntries_TransferId");
         builder.HasIndex(e => e.TopUpId).HasFilter("\"TopUpId\" IS NOT NULL").HasDatabaseName("IX_WalletLedgerEntries_TopUpId");
 
-        builder.HasQueryFilter(e => e.Owner.IsActive);
     }
 }

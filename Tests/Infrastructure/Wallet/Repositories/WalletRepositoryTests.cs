@@ -1,4 +1,6 @@
 using Domain.User.ValueObjects;
+using Domain.Wallet.Entities;
+using Domain.Wallet.Enums;
 using Domain.Wallet.ValueObjects;
 using Infrastructure.Persistence.Context;
 using Infrastructure.Wallet.Repositories;
@@ -59,7 +61,7 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
     }
 
     [SkippableFact]
-    public async Task GetByUserIdAsync_WhenOwnerIsInactive_ReturnsNullBecauseOfQueryFilter()
+    public async Task GetByUserIdAsync_WhenOwnerIsInactive_ReturnsWalletForSettlementAndDisplay()
     {
         var (owner, _) = await SeedActiveUserAndWalletAsync();
         owner.Deactivate();
@@ -69,7 +71,8 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
 
         var loaded = await _sut.GetByUserIdAsync(owner.Id);
 
-        loaded.ShouldBeNull();
+        loaded.ShouldNotBeNull();
+        loaded!.OwnerId.ShouldBe(owner.Id);
     }
 
     [SkippableFact]
@@ -92,7 +95,7 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
     }
 
     [SkippableFact]
-    public async Task GetByUserIdForUpdateAsync_WhenWalletExists_ReturnsWalletAndSuppressesXminModification()
+    public async Task GetByUserIdForUpdateAsync_WhenWalletExists_ReturnsLockedWalletWithCurrentValues()
     {
         var (owner, wallet) = await SeedActiveUserAndWalletAsync();
         _context.ChangeTracker.Clear();
@@ -104,6 +107,7 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
 
         var entry = _context.Entry(loaded);
         entry.Property("xmin").IsModified.ShouldBeFalse();
+        entry.CurrentValues["xmin"].ShouldBe(entry.OriginalValues["xmin"]);
     }
 
     [SkippableFact]
@@ -193,7 +197,7 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
     }
 
     [SkippableFact]
-    public async Task Update_AfterFreezingWallet_PersistsFreezeStateAndMakesWalletInvisibleWhenOwnerAlsoInactive()
+    public async Task Update_AfterFreezingWallet_PersistsFreezeState()
     {
         var (owner, wallet) = await SeedActiveUserAndWalletAsync();
         var admin = UserId.NewId();
@@ -245,6 +249,78 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
 
         loaded.ShouldNotBeNull();
         loaded!.Balance.Amount.ShouldBe(amount);
+    }
+
+    [SkippableFact]
+    public async Task GetWithDebitRequestAsync_WithPriorAsNoTrackingRead_LoadsRequestedEntityExplicitly()
+    {
+        var (owner, wallet, request) = await SeedDebitRequestAsync();
+        _context.ChangeTracker.Clear();
+        var untracked = await _context.Set<WalletDebitRequest>()
+            .AsNoTracking()
+            .SingleAsync(item => item.Id == request.Id);
+
+        var loaded = await _sut.GetWithDebitRequestAsync(owner.Id, request.Id);
+
+        loaded.ShouldNotBeNull();
+        var loadedRequest = loaded!.DebitRequests.Single(item => item.Id == request.Id);
+        loadedRequest.Status.ShouldBe(WalletDebitRequestStatus.Pending);
+        ReferenceEquals(untracked, loadedRequest).ShouldBeFalse();
+    }
+
+    [SkippableFact]
+    public async Task GetWithDebitRequestAsync_WithPreviouslyTrackedRequest_ReloadsRejectedStatusAfterLock()
+    {
+        var (owner, _, request) = await SeedDebitRequestAsync();
+        _context.ChangeTracker.Clear();
+        await _context.Set<WalletDebitRequest>().SingleAsync(item => item.Id == request.Id);
+
+        await using var other = _fixture.CreateContext();
+        var otherWallet = await other.Wallets
+            .Include(wallet => wallet.DebitRequests)
+            .Include(wallet => wallet.Reservations)
+            .SingleAsync(wallet => wallet.Id == request.WalletId);
+        otherWallet.RejectDebitRequest(request.Id, owner.Id, "settled", DateTime.UtcNow);
+        await other.SaveChangesAsync();
+
+        var loaded = await _sut.GetWithDebitRequestAsync(owner.Id, request.Id);
+
+        loaded.ShouldNotBeNull();
+        loaded!.DebitRequests.Single(item => item.Id == request.Id).Status
+            .ShouldBe(WalletDebitRequestStatus.Rejected);
+        loaded.ReservedBalance.Amount.ShouldBe(0m);
+    }
+
+    [SkippableFact]
+    public async Task GetWithDebitRequestAsync_WithPreviouslyTrackedRequest_ReloadsCancelledStatusAfterLock()
+    {
+        var (owner, _, request) = await SeedDebitRequestAsync();
+        _context.ChangeTracker.Clear();
+        await _context.Set<WalletDebitRequest>().SingleAsync(item => item.Id == request.Id);
+
+        await using var other = _fixture.CreateContext();
+        var otherWallet = await other.Wallets
+            .Include(wallet => wallet.DebitRequests)
+            .Include(wallet => wallet.Reservations)
+            .SingleAsync(wallet => wallet.Id == request.WalletId);
+        otherWallet.CancelDebitRequest(request.Id, owner.Id, DateTime.UtcNow);
+        await other.SaveChangesAsync();
+
+        var loaded = await _sut.GetWithDebitRequestAsync(owner.Id, request.Id);
+
+        loaded.ShouldNotBeNull();
+        loaded!.DebitRequests.Single(item => item.Id == request.Id).Status
+            .ShouldBe(WalletDebitRequestStatus.Cancelled);
+        loaded.ReservedBalance.Amount.ShouldBe(0m);
+    }
+
+    private async Task<(Users owner, Wallets wallet, WalletDebitRequest request)> SeedDebitRequestAsync()
+    {
+        var (owner, wallet) = await SeedActiveUserAndWalletAsync();
+        var (_, request) = new WalletDebitRequestBuilder().WithExistingWallet(wallet).Build();
+        _context.Wallets.Update(wallet);
+        await _context.SaveChangesAsync();
+        return (owner, wallet, request);
     }
 
     private async Task<(Users owner, Wallets wallet)> SeedActiveUserAndWalletAsync()

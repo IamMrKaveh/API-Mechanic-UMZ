@@ -1,4 +1,6 @@
 using Application.Wallet.Features.Commands.RequestWalletDebit;
+using Application.Wallet.Features.Shared;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Interfaces;
 using SharedKernel.Abstractions.Interfaces;
@@ -9,6 +11,7 @@ namespace Tests.Application.Wallet.Features.Commands.RequestWalletDebit;
 public sealed class RequestWalletDebitHandlerTests : HandlerTestBase
 {
     private readonly IWalletRepository _walletRepository = Substitute.For<IWalletRepository>();
+    private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IDistributedLock _distributedLock = Substitute.For<IDistributedLock>();
     private readonly RequestWalletDebitHandler _sut;
 
@@ -16,8 +19,10 @@ public sealed class RequestWalletDebitHandlerTests : HandlerTestBase
     {
         _distributedLock.AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
             .Returns(new FakeLockHandle("wallet", true));
+        _userRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(_ => new UserBuilder().Build());
 
-        _sut = new RequestWalletDebitHandler(_walletRepository, _distributedLock, DateTimeProvider, CurrentUserService);
+        _sut = new RequestWalletDebitHandler(_walletRepository, _userRepository, _distributedLock, DateTimeProvider, CurrentUserService);
     }
 
     [Fact]
@@ -93,5 +98,22 @@ public sealed class RequestWalletDebitHandlerTests : HandlerTestBase
             new RequestWalletDebitCommand(userId.Value, 100_000m, "penalty", null, "idem-1"), CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_WhenOwnerIsInactive_RejectsNewDebitRequest()
+    {
+        var inactive = new UserBuilder().Build();
+        inactive.Deactivate();
+        _userRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(inactive);
+        CurrentUserService.UserId.Returns(Guid.NewGuid());
+        var userId = UserId.NewId();
+
+        var result = await _sut.Handle(
+            new RequestWalletDebitCommand(userId.Value, 100_000m, "penalty", null, "idem-1"), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Message.ShouldBe(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+        await _walletRepository.DidNotReceiveWithAnyArgs().GetByUserIdForUpdateAsync(default!, default);
     }
 }

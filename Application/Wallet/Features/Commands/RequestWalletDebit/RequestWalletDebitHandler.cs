@@ -1,3 +1,5 @@
+using Application.Wallet.Features.Shared;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Exceptions;
 using Domain.Wallet.Interfaces;
@@ -8,6 +10,7 @@ namespace Application.Wallet.Features.Commands.RequestWalletDebit;
 
 public sealed class RequestWalletDebitHandler(
     IWalletRepository walletRepository,
+    IUserRepository userRepository,
     IDistributedLock distributedLock,
     IDateTimeProvider dateTimeProvider,
     ICurrentUserService currentUserService)
@@ -31,6 +34,9 @@ public sealed class RequestWalletDebitHandler(
 
         try
         {
+            if (!await WalletOwnerActivityPolicy.CanStartNewOperationAsync(userRepository, userId, ct))
+                return ServiceResult<Guid>.Failure(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+
             var walletResult = await (walletRepository.GetByUserIdForUpdateAsync(userId, ct)).OrNotFoundAsync("کیف پول کاربر یافت نشد.");
             if (walletResult.IsFailure) return walletResult.Error;
             var wallet = walletResult.Value;

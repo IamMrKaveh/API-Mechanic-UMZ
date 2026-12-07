@@ -1,3 +1,5 @@
+using Application.Wallet.Features.Shared;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Exceptions;
 using Domain.Wallet.Interfaces;
@@ -9,6 +11,7 @@ namespace Application.Wallet.Features.Commands.ApproveWalletDebit;
 public sealed class ApproveWalletDebitHandler(
     IWalletDebitRequestRepository debitRequestRepository,
     IWalletRepository walletRepository,
+    IUserRepository userRepository,
     IDistributedLock distributedLock,
     IDateTimeProvider dateTimeProvider,
     ICurrentUserService currentUserService)
@@ -38,7 +41,10 @@ public sealed class ApproveWalletDebitHandler(
 
         try
         {
-            var walletResult = await (walletRepository.GetByUserIdForUpdateAsync(debitRequest.OwnerId, ct)).OrNotFoundAsync("کیف پول یافت نشد.");
+            if (!await WalletOwnerActivityPolicy.CanStartNewOperationAsync(userRepository, debitRequest.OwnerId, ct))
+                return ServiceResult<Unit>.Failure(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+
+            var walletResult = await (walletRepository.GetWithDebitRequestAsync(debitRequest.OwnerId, requestId, ct)).OrNotFoundAsync("کیف پول یافت نشد.");
             if (walletResult.IsFailure) return walletResult.Error;
             var wallet = walletResult.Value;
 

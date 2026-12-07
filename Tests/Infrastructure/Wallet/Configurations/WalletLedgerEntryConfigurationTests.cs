@@ -211,7 +211,7 @@ public class WalletLedgerEntryConfigurationTests(PostgresContainerFixture fixtur
     }
 
     [SkippableFact]
-    public async Task Persist_LedgerEntry_QueryFilterHidesEntriesForInactiveOwner()
+    public async Task Persist_LedgerEntry_RemainsReadableWhenOwnerIsInactive()
     {
         var (owner, wallet) = await SeedOwnerAndWalletAsync();
         var entry = await SeedCreditEntryAsync(wallet, owner);
@@ -225,7 +225,7 @@ public class WalletLedgerEntryConfigurationTests(PostgresContainerFixture fixtur
         var ignoringFilters = await _context.WalletLedgerEntries.IgnoreQueryFilters()
             .FirstOrDefaultAsync(e => e.Id == entry.Id);
 
-        visible.ShouldBeNull();
+        visible.ShouldNotBeNull();
         ignoringFilters.ShouldNotBeNull();
     }
 

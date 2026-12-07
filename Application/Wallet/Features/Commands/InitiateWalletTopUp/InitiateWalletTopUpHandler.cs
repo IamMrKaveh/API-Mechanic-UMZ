@@ -4,6 +4,7 @@ using Application.Payment.Contracts;
 using Application.Payment.Features.Shared;
 using Application.Wallet.Features.Shared;
 using Domain.Order.ValueObjects;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Aggregates;
 using Domain.Wallet.Interfaces;
@@ -14,6 +15,7 @@ namespace Application.Wallet.Features.Commands.InitiateWalletTopUp;
 
 public sealed class InitiateWalletTopUpHandler(
     IWalletTopUpRepository topUpRepository,
+    IUserRepository userRepository,
     IPaymentGatewayFactory gatewayFactory,
     ICurrentUserService currentUserService,
     IUnitOfWork unitOfWork,
@@ -41,6 +43,9 @@ public sealed class InitiateWalletTopUpHandler(
         try
         {
             var userId = UserId.From(currentUserService.UserId!.Value);
+            if (!await WalletOwnerActivityPolicy.CanStartNewOperationAsync(userRepository, userId, ct))
+                return ServiceResult<InitiateTopUpResultDto>.Failure(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+
             var amount = Money.Create(request.Amount);
             var gatewayName = string.IsNullOrWhiteSpace(request.Gateway) ? "zarinpal" : request.Gateway;
 

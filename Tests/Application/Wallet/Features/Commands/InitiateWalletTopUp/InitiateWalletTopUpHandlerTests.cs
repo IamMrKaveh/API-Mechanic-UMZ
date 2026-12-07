@@ -2,7 +2,9 @@ using Application.Common.Options;
 using Application.Payment.Contracts;
 using Application.Payment.Features.Shared;
 using Application.Wallet.Features.Commands.InitiateWalletTopUp;
+using Application.Wallet.Features.Shared;
 using Domain.Order.ValueObjects;
+using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Domain.Wallet.Aggregates;
 using Domain.Wallet.Enums;
@@ -16,6 +18,7 @@ namespace Tests.Application.Wallet.Features.Commands.InitiateWalletTopUp;
 public sealed class InitiateWalletTopUpHandlerTests : HandlerTestBase
 {
     private readonly IWalletTopUpRepository _topUpRepository = Substitute.For<IWalletTopUpRepository>();
+    private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IPaymentGatewayFactory _gatewayFactory = Substitute.For<IPaymentGatewayFactory>();
     private readonly IDistributedLock _distributedLock = Substitute.For<IDistributedLock>();
     private readonly IPaymentGateway _gateway = Substitute.For<IPaymentGateway>();
@@ -29,9 +32,11 @@ public sealed class InitiateWalletTopUpHandlerTests : HandlerTestBase
         _gateway.GatewayName.Returns("zarinpal");
         _distributedLock.AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
             .Returns(new FakeLockHandle("wallet:topup", true));
+        _userRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(_ => new UserBuilder().Build());
 
         _sut = new InitiateWalletTopUpHandler(
-            _topUpRepository, _gatewayFactory, CurrentUserService,
+            _topUpRepository, _userRepository, _gatewayFactory, CurrentUserService,
             UnitOfWork, AuditService, _distributedLock, DateTimeProvider, _apiOptions);
     }
 
@@ -113,5 +118,21 @@ public sealed class InitiateWalletTopUpHandlerTests : HandlerTestBase
 
         result.ShouldBeSuccess();
         _gatewayFactory.Received().GetGateway("zarinpal");
+    }
+
+    [Fact]
+    public async Task Handle_WhenOwnerIsInactive_RejectsNewTopUp()
+    {
+        var inactive = new UserBuilder().Build();
+        inactive.Deactivate();
+        _userRepository.GetByIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(inactive);
+        CurrentUserService.UserId.Returns(Guid.NewGuid());
+
+        var result = await _sut.Handle(new InitiateWalletTopUpCommand(50_000m, "zarinpal"), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Message.ShouldBe(WalletOwnerActivityPolicy.InactiveOwnerMessage);
+        await _topUpRepository.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _gateway.DidNotReceiveWithAnyArgs().InitiateAsync(default!, default!, default!, default!, default, default, default);
     }
 }

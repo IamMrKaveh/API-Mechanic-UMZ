@@ -117,7 +117,7 @@ public class WalletConfigurationTests(PostgresContainerFixture fixture) : IAsync
     }
 
     [SkippableFact]
-    public async Task Persist_Wallet_QueryFilterHidesWalletWhenOwnerIsInactive()
+    public async Task Persist_Wallet_RemainsReadableWhenOwnerIsInactive()
     {
         var owner = await SeedActiveUserAsync();
         var wallet = await SeedWalletAsync(owner);
@@ -130,7 +130,7 @@ public class WalletConfigurationTests(PostgresContainerFixture fixture) : IAsync
         var visible = await _context.Wallets.FirstOrDefaultAsync(w => w.Id == wallet.Id);
         var ignoringFilters = await _context.Wallets.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == wallet.Id);
 
-        visible.ShouldBeNull();
+        visible.ShouldNotBeNull();
         ignoringFilters.ShouldNotBeNull();
     }
 

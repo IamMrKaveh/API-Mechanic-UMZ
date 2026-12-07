@@ -19,7 +19,7 @@ public sealed class ReleaseWalletReservationHandlerTests : HandlerTestBase
     }
 
     [Fact]
-    public async Task Handle_WhenWalletNotFound_ReturnsSuccessIdempotently()
+    public async Task Handle_WhenWalletNotFound_ReturnsNotFound()
     {
         _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
             .Returns((Wallets?)null);
@@ -27,7 +27,7 @@ public sealed class ReleaseWalletReservationHandlerTests : HandlerTestBase
         var result = await _sut.Handle(
             new ReleaseWalletReservationCommand(Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None);
 
-        result.ShouldBeSuccess();
+        result.ShouldFailWithType(ErrorType.NotFound);
         _walletRepository.DidNotReceive().Update(Arg.Any<Wallets>());
     }
 
@@ -52,7 +52,7 @@ public sealed class ReleaseWalletReservationHandlerTests : HandlerTestBase
     }
 
     [Fact]
-    public async Task Handle_WhenReservationDoesNotExist_ReturnsSuccessWithoutSideEffects()
+    public async Task Handle_WhenReservationDoesNotExist_ReturnsNotFoundWithoutSideEffects()
     {
         var userId = UserId.NewId();
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
@@ -62,6 +62,7 @@ public sealed class ReleaseWalletReservationHandlerTests : HandlerTestBase
         var result = await _sut.Handle(
             new ReleaseWalletReservationCommand(userId.Value, Guid.NewGuid()), CancellationToken.None);
 
-        result.ShouldBeSuccess();
+        result.ShouldFailWithType(ErrorType.NotFound);
+        _walletRepository.DidNotReceive().Update(Arg.Any<Wallets>());
     }
 }

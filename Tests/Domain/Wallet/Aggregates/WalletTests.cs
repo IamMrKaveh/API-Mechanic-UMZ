@@ -264,13 +264,14 @@ public class WalletTests
     }
 
     [Fact]
-    public void ReleaseReservation_WithUnknownId_IsSilentNoOp()
+    public void ReleaseReservation_WithUnknownId_ThrowsNotFoundWithoutSideEffects()
     {
         var sut = BuildFunded(500);
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        Should.NotThrow(() => sut.ReleaseReservation(WalletReservationId.NewId(), DateTime.UtcNow));
+        Should.Throw<WalletReservationNotFoundException>(() =>
+            sut.ReleaseReservation(WalletReservationId.NewId(), DateTime.UtcNow));
 
         sut.Version.ShouldBe(versionBefore);
         sut.DomainEvents.ShouldBeEmpty();
