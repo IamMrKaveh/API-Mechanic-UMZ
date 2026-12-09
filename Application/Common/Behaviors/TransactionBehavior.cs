@@ -1,10 +1,9 @@
-using Npgsql;
-
 namespace Application.Common.Behaviors;
 
 public sealed class TransactionBehavior<TRequest, TResponse>(
     IUnitOfWork unitOfWork,
-    IAuditService auditService) : IPipelineBehavior<TRequest, TResponse>
+    IAuditService auditService,
+    IDatabaseConstraintClassifier databaseConstraintClassifier) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
     public async Task<TResponse> Handle(
@@ -33,33 +32,39 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
             ct);
         }
 
-        catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
-        {
-            var constraintName = GetConstraintName(ex);
-
-            await auditService.LogSystemEventAsync(
-                "UniqueConstraintViolation",
-                $"Unique constraint '{constraintName}' violated for {typeof(TRequest).Name}: {ex.Message}",
-                ct);
-
-            var mapped = (request as IHasUniqueConstraintMapping)?.MapUniqueConstraintViolation(constraintName);
-            var message = mapped ?? "این رکورد از قبل وجود دارد.";
-
-            return BuildFailure(Error.Conflict(ErrorCode.UniqueViolation, message));
-        }
-        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
-        {
-            await auditService.LogSystemEventAsync(
-                "ForeignKeyViolation",
-                $"FK violation for {typeof(TRequest).Name}: {ex.Message}",
-                ct);
-
-            return BuildFailure(Error.Conflict(
-                ErrorCode.ForeignKeyViolation,
-                "این عملیات به دلیل وابستگی به منابع دیگر امکان‌پذیر نیست."));
-        }
         catch (Exception ex)
         {
+            // Constraint classification is delegated to Infrastructure so this
+            // behavior stays provider-agnostic (no EF Core/Npgsql types here).
+            var violation = databaseConstraintClassifier.Classify(ex);
+
+            if (violation?.Kind == DatabaseConstraintViolationKind.UniqueViolation)
+            {
+                var constraintName = violation.ConstraintName;
+
+                await auditService.LogSystemEventAsync(
+                    "UniqueConstraintViolation",
+                    $"Unique constraint '{constraintName}' violated for {typeof(TRequest).Name}: {ex.Message}",
+                    ct);
+
+                var mapped = (request as IHasUniqueConstraintMapping)?.MapUniqueConstraintViolation(constraintName);
+                var message = mapped ?? "این رکورد از قبل وجود دارد.";
+
+                return BuildFailure(Error.Conflict(ErrorCode.UniqueViolation, message));
+            }
+
+            if (violation?.Kind == DatabaseConstraintViolationKind.ForeignKeyViolation)
+            {
+                await auditService.LogSystemEventAsync(
+                    "ForeignKeyViolation",
+                    $"FK violation for {typeof(TRequest).Name}: {ex.Message}",
+                    ct);
+
+                return BuildFailure(Error.Conflict(
+                    ErrorCode.ForeignKeyViolation,
+                    "این عملیات به دلیل وابستگی به منابع دیگر امکان‌پذیر نیست."));
+            }
+
             await auditService.LogSystemEventAsync(
                 "TransactionFailed",
                 $"Transaction failed for {typeof(TRequest).Name}: {ex.Message}",
@@ -91,13 +96,4 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
         throw new InvalidOperationException(
             $"TransactionBehavior cannot build a failure response for type {responseType.FullName}.");
     }
-
-    private static bool IsUniqueConstraintViolation(DbUpdateException ex)
-        => ex.InnerException is PostgresException pg && pg.SqlState == "23505";
-
-    private static bool IsForeignKeyViolation(DbUpdateException ex)
-        => ex.InnerException is PostgresException pg && pg.SqlState == "23503";
-
-    private static string? GetConstraintName(DbUpdateException ex)
-        => (ex.InnerException as PostgresException)?.ConstraintName;
 }

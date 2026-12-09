@@ -257,6 +257,7 @@ public static class InfrastructureServiceExtensions
         });
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IDatabaseConstraintClassifier, PostgresDatabaseConstraintClassifier>();
         services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
         services.AddScoped<IOutboxProcessor, OutboxProcessor>();
     }

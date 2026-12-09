@@ -10,6 +10,8 @@ namespace Tests.Application.Common.Behaviors;
 
 public class TransactionBehaviorTests : HandlerTestBase
 {
+    private readonly IDatabaseConstraintClassifier _classifier = Substitute.For<IDatabaseConstraintClassifier>();
+
     private void ConfigureUnitOfWorkPassThrough<TResp>()
     {
         UnitOfWork.ExecuteTransactionAsync(
@@ -27,7 +29,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     [Fact]
     public async Task Handle_WhenRequestIsQuery_BypassesTransactionAndCallsNext()
     {
-        var sut = new TransactionBehavior<TestQuery, ServiceResult<string>>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<TestQuery, ServiceResult<string>>(UnitOfWork, AuditService, _classifier);
         var invoked = false;
 
         var result = await sut.Handle(
@@ -47,7 +49,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     [Fact]
     public async Task Handle_WhenRequestBypassesTransactionBehavior_CallsNextWithoutSaving()
     {
-        var sut = new TransactionBehavior<BypassCommand, ServiceResult>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<BypassCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
 
         var result = await sut.Handle(
             new BypassCommand(),
@@ -61,7 +63,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     [Fact]
     public async Task Handle_WhenRequestIsManualTransaction_CallsNextWithoutSaving()
     {
-        var sut = new TransactionBehavior<ManualCommand, ServiceResult>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<ManualCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
 
         var result = await sut.Handle(
             new ManualCommand(),
@@ -76,7 +78,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     public async Task Handle_WhenHandlerReturnsSuccess_CallsSaveChangesOnce()
     {
         ConfigureUnitOfWorkPassThrough<ServiceResult>();
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommand(),
@@ -91,7 +93,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     public async Task Handle_WhenHandlerReturnsFailure_DoesNotCallSaveChanges()
     {
         ConfigureUnitOfWorkPassThrough<ServiceResult>();
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommand(),
@@ -110,8 +112,10 @@ public class TransactionBehaviorTests : HandlerTestBase
         var pgEx = new PostgresException("duplicate", "ERROR", "ERROR", "23505");
         UnitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
             .Returns<Task>(_ => Task.FromException(new DbUpdateException("save failed", pgEx)));
+        _classifier.Classify(Arg.Any<Exception>())
+            .Returns(new DatabaseConstraintViolation(DatabaseConstraintViolationKind.UniqueViolation, "IX_test"));
 
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommand(),
@@ -135,8 +139,10 @@ public class TransactionBehaviorTests : HandlerTestBase
         var pgEx = new PostgresException("duplicate", "ERROR", "ERROR", "23505");
         UnitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
             .Returns<Task>(_ => Task.FromException(new DbUpdateException("save failed", pgEx)));
+        _classifier.Classify(Arg.Any<Exception>())
+            .Returns(new DatabaseConstraintViolation(DatabaseConstraintViolationKind.UniqueViolation, "IX_test"));
 
-        var sut = new TransactionBehavior<MappedUniqueCommand, ServiceResult>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<MappedUniqueCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
 
         var result = await sut.Handle(
             new MappedUniqueCommand(),
@@ -155,8 +161,10 @@ public class TransactionBehaviorTests : HandlerTestBase
         var pgEx = new PostgresException("fk", "ERROR", "ERROR", "23503");
         UnitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
             .Returns<Task>(_ => Task.FromException(new DbUpdateException("fk failed", pgEx)));
+        _classifier.Classify(Arg.Any<Exception>())
+            .Returns(new DatabaseConstraintViolation(DatabaseConstraintViolationKind.ForeignKeyViolation, "FK_test"));
 
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommand(),
@@ -180,7 +188,7 @@ public class TransactionBehaviorTests : HandlerTestBase
         UnitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
             .Returns<Task>(_ => Task.FromException(new InvalidOperationException("boom")));
 
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
 
         await Should.ThrowAsync<InvalidOperationException>(async () =>
             await sut.Handle(
@@ -202,8 +210,10 @@ public class TransactionBehaviorTests : HandlerTestBase
         var pgEx = new PostgresException("duplicate", "ERROR", "ERROR", "23505");
         UnitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
             .Returns<Task>(_ => Task.FromException(new DbUpdateException("save failed", pgEx)));
+        _classifier.Classify(Arg.Any<Exception>())
+            .Returns(new DatabaseConstraintViolation(DatabaseConstraintViolationKind.UniqueViolation, "IX_test"));
 
-        var sut = new TransactionBehavior<StandardCommandT, ServiceResult<string>>(UnitOfWork, AuditService);
+        var sut = new TransactionBehavior<StandardCommandT, ServiceResult<string>>(UnitOfWork, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommandT(),

@@ -29,7 +29,7 @@ namespace Tests.Application.Variant.Features.Commands.AddVariant;
 
 public class AddVariantHandlerTests : HandlerTestBase
 {
-    private readonly IProductRepository _productRepository = Substitute.For<IProductRepository>(); private readonly IVariantRepository _variantRepository = Substitute.For<IVariantRepository>(); private readonly IInventoryRepository _inventoryRepository = Substitute.For<IInventoryRepository>(); private readonly IAttributeRepository _attributeRepository = Substitute.For<IAttributeRepository>(); private readonly IShippingRepository _shippingRepository = Substitute.For<IShippingRepository>(); private readonly ILogger<AddVariantHandler> _logger = Substitute.For<ILogger<AddVariantHandler>>(); private readonly AddVariantHandler _sut;
+    private readonly IProductRepository _productRepository = Substitute.For<IProductRepository>(); private readonly IVariantRepository _variantRepository = Substitute.For<IVariantRepository>(); private readonly IInventoryRepository _inventoryRepository = Substitute.For<IInventoryRepository>(); private readonly IAttributeRepository _attributeRepository = Substitute.For<IAttributeRepository>(); private readonly IShippingRepository _shippingRepository = Substitute.For<IShippingRepository>(); private readonly ILogger<AddVariantHandler> _logger = Substitute.For<ILogger<AddVariantHandler>>(); private readonly IDatabaseConstraintClassifier _classifier = Substitute.For<IDatabaseConstraintClassifier>(); private readonly AddVariantHandler _sut;
 
     public AddVariantHandlerTests()
     {
@@ -73,7 +73,8 @@ public class AddVariantHandlerTests : HandlerTestBase
             AuditService,
             CurrentUserService,
             DateTimeProvider,
-            _logger);
+            _logger,
+            _classifier);
     }
 
     private static Products BuildProduct()
@@ -238,6 +239,24 @@ public class AddVariantHandlerTests : HandlerTestBase
             "AddVariant",
             Arg.Any<string>(),
             Arg.Any<UserId>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenSaveThrowsUniqueViolation_ReturnsConflict()
+    {
+        ConfigureExistingProduct();
+
+        UnitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => Task.FromException(new InvalidOperationException("duplicate key")));
+        _classifier.Classify(Arg.Any<Exception>())
+            .Returns(new DatabaseConstraintViolation(DatabaseConstraintViolationKind.UniqueViolation, "IX_variant_sku"));
+
+        var command = ValidCommand(sku: "SKU-DUP", sellingPrice: 100_000m, stock: 5);
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.ShouldFailWith(ErrorCode.Conflict);
+        result.Error.Message.ShouldBe("تنوع تکراری: SKU یا ترکیب ویژگی‌ها از قبل وجود دارد.");
     }
 
     [Fact]

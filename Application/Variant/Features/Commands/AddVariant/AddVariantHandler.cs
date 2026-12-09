@@ -10,7 +10,6 @@ using Domain.User.ValueObjects;
 using Domain.Variant.Aggregates;
 using Domain.Variant.Interfaces;
 using Domain.Variant.ValueObjects;
-using Npgsql;
 using SharedKernel.Abstractions.Interfaces;
 
 namespace Application.Variant.Features.Commands.AddVariant;
@@ -25,7 +24,8 @@ public sealed class AddVariantHandler(
     IAuditService auditService,
     ICurrentUserService currentUserService,
     IDateTimeProvider dateTimeProvider,
-    ILogger<AddVariantHandler> logger)
+    ILogger<AddVariantHandler> logger,
+    IDatabaseConstraintClassifier databaseConstraintClassifier)
     : ICommandHandler<AddVariantCommand, ProductVariantViewDto>
 {
     public async Task<ServiceResult<ProductVariantViewDto>> Handle(
@@ -156,7 +156,7 @@ public sealed class AddVariantHandler(
                 return true;
             }, ct);
         }
-        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        catch (Exception ex) when (databaseConstraintClassifier.Classify(ex)?.Kind == DatabaseConstraintViolationKind.UniqueViolation)
         {
             logger.LogWarning(ex, "Unique constraint violation while adding variant for product {ProductId}", productId.Value);
             return ServiceResult<ProductVariantViewDto>.Conflict("تنوع تکراری: SKU یا ترکیب ویژگی‌ها از قبل وجود دارد.");
@@ -176,7 +176,4 @@ public sealed class AddVariantHandler(
         var dto = ProductVariantViewDtoFactory.Create(variant, inventory, [.. attributeValues]);
         return ServiceResult<ProductVariantViewDto>.Success(dto);
     }
-
-    private static bool IsUniqueViolation(DbUpdateException ex)
-        => ex.InnerException is PostgresException pg && pg.SqlState == "23505";
 }
