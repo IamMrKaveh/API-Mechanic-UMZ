@@ -30,12 +30,21 @@ public sealed class NotificationPreferenceConfiguration
 
         // The disabled types are stored by name; the catalogue rebuilds the value
         // object, so renaming a type can never break an existing row.
+        // A value comparer is required for collection properties with a
+        // converter: without one EF cannot detect changes reliably and logs a
+        // model-validation warning at startup.
+        var disabledTypeNamesComparer = new ValueComparer<IReadOnlyCollection<string>>(
+            (left, right) => left.SequenceEqual(right),
+            values => values.Aggregate(0, (hash, name) => HashCode.Combine(hash, name)),
+            values => (IReadOnlyCollection<string>)values.ToList());
+
         builder.Property(e => e.DisabledTypeNames)
             .HasField("_disabledTypeNames")
             .UsePropertyAccessMode(PropertyAccessMode.Field)
             .HasConversion(
                 names => names.ToArray(),
                 names => (IReadOnlyCollection<string>)names.ToList())
-            .HasColumnType("text[]");
+            .HasColumnType("text[]")
+            .Metadata.SetValueComparer(disabledTypeNamesComparer);
     }
 }
