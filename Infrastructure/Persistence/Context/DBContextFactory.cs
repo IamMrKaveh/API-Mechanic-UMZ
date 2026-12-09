@@ -1,5 +1,6 @@
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
+using Microsoft.Extensions.Logging.Abstractions;
 using DateTimeProvider = Infrastructure.Common.Services.DateTimeProvider;
 
 namespace Infrastructure.Persistence.Context;
@@ -42,6 +43,6 @@ public sealed class DBContextFactory : IDesignTimeDbContextFactory<DBContext>
         return new DBContext(
             optionsBuilder.Options,
             new AuditableEntityInterceptor(dateTimeProvider),
-            new DomainEventInterceptor(outboxEventTypeRegistry));
+            new DomainEventInterceptor(outboxEventTypeRegistry, NullLogger<DomainEventInterceptor>.Instance));
     }
 }

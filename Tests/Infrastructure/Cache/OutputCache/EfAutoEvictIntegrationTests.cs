@@ -1,4 +1,4 @@
-using Application.Cache.Contracts;
+﻿using Application.Cache.Contracts;
 using Infrastructure.Persistence.Context;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
@@ -64,7 +64,7 @@ public class EfAutoEvictIntegrationTests(PostgresContainerFixture fixture) : IAs
         _context = new DBContext(
             builder.Options,
             new AuditableEntityInterceptor(Substitute.For<IDateTimeProvider>()),
-            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>()));
+            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>(), Substitute.For<ILogger<DomainEventInterceptor>>()));
 
         return Task.CompletedTask;
     }

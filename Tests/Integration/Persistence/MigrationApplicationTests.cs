@@ -1,4 +1,4 @@
-using Infrastructure.Persistence.Context;
+﻿using Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 using AuditableEntityInterceptor = Infrastructure.Persistence.Interceptors.AuditableEntityInterceptor;
@@ -72,7 +72,7 @@ public class MigrationApplicationTests : IAsyncLifetime
         await using var context = new DBContext(
             options,
             new AuditableEntityInterceptor(new DateTimeProvider()),
-            new DomainEventInterceptor(new OutboxEventTypeRegistry()));
+            new DomainEventInterceptor(new OutboxEventTypeRegistry(), Substitute.For<ILogger<DomainEventInterceptor>>()));
 
         await context.Database.MigrateAsync();
 
@@ -89,7 +89,7 @@ public class MigrationApplicationTests : IAsyncLifetime
         await using var context = new DBContext(
             options,
             new AuditableEntityInterceptor(new DateTimeProvider()),
-            new DomainEventInterceptor(new OutboxEventTypeRegistry()));
+            new DomainEventInterceptor(new OutboxEventTypeRegistry(), Substitute.For<ILogger<DomainEventInterceptor>>()));
 
         await context.Database.MigrateAsync();
 

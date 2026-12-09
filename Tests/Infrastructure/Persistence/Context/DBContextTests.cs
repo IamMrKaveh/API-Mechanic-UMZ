@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Application.Search.Features.Shared;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
@@ -21,7 +21,7 @@ public class DBContextTests
         return new DBContext(
             options,
             new AuditableEntityInterceptor(Substitute.For<IDateTimeProvider>()),
-            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>()));
+            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>(), Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     [Theory]
@@ -184,7 +184,7 @@ public class DBContextTests
     public void Construction_RegistersBothInterceptors()
     {
         var auditable = new AuditableEntityInterceptor(Substitute.For<IDateTimeProvider>());
-        var domainEvents = new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>());
+        var domainEvents = new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>(), Substitute.For<ILogger<DomainEventInterceptor>>());
 
         var options = new DbContextOptionsBuilder<DBContext>()
             .UseNpgsql("Host=localhost;Database=mechanic_model_tests;Username=test;Password=test")

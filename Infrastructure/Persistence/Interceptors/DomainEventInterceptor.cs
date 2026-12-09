@@ -6,7 +6,8 @@ using Infrastructure.Persistence.Outbox;
 namespace Infrastructure.Persistence.Interceptors;
 
 public sealed class DomainEventInterceptor(
-    IOutboxEventTypeRegistry typeRegistry) : SaveChangesInterceptor
+    IOutboxEventTypeRegistry typeRegistry,
+    ILogger<DomainEventInterceptor> logger) : SaveChangesInterceptor
 {
     private static readonly JsonSerializerOptions SerializerOptions = DomainEventJson.Options;
 
@@ -57,15 +58,27 @@ public sealed class DomainEventInterceptor(
                 typeName = typeRegistry.GetTypeName(domainEvent.GetType());
                 payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), SerializerOptions);
             }
-            catch
+            catch (Exception ex)
             {
+                // Dropping the event keeps the transaction alive, but never
+                // silently: a serialization failure here means the event is lost.
+                logger.LogError(
+                    ex,
+                    "Failed to serialize domain event {EventType} for the outbox; dropping it",
+                    domainEvent.GetType().FullName);
                 continue;
             }
 
             // An unresolvable type name cannot produce an outbox message; dropping
-            // the event keeps the transaction alive (same contract as the catch).
+            // the event keeps the transaction alive (same contract as the catch),
+            // but the drop is logged so it stays diagnosable.
             if (string.IsNullOrWhiteSpace(typeName))
+            {
+                logger.LogWarning(
+                    "Unresolvable domain event type {EventType}; dropping it from the outbox",
+                    domainEvent.GetType().FullName);
                 continue;
+            }
 
             outboxMessages.Add(OutboxMessage.Create(
                 typeName,

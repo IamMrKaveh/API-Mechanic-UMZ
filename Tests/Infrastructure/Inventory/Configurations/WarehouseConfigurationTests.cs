@@ -1,4 +1,4 @@
-using Domain.Inventory.Aggregates;
+﻿using Domain.Inventory.Aggregates;
 using Infrastructure.Common.Services;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
@@ -22,7 +22,7 @@ public sealed class WarehouseConfigurationTests : IDisposable
         _context = new DBContext(
             options,
             new AuditableEntityInterceptor(dateTimeProvider),
-            new DomainEventInterceptor(registry));
+            new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     public void Dispose() => _context.Dispose();

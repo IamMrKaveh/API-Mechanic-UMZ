@@ -1,4 +1,4 @@
-using Domain.Inventory.Aggregates;
+﻿using Domain.Inventory.Aggregates;
 using Domain.Inventory.Entities;
 using Domain.Variant.Aggregates;
 using Infrastructure.Common.Services;
@@ -25,7 +25,7 @@ public sealed class StockLedgerEntryConfigurationTests : IDisposable
         _context = new DBContext(
             options,
             new AuditableEntityInterceptor(dateTimeProvider),
-            new DomainEventInterceptor(registry));
+            new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     public void Dispose() => _context.Dispose();

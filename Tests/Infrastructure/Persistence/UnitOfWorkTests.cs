@@ -1,4 +1,4 @@
-using Infrastructure.Persistence;
+﻿using Infrastructure.Persistence;
 using Infrastructure.Persistence.Context;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
@@ -41,7 +41,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
         return new DBContext(
             options,
             new AuditableEntityInterceptor(Substitute.For<IDateTimeProvider>()),
-            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>()));
+            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>(), Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     [SkippableFact]

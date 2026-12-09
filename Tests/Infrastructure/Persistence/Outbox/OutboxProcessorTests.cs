@@ -50,7 +50,7 @@ public class OutboxProcessorTests(PostgresContainerFixture fixture) : IAsyncLife
         return new DBContext(
             options,
             new AuditableEntityInterceptor(Substitute.For<IDateTimeProvider>()),
-            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>()));
+            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>(), Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     private static OutboxMessage BuildMessage(string type, string payload)

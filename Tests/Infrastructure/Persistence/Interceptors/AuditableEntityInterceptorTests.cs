@@ -1,4 +1,4 @@
-using Domain.Attribute.Aggregates;
+﻿using Domain.Attribute.Aggregates;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
 using SharedKernel.Abstractions.Interfaces;
@@ -34,7 +34,7 @@ public class AuditableEntityInterceptorTests(PostgresContainerFixture fixture) :
         return new DBContext(
             options,
             new AuditableEntityInterceptor(provider),
-            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>()));
+            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>(), Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     [SkippableFact]

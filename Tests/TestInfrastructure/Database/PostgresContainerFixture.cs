@@ -2,6 +2,7 @@ using Infrastructure.Common.Services;
 using Infrastructure.Persistence.Context;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
+using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Abstractions.Interfaces;
 using Testcontainers.PostgreSql;
 using Tests.TestInfrastructure.ContainerEngine;
@@ -141,7 +142,7 @@ public sealed class PostgresContainerFixture : IAsyncLifetime
         return new DBContext(
             options,
             new AuditableEntityInterceptor(SharedDateTimeProvider),
-            new DomainEventInterceptor(SharedOutboxRegistry));
+            new DomainEventInterceptor(SharedOutboxRegistry, NullLogger<DomainEventInterceptor>.Instance));
     }
 
     public async Task ResetAsync()

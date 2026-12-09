@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Application.Cache.Contracts;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
@@ -45,7 +45,7 @@ public class OutputCacheContractTests
         return new DBContext(
             options,
             new AuditableEntityInterceptor(Substitute.For<IDateTimeProvider>()),
-            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>()));
+            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>(), Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     [Fact]

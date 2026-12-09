@@ -1,4 +1,4 @@
-using Domain.Payment.Aggregates;
+﻿using Domain.Payment.Aggregates;
 using Infrastructure.Common.Services;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
@@ -23,7 +23,7 @@ public sealed class PaymentTransactionConfigurationTests : IDisposable
         _context = new DBContext(
             options,
             new AuditableEntityInterceptor(dateTimeProvider),
-            new DomainEventInterceptor(registry));
+            new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     public void Dispose() => _context.Dispose();

@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -23,7 +23,7 @@ public class DomainEventInterceptorTests
         return new DBContext(
             options,
             new AuditableEntityInterceptor(Substitute.For<IDateTimeProvider>()),
-            new DomainEventInterceptor(registry));
+            new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     private static DbContextEventData EventData(DbContext? context)
@@ -62,7 +62,7 @@ public class DomainEventInterceptorTests
     public async Task SavingChangesAsync_WithNullContext_CompletesWithoutRegistryCalls()
     {
         var registry = Substitute.For<IOutboxEventTypeRegistry>();
-        var sut = new DomainEventInterceptor(registry);
+        var sut = new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>());
 
         var result = await sut.SavingChangesAsync(EventData(null), new InterceptionResult<int>());
 
@@ -74,7 +74,7 @@ public class DomainEventInterceptorTests
     public async Task SavingChangesAsync_WithNonDBContext_DoesNotTouchRegistry()
     {
         var registry = Substitute.For<IOutboxEventTypeRegistry>();
-        var sut = new DomainEventInterceptor(registry);
+        var sut = new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>());
         using var plain = new DbContext(new DbContextOptions<DbContext>());
 
         var result = await sut.SavingChangesAsync(EventData(plain), new InterceptionResult<int>());
@@ -87,7 +87,7 @@ public class DomainEventInterceptorTests
     public async Task SavingChangesAsync_WithUntrackedDBContext_AddsNoOutboxMessages()
     {
         var registry = Substitute.For<IOutboxEventTypeRegistry>();
-        var sut = new DomainEventInterceptor(registry);
+        var sut = new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>());
         using var context = CreateContext(registry);
 
         await sut.SavingChangesAsync(EventData(context), new InterceptionResult<int>());
@@ -100,7 +100,7 @@ public class DomainEventInterceptorTests
     public async Task SavingChangesAsync_WithTrackedNonEventEntity_AddsNoAdditionalMessages()
     {
         var registry = Substitute.For<IOutboxEventTypeRegistry>();
-        var sut = new DomainEventInterceptor(registry);
+        var sut = new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>());
         using var context = CreateContext(registry);
 
         context.OutboxMessages.Add(OutboxMessage.Create("Seeded", "{}", DateTime.UtcNow));
@@ -115,7 +115,7 @@ public class DomainEventInterceptorTests
     public async Task SavingChangesAsync_WithCancelledToken_StillCompletes()
     {
         var registry = Substitute.For<IOutboxEventTypeRegistry>();
-        var sut = new DomainEventInterceptor(registry);
+        var sut = new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>());
         using var context = CreateContext(registry);
         using var cts = new CancellationTokenSource();
         cts.Cancel();
@@ -175,10 +175,10 @@ public class DomainEventInterceptorTests
     public async Task SavingChangesAsync_WithTrackedAggregateThatRaisedEvents_AddsAnOutboxRowPerEvent()
     {
         var registry = new OutboxEventTypeRegistry();
-        var sut = new DomainEventInterceptor(registry);
+        var sut = new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>());
         using var context = CreateContext(registry);
 
-        var status = OrderStatus.Create("Pending", "در انتظار بررسی", sortOrder: 2);
+        var status = OrderStatus.Create("Pending", "Ø¯Ø± Ø§Ù†ØªØ¸Ø§Ø± Ø¨Ø±Ø±Ø³ÛŒ", sortOrder: 2);
         context.OrderStatuses.Add(status);
 
         await sut.SavingChangesAsync(EventData(context), new InterceptionResult<int>());
@@ -194,11 +194,11 @@ public class DomainEventInterceptorTests
     public async Task SavingChangesAsync_WithSeveralEvents_AssignsSameTimestampAndIncreasingSequence()
     {
         var registry = new OutboxEventTypeRegistry();
-        var sut = new DomainEventInterceptor(registry);
+        var sut = new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>());
         using var context = CreateContext(registry);
 
-        var first = OrderStatus.Create("Pending", "در انتظار بررسی", sortOrder: 2);
-        var second = OrderStatus.Create("Shipped", "ارسال شده", sortOrder: 3);
+        var first = OrderStatus.Create("Pending", "Ø¯Ø± Ø§Ù†ØªØ¸Ø§Ø± Ø¨Ø±Ø±Ø³ÛŒ", sortOrder: 2);
+        var second = OrderStatus.Create("Shipped", "Ø§Ø±Ø³Ø§Ù„ Ø´Ø¯Ù‡", sortOrder: 3);
         context.OrderStatuses.Add(first);
         context.OrderStatuses.Add(second);
 
@@ -218,10 +218,10 @@ public class DomainEventInterceptorTests
     public async Task SavingChangesAsync_WithTrackedAggregateWhoseEventsWereCleared_AddsNoOutboxRow()
     {
         var registry = new OutboxEventTypeRegistry();
-        var sut = new DomainEventInterceptor(registry);
+        var sut = new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>());
         using var context = CreateContext(registry);
 
-        var status = OrderStatus.Create("Pending", "در انتظار بررسی", sortOrder: 2);
+        var status = OrderStatus.Create("Pending", "Ø¯Ø± Ø§Ù†ØªØ¸Ø§Ø± Ø¨Ø±Ø±Ø³ÛŒ", sortOrder: 2);
         status.ClearDomainEvents();
         context.OrderStatuses.Add(status);
 
@@ -231,11 +231,68 @@ public class DomainEventInterceptorTests
     }
 
     [Fact]
-    public void Constructor_RequiresTypeRegistry()
+    public void Constructor_RequiresTypeRegistryAndLogger()
     {
         var constructor = typeof(DomainEventInterceptor).GetConstructors().Single();
 
         constructor.GetParameters().Select(p => p.ParameterType)
-            .ShouldBe([typeof(IOutboxEventTypeRegistry)]);
+            .ShouldBe([typeof(IOutboxEventTypeRegistry), typeof(ILogger<DomainEventInterceptor>)]);
+    }
+
+    [Fact]
+    public async Task SavingChangesAsync_WithUnresolvableEventType_LogsWarningAndAddsNoOutboxRow()
+    {
+        var registry = Substitute.For<IOutboxEventTypeRegistry>();
+        registry.GetTypeName(Arg.Any<Type>()).Returns((string?)null);
+        var logger = new CapturingLogger();
+        var sut = new DomainEventInterceptor(registry, logger);
+        using var context = CreateContext(registry);
+
+        var status = OrderStatus.Create("Pending", "در انتظار بررسی", sortOrder: 2);
+        context.OrderStatuses.Add(status);
+
+        await sut.SavingChangesAsync(EventData(context), new InterceptionResult<int>());
+
+        context.ChangeTracker.Entries<OutboxMessage>().ShouldBeEmpty();
+        logger.Entries.ShouldContain(e => e.Level == LogLevel.Warning);
+        logger.Entries.ShouldContain(e => e.Message.Contains("Unresolvable"));
+    }
+
+    [Fact]
+    public async Task SavingChangesAsync_WhenRegistryThrows_LogsErrorAndAddsNoOutboxRow()
+    {
+        var registry = Substitute.For<IOutboxEventTypeRegistry>();
+        registry.GetTypeName(Arg.Any<Type>())
+            .Returns(_ => throw new InvalidOperationException("registry boom"));
+        var logger = new CapturingLogger();
+        var sut = new DomainEventInterceptor(registry, logger);
+        using var context = CreateContext(registry);
+
+        var status = OrderStatus.Create("Pending", "در انتظار بررسی", sortOrder: 2);
+        context.OrderStatuses.Add(status);
+
+        await sut.SavingChangesAsync(EventData(context), new InterceptionResult<int>());
+
+        context.ChangeTracker.Entries<OutboxMessage>().ShouldBeEmpty();
+        logger.Entries.ShouldContain(e => e.Level == LogLevel.Error && e.Exception is InvalidOperationException);
+        logger.Entries.ShouldContain(e => e.Message.Contains("Failed to serialize"));
+    }
+
+    private sealed class CapturingLogger : ILogger<DomainEventInterceptor>
+    {
+        public List<(LogLevel Level, string Message, Exception? Exception)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception), exception));
     }
 }

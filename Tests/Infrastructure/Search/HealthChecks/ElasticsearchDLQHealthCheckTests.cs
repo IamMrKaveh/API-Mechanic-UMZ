@@ -1,4 +1,4 @@
-using Application.Search.Features.Shared;
+﻿using Application.Search.Features.Shared;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
 using Infrastructure.Search.HealthChecks;
@@ -168,7 +168,7 @@ public class ElasticsearchDLQHealthCheckTests(PostgresContainerFixture fixture) 
         await using var broken = new DBContext(
             brokenOptions,
             new AuditableEntityInterceptor(Substitute.For<IDateTimeProvider>()),
-            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>()));
+            new DomainEventInterceptor(Substitute.For<IOutboxEventTypeRegistry>(), Substitute.For<ILogger<DomainEventInterceptor>>()));
         await broken.DisposeAsync();
 
         var sut = new ElasticsearchDLQHealthCheck(broken, auditService);

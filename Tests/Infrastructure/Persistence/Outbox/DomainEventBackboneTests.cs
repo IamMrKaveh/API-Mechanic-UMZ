@@ -1,4 +1,4 @@
-using Application.Common.Contracts;
+﻿using Application.Common.Contracts;
 using Domain.Common.Abstractions;
 using Domain.Order.Entities;
 using Domain.Order.Events;
@@ -11,8 +11,8 @@ namespace Tests.Infrastructure.Persistence.Outbox;
 
 /// <summary>
 /// Verifies the full domain event backbone:
-/// aggregate raises event → interceptor writes the outbox row → outbox processor
-/// reads it back → dispatcher publishes it to the notification handlers.
+/// aggregate raises event â†’ interceptor writes the outbox row â†’ outbox processor
+/// reads it back â†’ dispatcher publishes it to the notification handlers.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(nameof(DatabaseCollection))]
@@ -54,13 +54,13 @@ public class DomainEventBackboneTests(PostgresContainerFixture fixture) : IAsync
         return new DBContext(
             options,
             new AuditableEntityInterceptor(Substitute.For<IDateTimeProvider>()),
-            new DomainEventInterceptor(new OutboxEventTypeRegistry()));
+            new DomainEventInterceptor(new OutboxEventTypeRegistry(), Substitute.For<ILogger<DomainEventInterceptor>>()));
     }
 
     [SkippableFact]
     public async Task AggregateRaisingEvent_IsCapturedAsAnOutboxRow()
     {
-        var status = OrderStatus.Create("Pending", "در انتظار بررسی", sortOrder: 2);
+        var status = OrderStatus.Create("Pending", "Ø¯Ø± Ø§Ù†ØªØ¸Ø§Ø± Ø¨Ø±Ø±Ø³ÛŒ", sortOrder: 2);
 
         _context.OrderStatuses.Add(status);
         await _context.SaveChangesAsync();
@@ -75,7 +75,7 @@ public class DomainEventBackboneTests(PostgresContainerFixture fixture) : IAsync
     [SkippableFact]
     public async Task OutboxRow_IsDispatchedToTheHandlersByTheProcessor()
     {
-        var status = OrderStatus.Create("Shipped", "ارسال شده", sortOrder: 3);
+        var status = OrderStatus.Create("Shipped", "Ø§Ø±Ø³Ø§Ù„ Ø´Ø¯Ù‡", sortOrder: 3);
 
         _context.OrderStatuses.Add(status);
         await _context.SaveChangesAsync();
@@ -103,7 +103,7 @@ public class DomainEventBackboneTests(PostgresContainerFixture fixture) : IAsync
     [SkippableFact]
     public async Task AggregateWithoutEvents_ProducesNoOutboxRow()
     {
-        var status = OrderStatus.Create("Delivered", "تحویل شده", sortOrder: 4);
+        var status = OrderStatus.Create("Delivered", "ØªØ­ÙˆÛŒÙ„ Ø´Ø¯Ù‡", sortOrder: 4);
         status.ClearDomainEvents();
 
         _context.OrderStatuses.Add(status);
