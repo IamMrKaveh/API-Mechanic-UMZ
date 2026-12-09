@@ -5,6 +5,58 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.4.4] - 2026-12-09
+
+Layering and dependency cleanup release (no new features, no behavior
+changes): checkout orchestration now lives in Application, Application no
+longer references EF Core/Npgsql, unused package references are removed,
+and dropped domain events are logged instead of swallowed. Verified with a
+full solution build (0 warnings, 0 errors), 10,262 unit tests and 157
+checkout tests passing, and a live run on .NET SDK 11.0.101 against the
+local PostgreSQL 17 database (`/` and both health endpoints Healthy, no
+`[ERR]` lines; the MediatR license warning remains in development only).
+
+### Changed
+
+- **Checkout in Application** (`c4bde7da`): the 13 checkout implementations
+  (orchestration, validators, order creation, payment processor, strategy
+  resolver and the three payment strategies) moved from
+  `Infrastructure/Order/Services` to
+  `Application/Order/Features/Commands/CheckoutFromCart/Services`, next to
+  their interfaces, with DI registrations moved to
+  `ApplicationServiceCollection.RegisterCheckoutServices`. `ZarinPalOptions`
+  moved to `Application/Payment/Options` (the resolver needs only its
+  sandbox flag). The 13 mirror test files moved with them.
+- **No EF Core/Npgsql in Application** (`cb80e9cc`, `3c9729b6`):
+  `TransactionBehavior` and `AddVariantHandler` no longer catch EF/Npgsql
+  exception types directly; constraint classification goes through the new
+  provider-agnostic `IDatabaseConstraintClassifier` implemented in
+  Infrastructure. The EF Core and Npgsql package references and the global
+  EF using were removed from Application. Behavior is preserved (same audit
+  events, messages and conflict mapping).
+
+### Fixed
+
+- **Silent event drops** (`f458a37d`): `DomainEventInterceptor` dropped
+  domain events whose type name was unresolvable or whose payload failed to
+  serialize without any trace. It now logs a warning/error (with the event
+  type) while keeping the transaction alive, matching the fail-safe
+  handling elsewhere in the outbox pipeline.
+
+### Removed
+
+- **Unused package references** (`c4be8dea`, `387fb601`): BCrypt.Net-Next
+  from Domain, OpenTelemetry.Instrumentation.Http from SharedKernel, and
+  Microsoft.FeatureManagement from SharedContracts. Application declares a
+  direct Microsoft.FeatureManagement reference because it consumes
+  `IFeatureManager` itself (previously only transitive via SharedContracts).
+
+### Documentation
+
+- `docs/03-modules/orders.md` and `docs/01-getting-started/configuration.md`
+  (`5698407c`): checkout-chain and `ZarinPalOptions` locations updated to
+  their Application homes.
+
 ## [4.4.3] - 2026-12-09
 
 Startup-cleanup release: running
@@ -64,5 +116,6 @@ tests passing) and a live run against a fresh PostgreSQL database
 - Payment: clarify gateway failures and manual review (`a6665d35`, tagged
   `v4.4.2`).
 
+[4.4.4]: https://github.com/IamMrKaveh/API-Mechanic-UMZ/compare/v4.4.3...v4.4.4
 [4.4.3]: https://github.com/IamMrKaveh/API-Mechanic-UMZ/compare/v4.4.2...v4.4.3
 [4.4.2]: https://github.com/IamMrKaveh/API-Mechanic-UMZ/releases/tag/v4.4.2
