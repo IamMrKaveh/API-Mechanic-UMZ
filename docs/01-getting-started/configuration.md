@@ -79,6 +79,7 @@
 | `ReviewSettings` | `ReviewSettings` | `Application/Review/Configuration/ReviewSettings.cs` |
 | `WalletTransferOptions` | `WalletTransfer` | `Application/Wallet/Options/WalletTransferOptions.cs` |
 | `LocalizationOptions` | `Localization` | `Application/Localization/Options/LocalizationOptions.cs` (سکشن `Localization` در هیچ appsettings وجود ندارد) |
+| `ZarinPalOptions` | `Zarinpal` | `Application/Payment/Options/ZarinPalOptions.cs` |
 
 ### لایه Infrastructure
 
@@ -91,7 +92,6 @@
 | `WalletDebitRequestExpiryOptions` | `WalletDebitRequestExpiry` (`CheckIntervalMinutes`, `LockExpiryMinutes`, `BatchSize`) | `Infrastructure/BackgroundJobs/Options/WalletDebitRequestExpiryOptions.cs` |
 | `FrontendUrlsOptions` | `FrontendUrls` | `Infrastructure/Common/Options/FrontendUrlsOptions.cs` |
 | `KavenegarOptions` | `Kavenegar` | `Infrastructure/Communication/Options/KavenegarOptions.cs` |
-| `ZarinPalOptions` | `Zarinpal` | `Infrastructure/Payment/ZarinPal/Options/ZarinPalOptions.cs` |
 | `ElasticsearchOptions` | `Elasticsearch` | `Infrastructure/Search/Options/ElasticsearchOptions.cs` |
 | `S3Options` | `AWS:S3` | `Infrastructure/Storage/Options/S3Options.cs` (رجیستر صریح ندارد؛ فقط `S3AuditArchiveStorage` مصرفش می‌کند) |
 | `StorageOptions` | `Storage` | `Infrastructure/Storage/Options/StorageOptions.cs` |

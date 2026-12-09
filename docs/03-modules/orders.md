@@ -97,7 +97,9 @@
 
 ### زنجیره ثبت سفارش (`CheckoutFromCart`)
 
-مدارک واقعی این جریان در `Infrastructure/Order/Services/CheckoutOrchestrationService.cs` است و
+مدارک واقعی این جریان در `Application/Order/Features/Commands/CheckoutFromCart/Services/CheckoutOrchestrationService.cs`
+است (پیاده‌سازی‌های Checkout کنار interfaceهایشان در Application زندگی می‌کنند و در
+`ApplicationServiceCollection.RegisterCheckoutServices` ثبت می‌شوند) و
 Command آن از `POST api/v{version:apiVersion}/orders` آغاز می‌شود. مراحل به‌ترتیب:
 
 1. انتخاب استراتژی پرداخت با `CheckoutPaymentStrategyResolver`: ابتدا بر اساس `PaymentMethodId` و
