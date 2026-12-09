@@ -7,10 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.17.0" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Folder Include="Contracts\" />
     <Folder Include="Attributes\" />
   </ItemGroup>
