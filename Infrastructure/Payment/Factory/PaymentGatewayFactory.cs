@@ -1,5 +1,5 @@
 using Application.Payment.Contracts;
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 
 namespace Infrastructure.Payment.Factory;
 

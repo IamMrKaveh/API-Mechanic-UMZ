@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 
 namespace Tests.Infrastructure.Payment.ZarinPal;
 

@@ -1,7 +1,7 @@
 using Domain.Order.ValueObjects;
 using Domain.User.ValueObjects;
 using Infrastructure.Payment.ZarinPal;
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 using Microsoft.Extensions.Options;
 using SharedKernel.Exceptions;
 using SharedKernel.ValueObjects;

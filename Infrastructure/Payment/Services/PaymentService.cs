@@ -1,4 +1,4 @@
-﻿using Application.Payment.Contracts;
+using Application.Payment.Contracts;
 using Application.Payment.Features.Shared;
 using Domain.Order.Exceptions;
 using Domain.Order.Interfaces;
@@ -8,7 +8,7 @@ using Domain.Payment.Exceptions;
 using Domain.Payment.Interfaces;
 using Domain.Payment.ValueObjects;
 using Domain.User.ValueObjects;
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 using SharedKernel.Exceptions;
 
 namespace Infrastructure.Payment.Services;

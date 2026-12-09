@@ -1,5 +1,5 @@
 using Infrastructure.Payment.ZarinPal.HealthChecks;
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;

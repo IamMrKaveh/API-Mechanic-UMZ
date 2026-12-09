@@ -1,6 +1,6 @@
-﻿using Domain.Payment.Aggregates;
+using Domain.Payment.Aggregates;
 using Domain.Payment.ValueObjects;
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 
 namespace Infrastructure.Payment.Seeders;
 

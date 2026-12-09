@@ -1,6 +1,6 @@
 using Application.Payment.Contracts;
 using Infrastructure.Payment.Factory;
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 using Microsoft.Extensions.Options;
 
 namespace Tests.Infrastructure.Payment.Factory;

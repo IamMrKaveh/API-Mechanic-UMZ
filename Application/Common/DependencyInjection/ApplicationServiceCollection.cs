@@ -1,5 +1,8 @@
 ﻿using Application.Auth.Features.Shared;
 using Application.Common.Services;
+using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
+using Application.Order.Features.Commands.CheckoutFromCart.Services;
+using Application.Order.Features.Commands.CheckoutFromCart.Services.Strategies;
 using Application.Payment.Adapters;
 using Domain.Inventory.Services;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +28,7 @@ public static class ApplicationServiceCollection
         services.RegisterMediatR(configuration);
         services.RegisterDomainServices();
         services.RegisterApplicationServices();
+        services.RegisterCheckoutServices();
         services.RegisterValidators();
         services.AddApplicationMappings();
         return services;
@@ -80,6 +84,28 @@ public static class ApplicationServiceCollection
         services.AddScoped<IAuditContextEnricher, AuditContextEnricher>();
         services.AddScoped<PaymentSettlementService>();
         services.AddScoped<IPaymentInitiator, PaymentInitiator>();
+
+        return services;
+    }
+
+    // Checkout orchestration is application logic (it coordinates repositories,
+    // domain services and payment strategies), so its implementations live in
+    // Application next to their interfaces instead of in Infrastructure.
+    private static IServiceCollection RegisterCheckoutServices(this IServiceCollection services)
+    {
+        services.AddScoped<ICheckoutOrchestrationService, CheckoutOrchestrationService>();
+        services.AddScoped<ICheckoutAddressResolverService, CheckoutAddressResolverService>();
+        services.AddScoped<ICheckoutCartItemBuilderService, CheckoutCartItemBuilderService>();
+        services.AddScoped<ICheckoutDiscountApplicatorService, CheckoutDiscountApplicatorService>();
+        services.AddScoped<ICheckoutOrderCreationService, CheckoutOrderCreationService>();
+        services.AddScoped<ICheckoutPaymentProcessorService, CheckoutPaymentProcessorService>();
+        services.AddScoped<ICheckoutPaymentStrategy, CashOnDeliveryCheckoutPaymentStrategy>();
+        services.AddScoped<ICheckoutPaymentStrategy, WalletCheckoutPaymentStrategy>();
+        services.AddScoped<ICheckoutPaymentStrategy, ZarinPalCheckoutPaymentStrategy>();
+        services.AddScoped<ICheckoutPaymentStrategyResolver, CheckoutPaymentStrategyResolver>();
+        services.AddScoped<ICheckoutPriceValidatorService, CheckoutPriceValidatorService>();
+        services.AddScoped<ICheckoutShippingValidatorService, CheckoutShippingValidatorService>();
+        services.AddScoped<ICheckoutStockValidatorService, CheckoutStockValidatorService>();
 
         return services;
     }

@@ -10,7 +10,7 @@ using Domain.Payment.Interfaces;
 using Domain.Payment.ValueObjects;
 using Domain.User.ValueObjects;
 using Infrastructure.Payment.Services;
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 using Microsoft.Extensions.Options;
 using SharedKernel.Abstractions.Interfaces;
 using SharedKernel.Exceptions;

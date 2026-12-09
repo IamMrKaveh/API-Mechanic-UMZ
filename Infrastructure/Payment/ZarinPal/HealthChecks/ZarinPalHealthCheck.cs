@@ -1,4 +1,4 @@
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 using HttpMethod = System.Net.Http.HttpMethod;
 
 namespace Infrastructure.Payment.ZarinPal.HealthChecks;

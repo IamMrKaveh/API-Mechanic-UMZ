@@ -1,6 +1,6 @@
 using Domain.Payment.ValueObjects;
 using Infrastructure.Payment.Seeders;
-using Infrastructure.Payment.ZarinPal.Options;
+using Application.Payment.Options;
 using Infrastructure.Persistence.Context;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
