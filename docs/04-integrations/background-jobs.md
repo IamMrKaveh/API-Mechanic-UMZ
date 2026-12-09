@@ -44,8 +44,8 @@
 
 | Job | دوره | قفل | کار |
 |---|---|---|---|
-| `PaymentCleanupJob` | هر ۵ دقیقه | `jobs:payment-cleanup` (۱۰ دقیقه) | ارسال `ExpireStalePaymentsCommand` با cutoff «۲۰ دقیقه قبل» → انقضای تراکنش‌های معلق؛ ردیف‌های علامت‌گذاری‌شده برای Manual Review (`IsVerificationInProgress`) منقضی نمی‌شوند |
-| `PaymentReconciliationJob` | هر ۶ ساعت | `jobs:payment-reconciliation` (۱ ساعت) | تراکنش‌های `Pending` با عمر بیش از ۱۲ ساعت در دسته‌های ۱۰۰تایی → `gateway.VerifyAsync`. `RefId>0` → `MarkAsSuccess`؛ رد قطعی تجاری → `MarkAsFailed`؛ شبکه/Timeout/Deserialize/`-12/-52` → Pending و Retry در Run بعدی؛ موفقیت بدون RefId → `MarkAsNeedsManualReview` و `RequiresManualReconciliation` در Saga. رکوردهای Failed قبلی با پیشوند `Reconciliation:` نیز دوباره بررسی می‌شوند و در صورت تأیید درگاه، فقط به Manual Review می‌روند، نه Success خودکار. ردیف‌های `IsVerificationInProgress` برای جلوگیری از پردازش تکراری کنار گذاشته می‌شوند |
+| `PaymentCleanupJob` | هر ۵ دقیقه | `jobs:payment-cleanup` (۱۰ دقیقه) | ارسال `ExpireStalePaymentsCommand` با cutoff «۲۰ دقیقه قبل» → انقضای تراکنش‌های معلق؛ ردیف‌های علامت‌گذاری‌شده برای Manual Review (`RequiresManualReview`) منقضی نمی‌شوند |
+| `PaymentReconciliationJob` | هر ۶ ساعت | `jobs:payment-reconciliation` (۱ ساعت) | تراکنش‌های `Pending` با عمر بیش از ۱۲ ساعت در دسته‌های ۱۰۰تایی → `gateway.VerifyAsync`. `RefId>0` → `MarkAsSuccess`؛ رد قطعی تجاری → `MarkAsFailed`؛ شبکه/Timeout/Deserialize/`-12/-52` → Pending و Retry در Run بعدی؛ موفقیت بدون RefId → `MarkAsNeedsManualReview` و `RequiresManualReconciliation` در Saga. فقط رکوردهای Failed با پیشوند `Reconciliation:` دوباره بررسی می‌شوند و در صورت تأیید درگاه، فقط به Manual Review می‌روند، نه Success خودکار؛ رد قطعی، لغو کاربر و سایر Failedهای عادی دوباره Verify نمی‌شوند. ردیف‌های `RequiresManualReview` برای جلوگیری از پردازش تکراری کنار گذاشته می‌شوند و این پرچم قفل موقت پردازش نیست |
 
 ### کیف پول
 
@@ -82,8 +82,9 @@
 
 ## نکات و محدودیت‌ها
 
-- دوره‌های Jobها **قابل پیکربندی نیستند** (به‌جز دو مقدار ES)؛ همه در ثابت‌های کلاس‌ها هستند. تنها
-  Options مرتبط، `ReservationExpiryOptions` (سکشن `ReservationExpiry`) است.
+- دوره‌های Jobها معمولاً در ثابت‌های کلاس‌ها هستند. استثناها: دو مقدار ES، `ReservationExpiryOptions`
+  (سکشن `ReservationExpiry`) و `WalletDebitRequestExpiryOptions` (سکشن `WalletDebitRequestExpiry` برای دوره،
+  TTL قفل و Batch) هستند.
 - مقادیر نگهداشت حسابرسی در `AuditRetentionJob` هاردکد شده‌اند (۹۰/۷۳۰/۲۵۵۵ روز)؛ سکشن `Audit` در
   appsettings با همین اعداد خوانده نمی‌شود — هم‌خوانی آن‌ها اتفاقی است.
 - همه Jobها در چندنمونه‌ای (multi-instance) با قفل Redis از اجرای موازی جلوگیری می‌کنند، اما اگر Redis

@@ -15,7 +15,7 @@ public sealed class PaymentTransaction : AggregateRoot<PaymentTransactionId>, IA
     public decimal Fee { get; private set; }
     public string? ErrorMessage { get; private set; }
     public string? Description { get; private set; }
-    public bool IsVerificationInProgress { get; private set; }
+    public bool RequiresManualReview { get; private set; }
     public DateTime? VerifiedAt { get; private set; }
     public DateTime ExpiresAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
@@ -53,7 +53,7 @@ public sealed class PaymentTransaction : AggregateRoot<PaymentTransactionId>, IA
         Description = description?.Trim();
         ExpiresAt = now.AddMinutes(expiryMinutes);
         CreatedAt = now;
-        IsVerificationInProgress = false;
+        RequiresManualReview = false;
     }
 
     public static PaymentTransaction Initiate(
@@ -139,7 +139,7 @@ public sealed class PaymentTransaction : AggregateRoot<PaymentTransactionId>, IA
         Fee = fee;
         VerifiedAt = now;
         UpdatedAt = now;
-        IsVerificationInProgress = false;
+        RequiresManualReview = false;
 
         RaiseDomainEvent(new PaymentSucceededEvent(Id, OrderId, refId, UserId, Amount, Gateway));
     }
@@ -151,14 +151,14 @@ public sealed class PaymentTransaction : AggregateRoot<PaymentTransactionId>, IA
         Status = PaymentStatus.Failed;
         ErrorMessage = errorMessage ?? "خطای نامشخص";
         UpdatedAt = now;
-        IsVerificationInProgress = false;
+        RequiresManualReview = false;
 
         RaiseDomainEvent(new PaymentFailedEvent(Id, OrderId, ErrorMessage));
     }
 
     public void MarkAsNeedsManualReview(DateTime now, string reason)
     {
-        if (IsVerificationInProgress && Status == PaymentStatus.Pending)
+        if (RequiresManualReview && Status == PaymentStatus.Pending)
         {
             ErrorMessage = reason;
             UpdatedAt = now;
@@ -173,7 +173,7 @@ public sealed class PaymentTransaction : AggregateRoot<PaymentTransactionId>, IA
         }
 
         Status = PaymentStatus.Pending;
-        IsVerificationInProgress = true;
+        RequiresManualReview = true;
         ErrorMessage = reason;
         UpdatedAt = now;
         RaiseDomainEvent(new PaymentManualReviewRequiredEvent(Id, OrderId, reason));
@@ -185,7 +185,7 @@ public sealed class PaymentTransaction : AggregateRoot<PaymentTransactionId>, IA
 
         Status = PaymentStatus.Expired;
         UpdatedAt = now;
-        IsVerificationInProgress = false;
+        RequiresManualReview = false;
 
         RaiseDomainEvent(new PaymentExpiredEvent(Id, OrderId, Amount.Amount, Authority));
     }
@@ -211,7 +211,7 @@ public sealed class PaymentTransaction : AggregateRoot<PaymentTransactionId>, IA
 
     public bool CanBeVerified(DateTime now) =>
         (Status == PaymentStatus.Pending || Status == PaymentStatus.Processing)
-        && !IsVerificationInProgress
+        && !RequiresManualReview
         && !IsExpired(now);
 
     public bool CanExpire() => Status == PaymentStatus.Pending || Status == PaymentStatus.Processing;

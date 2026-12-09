@@ -8,7 +8,7 @@ internal static class ZarinPalExceptionFactory
     private static readonly HashSet<int> PermanentCodes =
     [
         -9, -10, -11, -13, -14, -15, -16, -17, -18, -19,
-        -22, -40, -41, -50, -51, -53, -54, -55, -1
+        -22, -40, -41, -50, -51, -53, -54, -55
     ];
 
     public static TransientGatewayException Communication(

@@ -173,7 +173,7 @@ public class PaymentReconciliationJobTests(PostgresContainerFixture fixture) : I
         {
             var persisted = await verify.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
             persisted.Status.Value.ShouldBe("Pending");
-            persisted.IsVerificationInProgress.ShouldBeFalse();
+            persisted.RequiresManualReview.ShouldBeFalse();
         }
 
         _gateway.VerifyAsync(Arg.Any<string>(), Arg.Any<Money>(), Arg.Any<CancellationToken>())
@@ -208,7 +208,7 @@ public class PaymentReconciliationJobTests(PostgresContainerFixture fixture) : I
         {
             var persisted = await verify.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
             persisted.Status.Value.ShouldBe("Pending");
-            persisted.IsVerificationInProgress.ShouldBeTrue();
+            persisted.RequiresManualReview.ShouldBeTrue();
             persisted.IsSuccessful().ShouldBeFalse();
         }
 
@@ -236,7 +236,7 @@ public class PaymentReconciliationJobTests(PostgresContainerFixture fixture) : I
         await using var verify = Fixture.CreateContext();
         var persisted = await verify.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
         persisted.Status.Value.ShouldBe("Pending");
-        persisted.IsVerificationInProgress.ShouldBeFalse();
+        persisted.RequiresManualReview.ShouldBeFalse();
     }
 
     [SkippableFact]
@@ -258,7 +258,7 @@ public class PaymentReconciliationJobTests(PostgresContainerFixture fixture) : I
         await using var verify = Fixture.CreateContext();
         var persisted = await verify.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
         persisted.Status.Value.ShouldBe("Pending");
-        persisted.IsVerificationInProgress.ShouldBeTrue();
+        persisted.RequiresManualReview.ShouldBeTrue();
         persisted.IsSuccessful().ShouldBeFalse();
         persisted.RefId.ShouldBeNull();
     }
@@ -309,6 +309,27 @@ public class PaymentReconciliationJobTests(PostgresContainerFixture fixture) : I
         await job.StopAsync(CancellationToken.None);
 
         await _gateway.DidNotReceiveWithAnyArgs().VerifyAsync(default!, default!, default);
+    }
+
+    [SkippableFact]
+    public async Task ExecuteAsync_WhenFailureWasNotProducedByReconciliation_DoesNotRecheck()
+    {
+        var transaction = await SeedOldPendingTransactionAsync();
+        var trackedTransaction = await Context.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
+        trackedTransaction.MarkAsFailed(FixedNow, "Webhook status: CANCEL");
+        await Context.SaveChangesAsync();
+        Context.ChangeTracker.Clear();
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        AuditService.LogInformationAsync(Arg.Is<string>(s => s!.Contains("Complete")), Arg.Any<CancellationToken>())
+            .Returns(_ => { cts.Cancel(); return Task.CompletedTask; });
+
+        await RunToCompletionAsync(BuildJob(), cts.Token);
+
+        await _gateway.DidNotReceiveWithAnyArgs().VerifyAsync(default!, default!, default);
+        await using var verify = Fixture.CreateContext();
+        var persisted = await verify.PaymentTransactions.FirstAsync(t => t.Id == transaction.Id);
+        persisted.Status.Value.ShouldBe("Failed");
+        persisted.RequiresManualReview.ShouldBeFalse();
     }
 
     [SkippableFact]

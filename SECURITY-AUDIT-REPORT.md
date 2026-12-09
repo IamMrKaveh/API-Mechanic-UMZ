@@ -89,7 +89,7 @@
 ### ✅ وضعیت اجرا — PAY-02 رفع شد: Reconciliation و خطاهای موقت (۲۰۲۶-۱۲-۰۴)
 - **تفکیک خطاها:** شبکه/Timeout/Deserialize و `-12/-52` به `TransientGatewayException` و ردهای قطعی تجاری به `PermanentGatewayException` تبدیل شدند. کد ناشناخته Failed خودکار ایجاد نمی‌کند.
 - **Reconciliation:** خطای موقت Pending می‌ماند و Run بعدی Retry می‌شود؛ فقط رد قطعی تجاری به Failed می‌رسد. `100/101 + RefId>0` به Success می‌رسد و `100/101 + RefId≤0` به Manual Review می‌رود.
-- **صف بازبینی پایدار:** `MarkAsNeedsManualReview` وضعیت را Pending نگه می‌دارد و `IsVerificationInProgress` جلوی Reconciliation/Callback/Expiry را می‌گیرد. Saga به `RequiresManualReconciliation` می‌رود و رکوردهای Failed قبلی فقط به Manual Review برمی‌گردند، نه Success خودکار.
+- **صف بازبینی پایدار:** `MarkAsNeedsManualReview` وضعیت را Pending نگه می‌دارد و پرچم بازبینی دستی (اکنون `RequiresManualReview`) جلوی Reconciliation/Callback/Expiry را می‌گیرد. Saga به `RequiresManualReconciliation` می‌رود و رکوردهای Failed قبلی فقط به Manual Review برمی‌گردند، نه Success خودکار.
 - **Callback و Wallet:** موفقیت بدون RefId به `MarkAsPaid` یا Credit کیف پول نمی‌رسد و Authority دیگر جای RefId قرار نمی‌گیرد. متد Inquiry در مستندات زرین‌پال `ref_id` ندارد، بنابراین بازیابی قطعی شناسه وعده داده نمی‌شود.
 - **تست و تأیید:** ۱۳ تست جدید برای Retry، Permanent/Transient/Unknown errors، Manual Review، رکوردهای Failed قبلی و Wallet اضافه شد. ۱۳۰ تست هدفمند و سپس **۱۱٬۶۹۸ تست موفق، صفر Failed و صفر Skipped** روی .NET 11 تأیید شدند.
 - **اسناد:** Background Jobs، Payment Gateways، Payments و همین گزارش به‌روز شدند.
@@ -126,7 +126,7 @@
 - **کامیت مبنا:** `edec207b fix(wallet): expire debit requests without mutating approvals`.
 
 ### ✅ وضعیت اجرا — WAL-02 رفع شد: فیلتر مالک، قفل و Fix-up (۲۰۲۶-۱۲-۰۷)
-- **تأیید ریشه:** فیلتر `Owner.IsActive` در سه Configuration وجود داشت. `GetByUserIdForUpdateAsync` فقط Include و بازنویسی `xmin` انجام می‌داد و `FOR UPDATE` نداشت. Release برای نبود Wallet/Reservation مقدار Success می‌داد و Approve/Reject برای DebitRequests به EF fix-up وابسته بود. `CancelWalletDebitCommand` وجود ندارد؛ بنابراین تغییر Handler فقط Approve/Reject و پوشش Cancel در دامنه/Repository است. در کد ۱۴ مصرف Production و ۹۱ ارجاع کل به متد وجود دارد و همه با قرارداد جدید سازگارند.
+- **تأیید ریشه:** فیلتر `Owner.IsActive` در سه Configuration وجود داشت. `GetByUserIdForUpdateAsync` فقط Include و بازنویسی `xmin` انجام می‌داد و `FOR UPDATE` نداشت. Release برای نبود Wallet/Reservation مقدار Success می‌داد و Approve/Reject برای DebitRequests به EF fix-up وابسته بود. `CancelWalletDebitCommand` وجود ندارد؛ بنابراین تغییر Handler فقط Approve/Reject و پوشش Cancel در دامنه/Repository است. در وضعیت نهایی ۱۴ Handler در Application و یک مصرف در `WalletCheckoutPaymentStrategy` از متد استفاده می‌کنند؛ نام متد حفظ شده چون اکنون واقعاً قفل دارد و همه‌ی ارجاع‌ها با قرارداد جدید سازگارند.
 - **سیاست Application:** فیلترها حذف شدند و `WalletOwnerActivityPolicy` با `IUserRepository` اضافه شد. Credit/Debit/RequestDebit/Withdrawal/TopUp/Transfer/Approve/Checkout برای User غیرفعال رد می‌شود. Release/Expiry/Reject/Cancel/Display/Refund و تسویه‌های قبلی مجاز است. Wallet تجمیدشده با User غیرفعال یکسان نیست و Auto-Unfreeze ادمین حفظ شد. `includeInactiveUsers=false` نیز به Predicate در `WalletQueryService` منتقل شد.
 - **Release صریح:** نبود Wallet یا Reservation به `NotFound` و `WalletReservationNotFoundException` تبدیل شد. Reservation قبلاً Released همچنان no-op و بدون رویداد دوم است. تست‌های قدیمی که Success بی‌صدا را قفل کرده بودند با رفتار امن جدید به‌روز شدند.
 - **قفل واقعی:** مسیر پیشنهادی `SELECT "Wallets".*, "Wallets"."xmin" ... FOR UPDATE` انتخاب شد، چون نام متد همان را وعده می‌دهد. Root، رزروها و DebitRequest پس از قفل Reload می‌شوند تا مقدار کهن Track‌شده استفاده نشود. انتخاب صریح `xmin` لازم است چون `SELECT *` ستون سیستمی را نمی‌آورد. بلوک دستی `xmin` حذف و توکن به‌عنوان دفاع دوم حفظ شد.
@@ -134,6 +134,15 @@
 - **تست همزمانی:** دو Context با Request از قبل Track‌شده و وضعیت Pending قدیمی اجرا شدند. فقط یک Approve Commit شد، Balance دقیقاً یک‌بار کم شد و یک `WalletDebitedEvent` ثبت شد. تست‌های کاربر غیرفعال نیز رد عملیات جدید، Release/Reject/Display/Refund و انقضا با Job را روی PostgreSQL اثبات کردند.
 - **تست‌ها:** **۱٬۶۱۵ تست Wallet** و سپس کل Suite با **۱۱٬۷۴۷ تست موفق، صفر Failed و صفر Skipped** سبز شد.
 - **مستندات:** `docs/03-modules/wallet.md` و همین گزارش به‌روز شدند.
+
+### ✅ وضعیت اجرا — PAY-03 رفع شد: طبقه‌بندی خطاها و معنای بازبینی (۲۰۲۶-۱۲-۰۹)
+- **مبنای رسمی:** طبقه‌بندی `ZarinPalExceptionFactory` با [فهرست رسمی خطاهای زرین‌پال](https://zarinpal.com/docs/paymentGateway/errorList) تطبیق داده شد. `-13` تا `-19`، `-40`، `-41` و `-55` قطعی و `-12/-52` قابل تلاش مجدد هستند. `-1` در فهرست فعلی رسمی نیست و دیگر قطعی محسوب نمی‌شود؛ بنابراین پاسخ نامعتبر یا خالی نیز در وضعیت نامشخص باقی می‌ماند، نه Failed خودکار.
+- **معنای واحد بازبینی:** `IsVerificationInProgress` در کد فعلی هیچ قفل موقتی نبود و فقط Manual Review را نشان می‌داد. نام آن در دامنه، EF، Repository، Jobها و تست‌ها به `RequiresManualReview` تغییر کرد و Migration برای تغییر نام ستون اضافه شد.
+- **دامنه‌ی Failedهای قبلی:** محدودیت بازیابی به پیام‌های `Reconciliation:` عمداً حفظ و در Docs صریح شد؛ رد قطعی، لغو کاربر و سایر Failedهای عادی در هر دور دوباره Verify نمی‌شوند. تست PostgreSQL این مرز را قفل می‌کند.
+- **مستندات:** Payments، Payment Gateways، Background Jobs و همین گزارش به‌روز شدند. در ممیزی نهایی نیز عبارت معکوس در Inventory و فهرست Optionsهای Job اصلاح شد.
+- **تست هدفمند:** ۸۴۳ تست Payment، ۶۷۳ تست Inventory/Checkout و ۱٬۶۱۵ تست Wallet با PostgreSQL واقعی، صفر Failed و صفر Skipped.
+- **تأیید نهایی:** Build با `TreatWarningsAsErrors` صفر Warning/Error؛ کل Suite با **۱۱٬۷۶۷ تست موفق، صفر Failed و صفر Skipped**. Migration فقط `RENAME COLUMN` تولید می‌کند و `has-pending-model-changes` نیز صفر است.
+- **کامیت مبنا:** `fix(payment): clarify gateway failures and manual review`.
 
 ### ✅ وضعیت نهایی — SEC-01 بسته شد (۲۰۲۶-۱۰-۲۰)
 - **چرخش انجام‌شده:** `Jwt__Key` و `Auth__OtpPepper` با مقادیر تصادفی جدید (۴۸ بایت، Base64) در `.env` محلی جایگزین شدند؛ کلید JWT قدیمی (الگوی `Breaking\d+Bad`) دیگر در working tree و تاریخچه وجود ندارد. کلیدهای Supabase/Arvan/Kavenegar فقط از داشبورد خودشان قابل چرخش‌اند و مقادیر جدید باید در `.env`/Secret Manager جایگزین شوند (جدول وضعیت در `docs/07-operations/security-verification.md`).

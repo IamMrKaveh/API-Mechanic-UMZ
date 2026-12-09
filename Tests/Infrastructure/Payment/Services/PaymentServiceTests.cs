@@ -298,7 +298,7 @@ public class PaymentServiceTests : HandlerTestBase
         var result = await _sut.VerifyPaymentAsync(transaction.Authority.Value, CancellationToken.None);
 
         result.IsVerified.ShouldBeFalse();
-        transaction.IsVerificationInProgress.ShouldBeTrue();
+        transaction.RequiresManualReview.ShouldBeTrue();
         transaction.IsSuccessful().ShouldBeFalse();
         order.IsPaid.ShouldBeFalse();
         _paymentRepository.Received(1).Update(transaction);

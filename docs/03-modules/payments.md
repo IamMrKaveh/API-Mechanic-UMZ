@@ -13,7 +13,7 @@
 
 `PaymentTransaction : AggregateRoot<PaymentTransactionId>, IAuditable` با `Authority`, `Gateway`,
 `Amount` (از نوع `Money`), `Status`, `RefId`, `Fee`, `ErrorMessage`, `Description`,
-`IsVerificationInProgress`, `VerifiedAt`, `ExpiresAt` و کلیدهای خارجی `OrderId`/`UserId`.
+`RequiresManualReview`, `VerifiedAt`, `ExpiresAt` و کلیدهای خارجی `OrderId`/`UserId`.
 ثابت‌ها: `DefaultExpiryMinutes = 20`, `MaxExpiryMinutes = 60`, `MaxDescriptionLength = 500`.
 
 | متد | قاعده/اثر |
@@ -129,7 +129,7 @@ Domain Eventها (۱۰): `PaymentInitiatedEvent`, `PaymentSucceededEvent`, `Paym
 ## نکات و محدودیت‌ها
 
 - **Sandbox در Production ممنوع است (PAY-01):** مقدار `UseSandbox=false` و Merchant واقعی اجباری است. انتخاب صریح یا Resume/Verify تراکنش Sandbox در حالت Live به `MarkAsSuccess`/`MarkAsPaid` یا Credit کیف پول نمی‌رسد؛ حتی رکورد `Successful` سندباکس نیز سفارش هنوز پرداخت‌نشده را Paid نمی‌کند و موارد قدیمی برای انقضا یا بازبینی باقی می‌مانند.
-- **Reconciliation (PAY-02):** خطای موقت درگاه تراکنش را Failed نمی‌کند و Run بعدی Retry می‌شود. فقط رد قطعی تجاری به Failed می‌رسد. موفقیت بدون RefId یا موفقیت درگاه برای رکورد Failed قبلی به Manual Review می‌رود و `IsVerificationInProgress` جلوی پردازش خودکار بعدی را می‌گیرد.
+- **Reconciliation (PAY-02):** خطای موقت درگاه تراکنش را Failed نمی‌کند و Run بعدی Retry می‌شود. فقط رد قطعی تجاری به Failed می‌رسد. موفقیت بدون RefId یا موفقیت درگاه برای رکورد Failed قبلی به Manual Review می‌رود و `RequiresManualReview` جلوی پردازش خودکار بعدی را می‌گیرد. این پرچم فقط معنای «نیازمند بازبینی دستی» دارد و قفل موقت پردازش نیست. بررسی مجدد رکوردهای Failed فقط برای پیامهایی است که با `Reconciliation:` آغاز می‌شوند؛ رد قطعی درگاه، لغو کاربر و سایر شکست‌های عادی پایانی هستند و در هر Run دوباره Verify نمی‌شوند.
 - **Authority یتیم Checkout (CHK-01):** اگر درگاه Authority بدهد اما تراکنش دوم ثبت پرداخت شکست بخورد، جبران رزرو را آزاد و سفارش را لغو می‌کند و Authority را با وضعیت `Failed` و پیام `Reconciliation:` ثبت می‌کند. این رکورد نشان‌دهنده پرداخت موفق نیست و Credit ندارد؛ Job در Run بعدی آن را Verify می‌کند و موفقیت احتمالی را فقط به Manual Review می‌برد.
 - **بازپرداخت سمت درگاه فراخوانی نمی‌شود**: `Refund()` فقط وضعیت تراکنش و سفارش را در سیستم تغییر می‌دهد
   و در کد فراخوانی API بازپرداخت زرین‌پال دیده نمی‌شود.

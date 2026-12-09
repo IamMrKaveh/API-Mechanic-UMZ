@@ -292,16 +292,49 @@ public class ZarinPalPaymentGatewayTests : HandlerTestBase
         ex.ErrorCode.ShouldBe(code.ToString(CultureInfo.InvariantCulture));
     }
 
-    [Fact]
-    public async Task VerifyAsync_WhenCodeIsUnknown_DoesNotClassifyAsPermanent()
+    [Theory]
+    [InlineData(-9)]
+    [InlineData(-10)]
+    [InlineData(-11)]
+    [InlineData(-13)]
+    [InlineData(-14)]
+    [InlineData(-15)]
+    [InlineData(-16)]
+    [InlineData(-17)]
+    [InlineData(-18)]
+    [InlineData(-19)]
+    [InlineData(-22)]
+    [InlineData(-40)]
+    [InlineData(-41)]
+    [InlineData(-50)]
+    [InlineData(-51)]
+    [InlineData(-53)]
+    [InlineData(-54)]
+    [InlineData(-55)]
+    public async Task VerifyAsync_WhenOfficialCodeIsNotRetryable_ThrowsPermanentGatewayException(int code)
     {
-        var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, VerifyErrorJson(-999));
+        var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, VerifyErrorJson(code));
+        var sut = BuildSut(handler, AuditService);
+
+        var ex = await Should.ThrowAsync<PermanentGatewayException>(
+            () => sut.VerifyAsync("AUTH1", Money.Create(1000m, "IRR")));
+
+        ex.ErrorCode.ShouldBe(code.ToString(CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(-999)]
+    public async Task VerifyAsync_WhenCodeIsNotDocumentedAsFinal_DoesNotClassifyAsPermanent(int code)
+    {
+        var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, VerifyErrorJson(code));
         var sut = BuildSut(handler, AuditService);
 
         var ex = await Should.ThrowAsync<ExternalServiceException>(
             () => sut.VerifyAsync("AUTH1", Money.Create(1000m, "IRR")));
 
         ex.GetType().ShouldBe(typeof(ExternalServiceException));
+        ex.ErrorCode.ShouldBe(code.ToString(CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -313,6 +346,7 @@ public class ZarinPalPaymentGatewayTests : HandlerTestBase
         var ex = await Should.ThrowAsync<ExternalServiceException>(() => sut.VerifyAsync("AUTH1", Money.Create(1000m, "IRR")));
 
         ex.ErrorCode.ShouldBe("-1");
+        ex.GetType().ShouldBe(typeof(ExternalServiceException));
     }
 
     [Fact]

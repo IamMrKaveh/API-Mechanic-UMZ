@@ -40,7 +40,7 @@ public class PaymentTransactionTests
         sut.CreatedAt.ShouldBe(now);
         sut.UpdatedAt.ShouldBeNull();
         sut.Status.ShouldBe(PaymentStatus.Pending);
-        sut.IsVerificationInProgress.ShouldBeFalse();
+        sut.RequiresManualReview.ShouldBeFalse();
         sut.RefId.ShouldBeNull();
         sut.Fee.ShouldBe(0m);
         sut.Version.ShouldBe(1);
@@ -170,7 +170,7 @@ public class PaymentTransactionTests
         sut.Fee.ShouldBe(250m);
         sut.VerifiedAt.ShouldBe(now);
         sut.UpdatedAt.ShouldBe(now);
-        sut.IsVerificationInProgress.ShouldBeFalse();
+        sut.RequiresManualReview.ShouldBeFalse();
         sut.Version.ShouldBe(versionBefore + 1);
         sut.IsSuccessful().ShouldBeTrue();
     }
@@ -268,7 +268,7 @@ public class PaymentTransactionTests
         sut.Status.ShouldBe(PaymentStatus.Failed);
         sut.ErrorMessage.ShouldBe("gateway timeout");
         sut.UpdatedAt.ShouldBe(now);
-        sut.IsVerificationInProgress.ShouldBeFalse();
+        sut.RequiresManualReview.ShouldBeFalse();
         var evt = sut.DomainEvents.Single().ShouldBeOfType<PaymentFailedEvent>();
         evt.PaymentTransactionId.ShouldBe(sut.Id);
         evt.Reason.ShouldBe("gateway timeout");
@@ -308,7 +308,7 @@ public class PaymentTransactionTests
 
         sut.Status.ShouldBe(PaymentStatus.Expired);
         sut.UpdatedAt.ShouldBe(now);
-        sut.IsVerificationInProgress.ShouldBeFalse();
+        sut.RequiresManualReview.ShouldBeFalse();
         var evt = sut.DomainEvents.Single().ShouldBeOfType<PaymentExpiredEvent>();
         evt.PaymentTransactionId.ShouldBe(sut.Id);
     }
@@ -468,7 +468,7 @@ public class PaymentTransactionTests
         sut.MarkAsNeedsManualReview(now, "manual evidence required");
 
         sut.Status.ShouldBe(PaymentStatus.Pending);
-        sut.IsVerificationInProgress.ShouldBeTrue();
+        sut.RequiresManualReview.ShouldBeTrue();
         sut.CanBeVerified(now).ShouldBeFalse();
         sut.DomainEvents.Single().ShouldBeOfType<PaymentManualReviewRequiredEvent>()
             .Reason.ShouldBe("manual evidence required");
@@ -495,7 +495,7 @@ public class PaymentTransactionTests
 
         sut.MarkAsSuccess(refId: 123L, DateTime.UtcNow);
 
-        sut.IsVerificationInProgress.ShouldBeFalse();
+        sut.RequiresManualReview.ShouldBeFalse();
         sut.IsSuccessful().ShouldBeTrue();
         sut.RefId.ShouldBe(123L);
     }

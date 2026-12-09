@@ -73,6 +73,7 @@
   (برای سندباکس `SandboxStartPayBaseUrl`).
 - **موفقیت تأیید**: کدهای `100` و `101`؛ خروجی شامل `RefId`، `CardPan` و `Fee`.
 - **خطا**: خطاهای شبکه/ترجمه JSON و کدهای قابل Retry (`-12`, `-52`) به `TransientGatewayException` و ردهای قطعی تجاری به `PermanentGatewayException` تبدیل می‌شوند؛ کد ناشناخته `ExternalServiceException` پایه است و Failed خودکار ایجاد نمی‌کند. همه در `IAuditService` ثبت می‌شوند.
+- **مبنای طبقه‌بندی:** فهرست رسمی [لیست خطاهای زرین‌پال](https://zarinpal.com/docs/paymentGateway/errorList) مبناست. کدهای `-9/-10/-11/-13...-19/-22/-40/-41/-50/-51/-53/-54/-55` قطعی و `-12/-52` قابل تلاش مجدد هستند. `-1` در فهرست فعلی رسمی وجود ندارد و فقط Fallback پاسخ نامعتبر هم هست؛ بنابراین مثل سایر کدهای ناشناخته نامشخص باقی می‌ماند و به شکست قطعی تبدیل نمی‌شود.
 - **RefId مفقود:** `100/101` با `RefId>0` موفق است؛ `100/101` با `RefId≤0` به Manual Review می‌رود، نه Failed. متد Inquiry در مستندات زرین‌پال `ref_id` ندارد، بنابراین بازیابی قطعی شناسه فرض نمی‌شود.
 
 ### کدهای خطای نگاشت‌شده
@@ -135,7 +136,9 @@ TTL در `PaymentService` برابر ۳۰ دقیقه (`NonceTtl`) است و آد
 - `PaymentReconciliationJob` برای تأیید مجدد تراکنش‌های معلق از همین `PaymentGatewayFactory` استفاده
   می‌کند؛ خطای ارتباطی Pending می‌ماند و فقط رد قطعی تجاری به Failed می‌رسد. رکوردهای Failed با پیشوند
   `Reconciliation:`، از جمله Authority یتیم ناشی از شکست تراکنش دوم Checkout، نیز Verify می‌شوند و موفقیت آن‌ها
-  فقط به Manual Review می‌رسد (به [background-jobs.md](background-jobs.md)).
+  فقط به Manual Review می‌رسد (به [background-jobs.md](background-jobs.md)). سایر رکوردهای Failed عمداً خارج از این
+  بازیابی هستند تا رد قطعی یا لغو پرداخت در هر دور دوباره فراخوانی نشود. پرچم `RequiresManualReview` فقط وضعیت
+  بازبینی دستی است، نه قفل موقت پردازش.
 - مقدار tracked `UseSandbox=false` است و در Production اجباری است؛ Sandbox فقط با Opt-in صریح Development
   مجاز است. `ValidateProductionHardening` نبود کلید، Merchant نامعتبر/GUID صفر و Sandbox بودن
   `ApiBaseUrl` یا `StartPayBaseUrl` را نیز رد می‌کند (PAY-01).

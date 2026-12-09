@@ -127,7 +127,7 @@ Validatorها برای `AdjustStock`, `BulkAdjustStock`, `ReconcileStock` و `Re
 - `InventoryReservationExpiryJob` (`Infrastructure/BackgroundJobs/`) هر ۵ دقیقه با قفل توزیع‌شده
   `jobs:inventory-reservation-expiry` مراجع دارای باقی‌مانده‌ی مثبت را در دسته‌های حداکثر ۱۰۰تایی و به‌ترتیب آخرین
   تلاش آزادسازی انتخاب می‌کند. هر Reference در هر Run فقط یک بار `RollbackReservationsAsync` می‌گیرد. مراجع ناسازگار
-  با رویداد `ReservationReviewRequired` و Audit برای بازبینی علامت‌گذاری می‌شوند و در انتخاب بعدی کنار گذاشته نمی‌شوند،
+  با رویداد `ReservationReviewRequired` و Audit برای بازبینی علامت‌گذاری می‌شوند و در انتخاب بعدی کنار گذاشته می‌شوند،
   بنابراین نه آزادسازی تکراری و نه گرسنگی مراجع رخ می‌دهد. برای واریانت نامحدود نیز Release/Commit ثبت می‌شود و
   رزرو پس از انقضا بسته می‌ماند.
 - همگام‌سازی جست‌وجو از مسیر Outbox اختصاصی Elasticsearch انجام می‌شود (به [search.md](search.md)).

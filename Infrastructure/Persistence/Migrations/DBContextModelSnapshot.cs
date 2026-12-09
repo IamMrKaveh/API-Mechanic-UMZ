@@ -1242,7 +1242,7 @@ namespace Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<bool>("IsVerificationInProgress")
+                    b.Property<bool>("RequiresManualReview")
                         .HasColumnType("boolean");
 
                     b.Property<Guid>("OrderId")

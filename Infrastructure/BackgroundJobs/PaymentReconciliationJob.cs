@@ -79,7 +79,7 @@ public sealed class PaymentReconciliationJob(
                 t.Status == Domain.Payment.ValueObjects.PaymentStatus.Failed &&
                 t.ErrorMessage != null &&
                 t.ErrorMessage.StartsWith("Reconciliation:") &&
-                !t.IsVerificationInProgress)
+                !t.RequiresManualReview)
             .OrderBy(t => t.CreatedAt)
             .Take(BatchSize)
             .ToListAsync(ct);
@@ -140,7 +140,7 @@ public sealed class PaymentReconciliationJob(
                 .Where(t =>
                     t.Status == Domain.Payment.ValueObjects.PaymentStatus.Pending &&
                     t.CreatedAt <= threshold &&
-                    !t.IsVerificationInProgress &&
+                    !t.RequiresManualReview &&
                     !skipIds.Contains(t.Id))
                 .OrderBy(t => t.CreatedAt)
                 .Take(BatchSize)

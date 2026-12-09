@@ -50,7 +50,7 @@ public sealed class PaymentTransactionConfiguration : IEntityTypeConfiguration<P
         builder.Property(e => e.ErrorMessage).HasMaxLength(500);
         builder.Property(e => e.Description).HasMaxLength(500);
 
-        builder.Property(e => e.IsVerificationInProgress).IsRequired();
+        builder.Property(e => e.RequiresManualReview).IsRequired();
         builder.Property(e => e.ExpiresAt).IsRequired();
         builder.Property(e => e.CreatedAt).IsRequired();
         builder.Property(e => e.UpdatedAt);
