@@ -22,7 +22,7 @@ public static class ApplicationServiceCollection
         // instead of code defaults.
         services.Configure<AuthOptions>(configuration.GetSection(AuthOptions.SectionName));
 
-        services.RegisterMediatR();
+        services.RegisterMediatR(configuration);
         services.RegisterDomainServices();
         services.RegisterApplicationServices();
         services.RegisterValidators();
@@ -30,10 +30,22 @@ public static class ApplicationServiceCollection
         return services;
     }
 
-    private static IServiceCollection RegisterMediatR(this IServiceCollection services)
+    private static IServiceCollection RegisterMediatR(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         services.AddMediatR(cfg =>
         {
+            // MediatR 14 requires a license key outside development/testing
+            // (without one it logs a warning at startup). Supply it via the
+            // "MediatR:LicenseKey" setting (env var MediatR__LicenseKey);
+            // when unset the development behavior is unchanged.
+            var licenseKey = configuration.GetValue<string>("MediatR:LicenseKey");
+            if (!string.IsNullOrWhiteSpace(licenseKey))
+            {
+                cfg.LicenseKey = licenseKey;
+            }
+
             cfg.RegisterServicesFromAssembly(typeof(ApplicationServiceCollection).Assembly);
 
             cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(UnhandledExceptionLoggingBehavior<,>));
