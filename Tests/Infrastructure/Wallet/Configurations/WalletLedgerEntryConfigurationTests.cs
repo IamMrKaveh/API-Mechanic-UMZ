@@ -230,6 +230,21 @@ public class WalletLedgerEntryConfigurationTests(PostgresContainerFixture fixtur
     }
 
     [SkippableFact]
+    public void Model_Owner_ForeignKeyIsOptionalWithRestrictDelete()
+    {
+        // Optional navigation: User is globally filtered to active users, but
+        // ledger history must stay readable for inactive owners.
+        var entityType = _context.Model.FindEntityType(typeof(WalletLedgerEntry));
+        entityType.ShouldNotBeNull();
+
+        var fk = entityType!.GetForeignKeys()
+            .SingleOrDefault(fk => fk.Properties.Count == 1 && fk.Properties[0].Name == nameof(WalletLedgerEntry.OwnerId));
+        fk.ShouldNotBeNull();
+        fk!.IsRequired.ShouldBeFalse();
+        fk.DeleteBehavior.ShouldBe(DeleteBehavior.Restrict);
+    }
+
+    [SkippableFact]
     public async Task Persist_LedgerEntry_ForeignKeyToNonexistentWallet_ThrowsOnSave()
     {
         var owner = new UserBuilder().Build();

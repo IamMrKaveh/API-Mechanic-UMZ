@@ -24,10 +24,14 @@ internal sealed class VariantShippingConfiguration : IEntityTypeConfiguration<Va
         builder.Property(e => e.Length).HasColumnType("decimal(10,3)").IsRequired();
         builder.Property(e => e.ShippingMultiplier).HasColumnType("decimal(10,3)").IsRequired().HasDefaultValue(1m);
 
+        // Optional navigation: Shipping is globally filtered to non-deleted
+        // rows, so a soft-deleted shipping method filters out of this
+        // navigation while the VariantShipping row itself stays visible.
         builder.HasOne(e => e.Shipping)
             .WithMany()
             .HasForeignKey(e => e.ShippingId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Restrict)
+            .IsRequired(false);
 
         builder.HasIndex(e => e.VariantId);
         builder.HasIndex(e => e.ShippingId);

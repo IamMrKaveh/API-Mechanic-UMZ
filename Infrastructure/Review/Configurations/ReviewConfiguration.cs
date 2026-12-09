@@ -89,11 +89,15 @@ public sealed class ReviewConfiguration : IEntityTypeConfiguration<ProductReview
             .HasOperators("gin_trgm_ops")
             .HasDatabaseName("IX_ProductReviews_Comment_trgm");
 
+        // Optional navigation: User has a global IsActive query filter, so an
+        // inactive author is filtered out and this navigation can be null even
+        // though the UserId column stays NOT NULL. Marking it required made EF
+        // log a model-validation warning at startup.
         builder.HasOne(e => e.User)
             .WithMany()
             .HasForeignKey(e => e.UserId)
             .OnDelete(DeleteBehavior.Restrict)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.HasOne(e => e.Product)
             .WithMany()

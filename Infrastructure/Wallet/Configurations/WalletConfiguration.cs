@@ -51,6 +51,17 @@ public sealed class WalletConfiguration : IEntityTypeConfiguration<Domain.Wallet
             .ValueGeneratedOnAddOrUpdate()
             .IsConcurrencyToken();
 
+        // Optional navigation (see ReviewConfiguration): User is globally
+        // filtered to active users, but wallets of inactive owners must stay
+        // accessible for settlements/display, so the wallet row is not
+        // filtered - only the Owner navigation can be null. The OwnerId
+        // column stays NOT NULL via the property type.
+        builder.HasOne(e => e.Owner)
+            .WithMany()
+            .HasForeignKey(e => e.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade)
+            .IsRequired(false);
+
         builder.HasIndex(e => e.OwnerId).IsUnique().HasDatabaseName("IX_Wallets_UserId");
         builder.HasIndex(e => e.IsActive).HasDatabaseName("IX_Wallets_IsActive");
 

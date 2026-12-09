@@ -259,15 +259,18 @@ public class ReviewConfigurationTests(PostgresContainerFixture fixture) : Integr
     }
 
     [SkippableFact]
-    public void Model_UserAndProduct_ForeignKeysAreRequiredWithRestrictDelete()
+    public void Model_UserForeignKeyIsOptionalWithRestrictDelete_AndProductForeignKeyIsRequiredWithRestrictDelete()
     {
         var entityType = Context.Model.FindEntityType(typeof(Reviews));
         entityType.ShouldNotBeNull();
 
+        // Optional navigation: User is globally filtered to active users, so
+        // an inactive author can be missing from the navigation. The UserId
+        // column itself stays NOT NULL (property nullability is unchanged).
         var userFk = entityType!.GetForeignKeys()
             .SingleOrDefault(fk => fk.Properties.Count == 1 && fk.Properties[0].Name == nameof(Reviews.UserId));
         userFk.ShouldNotBeNull();
-        userFk!.IsRequired.ShouldBeTrue();
+        userFk!.IsRequired.ShouldBeFalse();
         userFk.DeleteBehavior.ShouldBe(DeleteBehavior.Restrict);
 
         var productFk = entityType.GetForeignKeys()

@@ -181,6 +181,9 @@ public class VariantShippingConfigurationTests(PostgresContainerFixture fixture)
             .SingleOrDefault(fk => fk.Properties.Count == 1 && fk.Properties[0].Name == nameof(VariantShipping.ShippingId));
         fk.ShouldNotBeNull();
         fk!.DeleteBehavior.ShouldBe(DeleteBehavior.Restrict);
+        // Optional navigation: Shipping is filtered to non-deleted rows, so a
+        // soft-deleted shipping method can be missing from the navigation.
+        fk.IsRequired.ShouldBeFalse();
     }
 
     [SkippableFact]

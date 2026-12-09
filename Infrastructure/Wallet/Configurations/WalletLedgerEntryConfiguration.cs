@@ -89,7 +89,9 @@ public sealed class WalletLedgerEntryConfiguration : IEntityTypeConfiguration<Wa
             .HasColumnName("TopUpId");
 
         builder.HasOne(e => e.Wallet).WithMany().HasForeignKey(e => e.WalletId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasOne(e => e.Owner).WithMany().HasForeignKey(e => e.OwnerId).OnDelete(DeleteBehavior.Restrict);
+        // Optional navigation: Owner (User) is globally filtered to active
+        // users, but ledger history must remain visible for inactive owners.
+        builder.HasOne(e => e.Owner).WithMany().HasForeignKey(e => e.OwnerId).OnDelete(DeleteBehavior.Restrict).IsRequired(false);
         builder.HasOne<WalletDebitRequest>().WithMany().HasForeignKey(e => e.DebitRequestId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Domain.Wallet.Aggregates.WalletWithdrawalRequest>().WithMany().HasForeignKey(e => e.WithdrawalRequestId).OnDelete(DeleteBehavior.SetNull);
         builder.HasOne<Domain.Wallet.Aggregates.WalletTransfer>().WithMany().HasForeignKey(e => e.TransferId).OnDelete(DeleteBehavior.SetNull);

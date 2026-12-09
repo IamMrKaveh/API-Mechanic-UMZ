@@ -135,6 +135,21 @@ public class WalletConfigurationTests(PostgresContainerFixture fixture) : IAsync
     }
 
     [SkippableFact]
+    public void Model_Owner_ForeignKeyIsOptionalWithCascadeDelete()
+    {
+        // Optional navigation: User is globally filtered to active users, but
+        // wallets of inactive owners must stay readable (see test above).
+        var entityType = _context.Model.FindEntityType(typeof(Wallets));
+        entityType.ShouldNotBeNull();
+
+        var fk = entityType!.GetForeignKeys()
+            .SingleOrDefault(fk => fk.Properties.Count == 1 && fk.Properties[0].Name == nameof(Wallets.OwnerId));
+        fk.ShouldNotBeNull();
+        fk!.IsRequired.ShouldBeFalse();
+        fk.DeleteBehavior.ShouldBe(DeleteBehavior.Cascade);
+    }
+
+    [SkippableFact]
     public async Task Persist_Wallet_FreezePropertiesArePersistedWhenSet()
     {
         var owner = await SeedActiveUserAsync();

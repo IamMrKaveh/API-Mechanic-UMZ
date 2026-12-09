@@ -3713,8 +3713,7 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasOne("Domain.User.Aggregates.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.OwnsOne("Domain.Review.ValueObjects.Rating", "Rating", b1 =>
                         {
@@ -4177,8 +4176,7 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasOne("Domain.Shipping.Aggregates.Shipping", "Shipping")
                         .WithMany()
                         .HasForeignKey("ShippingId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Variant.Aggregates.ProductVariant", "Variant")
                         .WithMany("Shippings")
@@ -4196,8 +4194,7 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasOne("Domain.User.Aggregates.User", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.OwnsOne("SharedKernel.ValueObjects.Money", "Balance", b1 =>
                         {
@@ -4369,8 +4366,7 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasOne("Domain.User.Aggregates.User", "Owner")
                         .WithMany()
                         .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Domain.Wallet.Aggregates.WalletTopUp", null)
                         .WithMany()
