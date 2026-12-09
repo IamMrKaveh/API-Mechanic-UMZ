@@ -34,9 +34,11 @@ public sealed class NotificationPreferenceConfiguration
         // converter: without one EF cannot detect changes reliably and logs a
         // model-validation warning at startup.
         var disabledTypeNamesComparer = new ValueComparer<IReadOnlyCollection<string>>(
-            (left, right) => left.SequenceEqual(right),
-            values => values.Aggregate(0, (hash, name) => HashCode.Combine(hash, name)),
-            values => (IReadOnlyCollection<string>)values.ToList());
+            (left, right) => left == right || (left != null && right != null && left.SequenceEqual(right)),
+            values => values == null ? 0 : values.Aggregate(0, (hash, name) => HashCode.Combine(hash, name)),
+            values => values == null
+                ? (IReadOnlyCollection<string>)new List<string>()
+                : (IReadOnlyCollection<string>)values.ToList());
 
         builder.Property(e => e.DisabledTypeNames)
             .HasField("_disabledTypeNames")
