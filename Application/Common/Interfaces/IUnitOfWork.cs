@@ -1,6 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Storage;
-
-namespace Application.Common.Interfaces;
+﻿namespace Application.Common.Interfaces;
 
 public interface IUnitOfWork : IDisposable, IAsyncDisposable
 {
