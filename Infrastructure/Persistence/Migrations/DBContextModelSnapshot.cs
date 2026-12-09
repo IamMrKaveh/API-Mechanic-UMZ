@@ -400,17 +400,12 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("UserId1")
-                        .HasColumnType("uuid");
-
                     b.Property<int>("Version")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
                     b.HasIndex("AppliedDiscountCodeId");
-
-                    b.HasIndex("UserId1");
 
                     b.HasIndex("GuestToken", "IsCheckedOut");
 
@@ -2937,14 +2932,10 @@ namespace Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("AppliedDiscountCodeId");
 
-                    b.HasOne("Domain.User.Aggregates.User", null)
+                    b.HasOne("Domain.User.Aggregates.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
-
-                    b.HasOne("Domain.User.Aggregates.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId1");
 
                     b.Navigation("AppliedDiscountCode");
 

@@ -183,6 +183,25 @@ public class CartConfigurationTests(PostgresContainerFixture fixture) : Integrat
     }
 
     [SkippableFact]
+    public void Model_UserNavigation_UsesUserIdForeignKeyWithoutShadowProperty()
+    {
+        var entityType = Context.Model.FindEntityType(typeof(Carts));
+        entityType.ShouldNotBeNull();
+
+        // Regression: the anonymous HasOne<User>() configuration left the User
+        // navigation to convention, which created a shadow "UserId1" FK.
+        entityType!.FindProperty("UserId1").ShouldBeNull();
+
+        var navigation = entityType.FindNavigation(nameof(Carts.User));
+        navigation.ShouldNotBeNull();
+        navigation!.ForeignKey.Properties.Count.ShouldBe(1);
+        navigation.ForeignKey.Properties[0].Name.ShouldBe(nameof(Carts.UserId));
+        navigation.ForeignKey.DeclaringEntityType.GetForeignKeys()
+            .Count(fk => fk.PrincipalEntityType.ClrType == typeof(global::Domain.User.Aggregates.User))
+            .ShouldBe(1);
+    }
+
+    [SkippableFact]
     public void Model_HasCascadeDeleteFromCartToCartItems()
     {
         var entityType = Context.Model.FindEntityType(typeof(Carts));

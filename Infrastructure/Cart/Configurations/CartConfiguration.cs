@@ -40,7 +40,11 @@ public sealed class CartConfiguration : IEntityTypeConfiguration<Domain.Cart.Agg
         builder.HasIndex(e => new { e.UserId, e.IsCheckedOut });
         builder.HasIndex(e => new { e.GuestToken, e.IsCheckedOut });
 
-        builder.HasOne<Domain.User.Aggregates.User>()
+        // Bind the User navigation to the UserId FK explicitly. The previous
+        // HasOne<User>() (no navigation expression) only configured an
+        // anonymous relationship, so EF additionally discovered the User
+        // navigation by convention and created a shadow FK column "UserId1".
+        builder.HasOne(e => e.User)
             .WithMany()
             .HasForeignKey(e => e.UserId)
             .IsRequired(false)
