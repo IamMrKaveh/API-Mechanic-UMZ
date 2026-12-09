@@ -68,26 +68,35 @@ public class AuditServiceTests : HandlerTestBase
         await UnitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
-    // NOTE: the level helpers below pass an empty action string, which
-    // AuditLog.Create rejects via Guard.Against.NullOrWhiteSpace. LogAsync
-    // swallows that failure, so these helpers never persist anything.
-    // These tests pin the current behavior until the guard call is fixed.
+    // Regression: the level helpers used to pass an empty action, which
+    // AuditLog.Create rejects via Guard.Against.NullOrWhiteSpace; LogAsync
+    // swallowed the failure, so nothing was ever persisted (and an error was
+    // logged on every call). They now pass the level name as the action.
     [Theory]
-    [InlineData("info")]
-    [InlineData("warn")]
-    [InlineData("error")]
-    public async Task LevelHelpers_WithEmptyActionGuard_DoNotPersist(string level)
+    [InlineData("info", "Information", "all good")]
+    [InlineData("debug", "Debug", "trace details")]
+    [InlineData("warn", "Warning", "watch out")]
+    [InlineData("error", "Error", "broken")]
+    public async Task LevelHelpers_PersistLogWithLevelAsAction(string level, string eventType, string details)
     {
+        AuditLog? captured = null;
+        await _auditRepository.AddAuditLogAsync(Arg.Do<AuditLog>(l => captured = l), Arg.Any<CancellationToken>());
+
         Task act = level switch
         {
-            "info" => _sut.LogInformationAsync("all good", CancellationToken.None),
-            "warn" => _sut.LogWarningAsync("watch out", CancellationToken.None),
-            _ => _sut.LogErrorAsync("broken", CancellationToken.None)
+            "info" => _sut.LogInformationAsync(details, CancellationToken.None),
+            "debug" => _sut.LogDebugAsync(details, CancellationToken.None),
+            "warn" => _sut.LogWarningAsync(details, CancellationToken.None),
+            _ => _sut.LogErrorAsync(details, CancellationToken.None)
         };
 
         await act;
 
-        await _auditRepository.DidNotReceiveWithAnyArgs().AddAuditLogAsync(default!, default);
+        captured.ShouldNotBeNull();
+        captured!.EventType.ShouldBe(eventType);
+        captured.Action.ShouldBe(eventType);
+        captured.Details.ShouldBe(details);
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -156,9 +165,6 @@ public class AuditServiceTests : HandlerTestBase
     [Fact]
     public async Task LogAsync_FallsBackToHttpContextUserAgentWhenNotProvided()
     {
-        // NOTE: LogAsync with an empty action would hit the same empty-action
-        // guard described above, so a non-empty action is used here to reach
-        // the user-agent fallback path.
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Headers.UserAgent = "test-agent/2.0";
         _httpContextAccessor.HttpContext.Returns(httpContext);

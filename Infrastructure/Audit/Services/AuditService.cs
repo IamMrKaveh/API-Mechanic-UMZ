@@ -56,21 +56,23 @@ public sealed class AuditService(
         }
     }
 
+    // The level name doubles as the action: AuditLog.Create rejects an empty
+    // action, so these helpers must pass a non-empty value or nothing persists.
     public async Task LogInformationAsync(
         string details,
-        CancellationToken ct = default) => await LogAsync("Information", "", IpAddress.System, null, null, null, details, null, ct);
+        CancellationToken ct = default) => await LogAsync("Information", "Information", IpAddress.System, null, null, null, details, null, ct);
 
     public async Task LogDebugAsync(
         string details,
-        CancellationToken ct = default) => await LogAsync("Debug", "", IpAddress.System, null, null, null, details, null, ct);
+        CancellationToken ct = default) => await LogAsync("Debug", "Debug", IpAddress.System, null, null, null, details, null, ct);
 
     public async Task LogWarningAsync(
         string details,
-        CancellationToken ct = default) => await LogAsync("Warning", "", IpAddress.System, null, null, null, details, null, ct);
+        CancellationToken ct = default) => await LogAsync("Warning", "Warning", IpAddress.System, null, null, null, details, null, ct);
 
     public async Task LogErrorAsync(
         string details,
-        CancellationToken ct = default) => await LogAsync("Error", "", IpAddress.System, null, null, null, details, null, ct);
+        CancellationToken ct = default) => await LogAsync("Error", "Error", IpAddress.System, null, null, null, details, null, ct);
 
     public async Task LogSecurityEventAsync(
         string action,
