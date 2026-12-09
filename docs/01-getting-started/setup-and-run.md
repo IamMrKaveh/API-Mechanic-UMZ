@@ -66,7 +66,15 @@ dotnet ef database update --project Infrastructure --startup-project Presentatio
 dotnet ef migrations add <MigrationName> --project Infrastructure
 ```
 
-تنها مایگریشن موجود در کد `20260908041205_1` در `Infrastructure/Persistence/Migrations/` است.
+زنجیره مایگریشن‌ها در `Infrastructure/Persistence/Migrations/` نگه‌داری می‌شود (۹ مایگریشن تا نسخهٔ
+۴٫۴٫۳)؛ آخرین آن‌ها `DropCartShadowUserId1` است که ستون سایه‌ای بلااستفادهٔ `Carts.UserId1` را حذف
+می‌کند (ناوبری `Cart.User` پیش‌تر به‌صورت ضمنی با کلید خارجی دوم ساخته می‌شد؛ ستون واقعی داده‌ها
+همیشه `UserId` بوده و ستون سایه‌ای هرگز پر نمی‌شد). برای بررسی هم‌گامی مدل و اسنپ‌شات:
+
+```bash
+dotnet ef migrations has-pending-model-changes --project Infrastructure --startup-project Presentation
+```
+
 دو فایل SQL دیگر در ریپو برای اعمال اسکیمای به‌روز قابل اتکا نیستند:
 
 | فایل | وضعیت |
@@ -88,6 +96,15 @@ HTTPS با پورت `44318` تنظیم‌اند. برای بررسی سریع س
 | `GET /` | بدون احراز هویت؛ `{ status: "Healthy", timestamp: ... }` برمی‌گرداند |
 | `GET /health/live` و `GET /health/ready` | Health Checkهای liveness/readiness (فهرست چک‌ها در [cross-cutting.md](../02-architecture/cross-cutting.md)) |
 | `GET /swagger` | UI سوگر، فقط وقتی `Swagger:Enabled=true` باشد (در Production پیش‌فرض `false`) |
+
+## رفع اشکال اجرای محلی
+
+| نشانه | علت | راه‌حل |
+|---|---|---|
+| `28P01: password authentication failed for user "postgres"` (و لاگ‌های خطای jobهای پس‌زمینه) | رمز عبور در `ConnectionStrings__*` فایل `.env` با رمز واقعی سرور PostgreSQL محلی یکی نیست؛ برنامه با وجود خطای دیتابیس بالا می‌آید و jobها خطا را تکرار می‌کنند | رمزهای `.env` را با رمز سرور هم‌گام کنید: (۱) اگر PostgreSQL لوکال دارید، یا `.env` را به رمز فعلی آن تغییر دهید یا با دسترسی سوپریوزر رمز را عوض کنید (`ALTER USER postgres PASSWORD '<رمز .env>';`)؛ (۲) یا از دیتابیس compose استفاده کنید (`docker compose up -d db` با `POSTGRES_PASSWORD` همان `.env` و اعمال مایگریشن با سرویس `db-init`). صحت اتصال را پیش از اجرا مستقل بررسی کنید: `psql "Host=localhost;Port=5432;Database=ledka;Username=postgres;Password=<رمز>" -c "select 1"` |
+| هشدار `[WRN] LuckyPennySoftware.MediatR.License` | MediatR 14 بدون کلید لایسنس در حالت توسعه/تست مجاز است، در Production الزامی است | در Production مقدار `MediatR__LicenseKey` (بخش `MediatR:LicenseKey`) را در `.env`/secret store تنظیم کنید؛ کد آن را به `AddMediatR` پاس می‌دهد. بدون کلید، رفتار توسعه بدون تغییر می‌ماند |
+| هشدار `[WRN] KestrelServer ... developer certificate is not trusted` | گواهی توسعهٔ HTTPS ماشین trust نشده است | `dotnet dev-certs https --trust` را اجرا و تأیید کنید (ممکن است پنجرهٔ UAC نمایش دهد) |
+| هشدارهای `[WRN] Microsoft.EntityFrameworkCore.Model.Validation` هنگام استارت | ناهماهنگی مدل EF با پیکربندی‌ها (مثل FK سایه‌ای یا collection بدون comparer) | در نسخهٔ ۴٫۴٫۳ رفع شدند (ستون سایه‌ای `Cart.UserId1`، نبود comparer برای `NotificationPreference.DisabledTypeNames` و navigationهای required به موجودیت‌های فیلترشده). اگر دوباره ظاهر شدند، خروجی هشدار را با `dotnet ef migrations has-pending-model-changes` تطبیق دهید |
 
 ## وابستگی‌های اختیاری
 

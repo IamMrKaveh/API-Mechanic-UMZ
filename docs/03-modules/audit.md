@@ -35,7 +35,9 @@ Domain Event (۱): `AuditLogCreatedEvent(AuditLogId, string Action)` — **هی�
   `LogAsync`, `LogInformationAsync`, `LogDebugAsync`, `LogWarningAsync`, `LogErrorAsync`,
   `LogSecurityEventAsync`, `LogSystemEventAsync`, `LogOrderEventAsync`, `LogPaymentEventAsync`,
   `LogInventoryEventAsync`, `LogProductEventAsync`, `LogAdminEventAsync`. صدازنندگان در سرویس‌ها،
-  Handlerها و Jobهای سراسر برنامه پخش شده‌اند.
+  Handlerها و Jobهای سراسر برنامه پخش شده‌اند. متدهای سطحی (`LogInformationAsync` و …) نام سطح را به‌عنوان
+  `Action` ذخیره می‌کنند؛ پیش از نسخهٔ ۴٫۴٫۳ آن‌ها `Action` خالی می‌فرستادند که `AuditLog.Create` رد
+  می‌کرد و هیچ ردیفی ثبت نمی‌شد.
 - **حسابرسی خودکار تغییر موجودیت وجود ندارد**: `AuditableEntityInterceptor` فقط `CreatedAt`/`UpdatedAt` و
   توکن همزمانی را ست می‌کند و `DomainEventInterceptor` رویدادها را به Outbox می‌نویسد؛ هیچ‌کدام ردیف
   `AuditLog` نمی‌سازند. یعنی «چه کسی چه فیلدی را عوض کرد» به‌صورت خودکار ثبت نمی‌شود.

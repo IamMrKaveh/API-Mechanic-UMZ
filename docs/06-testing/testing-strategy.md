@@ -11,17 +11,17 @@
 
 | پوشه | تعداد فایل .cs | از این تعداد `*Tests.cs` |
 |---|---|---|
-| `Tests/Application` | ۵۳۰ | ۵۳۰ |
-| `Tests/Infrastructure` | ۲۵۴ | ۲۵۳ (+ ۱ فایل کمکی `SkippableTheoryAttribute.cs`) |
-| `Tests/Domain` | ۱۹۰ | ۱۹۰ |
-| `Tests/Presentation` | ۱۵۲ | ۱۵۲ |
-| `Tests/TestInfrastructure` | ۷۲ | ۲ (تست‌های `ContainerEngine`) |
+| `Tests/Application` | ۵۲۰ | ۵۲۰ |
+| `Tests/Infrastructure` | ۲۵۵ | ۲۵۵ |
+| `Tests/Domain` | ۱۸۸ | ۱۸۸ |
+| `Tests/Presentation` | ۱۵۴ | ۱۵۴ |
+| `Tests/TestInfrastructure` | ۷۳ | ۳ (تست‌های `ContainerEngine`) |
 | `Tests/SharedKernel` | ۳۲ | ۳۲ |
-| `Tests/Integration` | ۱۱ | ۱۱ |
+| `Tests/Integration` | ۱۵ | ۱۵ |
 | ریشه Tests (`Imports.cs`) | ۱ | ۰ |
-| **جمع** | **۱٬۲۴۲** | **۱٬۱۷۰** |
+| **جمع** | **۱٬۲۳۸** | **۱٬۱۶۷** |
 
-بزرگ‌ترین نواحی تست Application به ترتیب: Wallet (۷۴)، Review (۴۶)، Order (۳۸)، Inventory (۳۵)، Payment (۲۵)، Product (۲۴)، Auth (۲۱).
+بزرگ‌ترین نواحی تست Application به ترتیب: Wallet (۷۷)، Review (۵۱)، Order (۴۲)، Inventory (۳۵)، Payment (۲۹)، Product (۲۹)، User (۲۶)، Auth (۲۵).
 
 ## فریم‌ورک‌ها و پکیج‌ها
 
@@ -44,7 +44,7 @@
 | Domain | رفتار Aggregateها و ValueObjectها | `Tests/Domain/Brand/Aggregates/BrandTests.cs` — تست `Brand.Create` با `BrandBuilder` و `StubBrandUniquenessChecker` (کنترل `CallCount`) |
 | Application | هندلرها و Validatorها | `Tests/Application/Brand/Features/Commands/CreateBrand/CreateBrandHandlerTests.cs` — Mockهای NSubstitute از `IBrandRepository` و ... و کنترل مسیرهای NotFound/Conflict با `ShouldFailWith` |
 | Infrastructure | ریپازیتوری‌ها و سرویس‌ها (واحد) | تست‌های `Tests/Infrastructure` روی کلاس‌های ایزوله |
-| Presentation | Middleware، فیلترها، ProblemDetails، Swagger | ۱۵۲ فایل تست واحد با NSubstitute |
+| Presentation | Middleware، فیلترها، ProblemDetails، Swagger | ۱۵۴ فایل تست واحد با NSubstitute |
 | SharedKernel | Guard، Result، Specification و ابزارها | ۳۲ فایل |
 | TestInfrastructure | منطق موتور کانتینر (تشخیص Podman، endpoint، Ryuk) | `Tests/TestInfrastructure/ContainerEngine/ContainerEngineResolverTests.cs` و `PodmanProbeTests.cs` |
 
@@ -57,7 +57,7 @@
 | پوشه | محتوا |
 |---|---|
 | `Base/` | `IntegrationTestBase` — پایه `IAsyncLifetime` که `PostgresContainerFixture` را می‌گیرد، بدون موتور کانتینر `Skip.IfNot` می‌زند، `DBContext` واقعی می‌سازد و Seed helperهای `SeedCategoryAsync`/`SeedBrandAsync`/`SeedUserAsync` دارد |
-| `Builders/` | ۴۹ فایل Builder روان برای Aggregate و VO: `BrandBuilder`، `CategoryBuilder`، `ProductBuilder`، `OrderBuilder`، `WalletBuilder` و ... |
+| `Builders/` | ۴۸ فایل Builder روان برای Aggregate و VO: `BrandBuilder`، `CategoryBuilder`، `ProductBuilder`، `OrderBuilder`، `WalletBuilder` و ... |
 | `Fakes/` | Fakeهای رفتاری: `FakeElasticsearchServer` (سرور جعلی TCP با Router پاسخ)، `FakeHttpMessageHandler` (HttpClient اسکریپت‌پذیر)، `FakeLockHandle`، `FakeOrderPaymentContext` |
 | `Stubs/` | Stubهای دستی با شمارش فراخوانی: `StubBrandUniquenessChecker`، `StubCategoryUniquenessChecker`، `StubAttributeTypeUniquenessChecker` |
 | `Assertions/` | `ServiceResultAssertions` — اکستنشن‌های Shouldly مثل `ShouldBeSuccess` و `ShouldFailWith(errorCode)` |
