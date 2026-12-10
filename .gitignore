@@ -74,3 +74,6 @@ extract.py
 
 # Local audit reports contain vulnerability details
 docs/local/
+
+# Local filesystem storage uploads (Storage:Provider=Local)
+Presentation/wwwroot/uploads/
