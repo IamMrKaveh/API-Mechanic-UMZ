@@ -6,7 +6,6 @@ using MediatR;
 using Microsoft.Extensions.DependencyInjection;
 using NexGen.MediatR.Extensions.Caching.Attributes;
 using NexGen.MediatR.Extensions.Caching.Configurations;
-using NexGen.MediatR.Extensions.Caching.EntityFramework.Configurations;
 using SharedKernel.Abstractions.Interfaces;
 using SharedKernel.Results;
 using Tests.TestInfrastructure.Builders;
@@ -59,7 +58,7 @@ public class EfAutoEvictIntegrationTests(PostgresContainerFixture fixture) : IAs
         _provider = services.BuildServiceProvider();
 
         var builder = new DbContextOptionsBuilder<DBContext>().UseNpgsql(fixture.ConnectionString);
-        builder.UseMediatROutputCacheAutoEvict(_provider);
+        builder.AddInterceptors(new SafeAutoEvictInterceptor(_provider));
 
         _context = new DBContext(
             builder.Options,
