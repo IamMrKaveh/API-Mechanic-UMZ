@@ -31,7 +31,9 @@ public static class CorsExtensions
                           "Origin",
                           "X-Requested-With",
                           "X-XSRF-TOKEN",
-                          "X-Guest-Token")
+                          "X-Guest-Token",
+                          "If-Match",
+                          "Idempotency-Key")
                       .AllowCredentials();
             });
         });
