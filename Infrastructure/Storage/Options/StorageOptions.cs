@@ -31,4 +31,12 @@ public sealed class StorageOptions
 
     [Range(1, 1_073_741_824)]
     public long MaxFileSizeBytes { get; init; } = 10_485_760;
+
+    /// <summary>
+    /// Root directory for the <c>Local</c> provider. Empty falls back to
+    /// <c>local-storage</c> under the current working directory.
+    /// Point it under <c>wwwroot</c> (with <see cref="BaseUrl"/> matching)
+    /// to serve uploaded files through static files in development/e2e.
+    /// </summary>
+    public string LocalBasePath { get; init; } = string.Empty;
 }

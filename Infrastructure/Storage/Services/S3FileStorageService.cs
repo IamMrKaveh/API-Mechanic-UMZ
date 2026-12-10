@@ -26,12 +26,12 @@ public sealed class S3FileStorageService(
     {
         // The stored object name is generated server-side; the client-supplied
         // name is never used in the key/URL (double extensions, homoglyphs).
-        var safeFileName = BuildSafeFileName(fileName);
+        var safeFileName = StorageUploadHelper.BuildSafeFileName(fileName);
         var key = string.IsNullOrWhiteSpace(folder)
             ? $"{Guid.NewGuid()}/{safeFileName}"
             : $"{folder.Trim('/')}/{Guid.NewGuid()}/{safeFileName}";
 
-        await using var buffer = await BufferAsync(fileStream, ct);
+        await using var buffer = await StorageUploadHelper.BufferAsync(fileStream, ct);
 
         var magicBytesAllowed = await fileMagicBytesValidator.IsAllowedAsync(buffer, contentType, ct);
         if (!magicBytesAllowed)
@@ -101,23 +101,6 @@ public sealed class S3FileStorageService(
         return key;
     }
 
-    private static readonly HashSet<string> AllowedExtensions =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg",
-            ".pdf", ".csv", ".txt"
-        };
-
-    private static string BuildSafeFileName(string fileName)
-    {
-        var extension = Path.GetExtension(fileName ?? string.Empty);
-        var safeExtension = AllowedExtensions.Contains(extension)
-            ? extension.ToLowerInvariant()
-            : ".bin";
-
-        return $"{Guid.NewGuid()}{safeExtension}";
-    }
-
     public async Task<bool> DeleteAsync(string filePath, CancellationToken ct = default)
     {
         try
@@ -170,21 +153,4 @@ public sealed class S3FileStorageService(
         return Task.FromResult(url);
     }
 
-    private static async Task<MemoryStream> BufferAsync(Stream source, CancellationToken ct)
-    {
-        if (source is MemoryStream existing && existing.CanSeek)
-        {
-            existing.Position = 0;
-            return existing;
-        }
-
-        var buffer = new MemoryStream();
-        if (source.CanSeek)
-        {
-            source.Position = 0;
-        }
-        await source.CopyToAsync(buffer, ct);
-        buffer.Position = 0;
-        return buffer;
-    }
 }

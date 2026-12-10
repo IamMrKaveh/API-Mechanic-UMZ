@@ -382,10 +382,14 @@ public static class InfrastructureServiceExtensions
                 services.AddScoped<IStorageService, S3FileStorageService>();
                 break;
 
+            case "local":
+                services.AddScoped<IStorageService, LocalFileStorageService>();
+                break;
+
             default:
                 throw new NotSupportedException(
                     $"Storage provider '{storageOptions.Provider}' is not supported. " +
-                    $"Supported providers: S3, AWS, Arvan, Liara, MinIO.");
+                    $"Supported providers: S3, AWS, Arvan, Liara, MinIO, Local.");
         }
     }
 
