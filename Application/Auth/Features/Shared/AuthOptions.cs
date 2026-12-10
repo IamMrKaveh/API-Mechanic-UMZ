@@ -17,6 +17,17 @@ public sealed class AuthOptions
     /// </summary>
     public string OtpPepper { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Fixed OTP code for integration/e2e environments (e.g. local or
+    /// staging runs where no real SMS can be delivered). When set, SendOtp
+    /// issues this code instead of a randomly generated one; it still goes
+    /// through the normal hashed-storage, expiry and rate-limit paths.
+    /// Leave empty (default) in every real environment so codes are random.
+    /// Must be exactly 6 digits (see <see cref="Domain.Security.ValueObjects.OtpCode"/>).
+    /// Set via Auth:TestOtpCode (see .env.example).
+    /// </summary>
+    public string TestOtpCode { get; init; } = string.Empty;
+
     public int LockoutDurationMinutes { get; init; } = 15;
     public int MaxFailedLoginAttempts { get; init; } = 5;
 }

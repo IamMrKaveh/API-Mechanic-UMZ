@@ -48,7 +48,9 @@ public class SendOtpHandler(
         // OTP length and expiration come from the Auth section (single source of
         // truth) so configured security behavior matches what actually happens.
         var options = authOptions.Value;
-        var otpCode = OtpCode.Generate(options.OtpLength);
+        var otpCode = string.IsNullOrWhiteSpace(options.TestOtpCode)
+            ? OtpCode.Generate(options.OtpLength)
+            : OtpCode.Create(options.TestOtpCode);
         var now = dateTimeProvider.UtcNow;
         var otp = UserOtp.Create(user.Id, otpCode, request.Purpose, TimeSpan.FromMinutes(options.OtpExpirationMinutes), now);
         await otpRepository.AddAsync(otp, ct);

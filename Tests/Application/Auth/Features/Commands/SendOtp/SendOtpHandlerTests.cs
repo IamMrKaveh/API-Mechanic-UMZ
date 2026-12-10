@@ -179,6 +179,31 @@ public class SendOtpHandlerTests : HandlerTestBase
     }
 
     [Fact]
+    public async Task Handle_WhenTestOtpCodeConfigured_UsesFixedCodeInsteadOfRandom()
+    {
+        var authOptions = new AuthOptions { TestOtpCode = "123456" };
+        var sut = new SendOtpHandler(
+            UnitOfWork, _otpService, _otpRepository, _userRepository, _initialAdminOptions, DateTimeProvider,
+            Options.Create(authOptions));
+        var existingUser = Users.RegisterByPhone(PhoneNumber.Create("09123456789"));
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(existingUser);
+        _otpService
+            .ValidateRateLimitAsync(Arg.Any<UserId>(), Arg.Any<OtpPurpose>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+
+        var result = await sut.Handle(new SendOtpCommand("09123456789", OtpPurpose.Login), CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        await _otpService.Received(1).SendOtpAsync(
+            Arg.Any<PhoneNumber>(),
+            Arg.Is<OtpCode>(c => c!.Value == "123456"),
+            OtpPurpose.Login,
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Handle_WhenSendOtpFails_ReturnsFailureAndDoesNotSaveChanges()
     {
         var existingUser = Users.RegisterByPhone(PhoneNumber.Create("09123456789"));
