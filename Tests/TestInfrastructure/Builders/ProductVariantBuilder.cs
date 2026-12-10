@@ -80,9 +80,14 @@ public sealed class ProductVariantBuilder
 
     public ProductVariant Build()
     {
-        if (_sellingPriceIsMoney)
-            return ProductVariant.Create(_id, _productId, _sku, _sellingMoney!, _originalMoney);
+        var variant = _sellingPriceIsMoney
+            ? ProductVariant.Create(_id, _productId, _sku, _sellingMoney!, _originalMoney)
+            : ProductVariant.Create(_id, _productId, _sku, _sellingAmount, _originalAmount, _currency);
 
-        return ProductVariant.Create(_id, _productId, _sku, _sellingAmount, _originalAmount, _currency);
+        var product = new ProductBuilder().WithName("Test Product").Build();
+        typeof(ProductVariant).GetProperty(nameof(ProductVariant.Product))!
+            .SetValue(variant, product);
+
+        return variant;
     }
 }

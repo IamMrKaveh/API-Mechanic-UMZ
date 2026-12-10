@@ -64,7 +64,7 @@ public class AddItemToCartHandler(
             return ServiceResult.Failure("کاربر یا توکن مهمان الزامی است.");
         }
 
-        var productName = ProductName.Create(variant.Sku.Value);
+        var productName = variant.Product.Name;
         cart.AddItem(variantId, variant.ProductId, productName, variant.Sku, variant.SellingPrice, variant.OriginalPrice, request.Quantity, now);
 
         if (!isNewCart)
