@@ -25,6 +25,9 @@ public static class OptionsExtensions
 
         services.Configure<AuthCookieOptions>(configuration.GetSection(AuthCookieOptions.SectionName));
 
+        services.Configure<RateLimitMiddlewareOptions>(
+            configuration.GetSection(RateLimitMiddlewareOptions.SectionName));
+
         return services;
     }
 }

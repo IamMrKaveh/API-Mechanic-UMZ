@@ -3,7 +3,9 @@ using Application.Security.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Presentation.Common.Middleware;
+using Presentation.Common.Options;
 
 namespace Tests.Presentation.Common.Middleware;
 
@@ -13,14 +15,20 @@ public class RateLimitMiddlewareTests : HandlerTestBase
     private readonly ILogger<RateLimitMiddleware> _logger =
         Substitute.For<ILogger<RateLimitMiddleware>>();
 
-    private RateLimitMiddleware BuildSut(RequestDelegate next)
+    private RateLimitMiddleware BuildSut(
+        RequestDelegate next,
+        RateLimitMiddlewareOptions? options = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(_rateLimit);
         services.AddSingleton(CurrentUserService);
         var scopeFactory = Substitute.For<IServiceScopeFactory>();
         scopeFactory.CreateScope().Returns(_ => services.BuildServiceProvider().CreateScope());
-        return new RateLimitMiddleware(next, _logger, scopeFactory);
+        return new RateLimitMiddleware(
+            next,
+            _logger,
+            scopeFactory,
+            Options.Create(options ?? new RateLimitMiddlewareOptions()));
     }
 
     private static DefaultHttpContext BuildContext(string? ip)
@@ -86,6 +94,25 @@ public class RateLimitMiddlewareTests : HandlerTestBase
         called.ShouldBeTrue();
         capturedKey.ShouldBe($"rl_user_{userId}");
         capturedMax.ShouldBe(200);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_UsesConfiguredLimitsFromOptions()
+    {
+        var userId = Guid.NewGuid();
+        CurrentUserService.IsAuthenticated.Returns(true);
+        CurrentUserService.UserId.Returns(userId);
+        int capturedMax = 0, capturedWindow = 0;
+        _rateLimit.IsLimitedAsync(Arg.Any<string>(), Arg.Do<int>(m => capturedMax = m), Arg.Do<int>(w => capturedWindow = w))
+            .Returns((false, null));
+        var sut = BuildSut(
+            _ => Task.CompletedTask,
+            new RateLimitMiddlewareOptions { AuthenticatedMaxAttempts = 5000, WindowMinutes = 5 });
+
+        await sut.InvokeAsync(BuildContext("3.3.3.3"));
+
+        capturedMax.ShouldBe(5000);
+        capturedWindow.ShouldBe(5);
     }
 
     [Fact]
