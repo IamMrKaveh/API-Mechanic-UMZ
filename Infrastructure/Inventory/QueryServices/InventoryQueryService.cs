@@ -1,4 +1,5 @@
 using Application.Inventory.Features.Shared;
+using Domain.Inventory.Enums;
 using Domain.Product.ValueObjects;
 using Domain.Variant.ValueObjects;
 using Mapster;
@@ -54,30 +55,43 @@ public sealed class InventoryQueryService(DBContext context) : IInventoryQuerySe
 
         if (variantId is not null)
             query = query.Where(e => e.VariantId == variantId);
-        if (!string.IsNullOrWhiteSpace(transactionType))
-            query = query.Where(e => e.EventTypeName == transactionType);
+        if (!string.IsNullOrWhiteSpace(transactionType) &&
+            Enum.TryParse<StockEventType>(transactionType, ignoreCase: true, out var eventType))
+            query = query.Where(e => e.EventType == eventType);
         if (fromDate.HasValue)
             query = query.Where(e => e.CreatedAt >= fromDate.Value);
         if (toDate.HasValue)
             query = query.Where(e => e.CreatedAt <= toDate.Value);
 
         var total = await query.CountAsync(ct);
-        var items = await query
+        var rows = await query
             .OrderByDescending(e => e.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(e => new InventoryTransactionDto
+            .Select(e => new
             {
-                Id = e.Id.Value,
-                VariantId = e.VariantId.Value,
-                TransactionType = e.EventTypeName,
-                QuantityChange = e.QuantityDelta,
-                BalanceAfter = e.BalanceAfter,
-                ReferenceNumber = e.ReferenceNumber,
-                Notes = e.Note,
-                CreatedAt = e.CreatedAt
+                e.Id,
+                e.VariantId,
+                e.EventType,
+                e.QuantityDelta,
+                e.BalanceAfter,
+                e.ReferenceNumber,
+                e.Note,
+                e.CreatedAt
             })
             .ToListAsync(ct);
+
+        var items = rows.Select(e => new InventoryTransactionDto
+        {
+            Id = e.Id.Value,
+            VariantId = e.VariantId.Value,
+            TransactionType = e.EventType.ToString(),
+            QuantityChange = e.QuantityDelta,
+            BalanceAfter = e.BalanceAfter,
+            ReferenceNumber = e.ReferenceNumber,
+            Notes = e.Note,
+            CreatedAt = e.CreatedAt
+        }).ToList();
 
         return PaginatedResult<InventoryTransactionDto>.Create(items, total, page, pageSize);
     }
