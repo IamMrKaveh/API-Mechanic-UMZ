@@ -14,12 +14,11 @@ public class GetAdminOrdersHandlerTests : HandlerTestBase
 
     public GetAdminOrdersHandlerTests()
     {
-        CurrentUserService.UserId.Returns((Guid?)Guid.NewGuid());
-        _sut = new GetAdminOrdersHandler(_orderQueryService, CurrentUserService);
+        _sut = new GetAdminOrdersHandler(_orderQueryService);
     }
 
     [Fact]
-    public async Task Handle_ForwardsFiltersAndCurrentUserIdToQueryServiceAndReturnsResult()
+    public async Task Handle_ForwardsFiltersAndRequestedUserIdToQueryServiceAndReturnsResult()
     {
         var expected = new PaginatedResult<AdminOrderDto> { Items = new List<AdminOrderDto> { new() }, TotalCount = 1, Page = 1, PageSize = 20 };
         UserId? capturedUser = null;
@@ -36,13 +35,37 @@ public class GetAdminOrdersHandlerTests : HandlerTestBase
                 Arg.Any<CancellationToken>())
             .Returns(expected);
 
-        var query = new GetAdminOrdersQuery("Paid", new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), true, 1, 20);
+        var requestedUserId = Guid.NewGuid();
+        var query = new GetAdminOrdersQuery(requestedUserId, "Paid", new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), true, 1, 20);
 
         var result = await _sut.Handle(query, CancellationToken.None);
 
         result.ShouldBeSuccess();
         result.Value.ShouldBe(expected);
-        capturedUser.ShouldNotBeNull();
+        capturedUser.ShouldBe(UserId.From(requestedUserId));
         capturedStatus.ShouldBe("Paid");
+    }
+
+    [Fact]
+    public async Task Handle_WithNoRequestedUserId_ForwardsNullUserFilter()
+    {
+        UserId? capturedUser = UserId.From(Guid.NewGuid());
+        _orderQueryService
+            .GetAdminOrdersAsync(
+                Arg.Do<UserId?>(u => capturedUser = u),
+                Arg.Any<string?>(),
+                Arg.Any<DateTime?>(),
+                Arg.Any<DateTime?>(),
+                Arg.Any<bool?>(),
+                Arg.Any<int>(),
+                Arg.Any<int>(),
+                Arg.Any<CancellationToken>())
+            .Returns(new PaginatedResult<AdminOrderDto> { Items = [], TotalCount = 0, Page = 1, PageSize = 10 });
+
+        var query = new GetAdminOrdersQuery(null, null, null, null, null, 1, 10);
+
+        await _sut.Handle(query, CancellationToken.None);
+
+        capturedUser.ShouldBeNull();
     }
 }

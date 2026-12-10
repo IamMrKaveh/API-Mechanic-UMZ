@@ -4,15 +4,14 @@ using Domain.User.ValueObjects;
 namespace Application.Order.Features.Queries.GetAdminOrders;
 
 public class GetAdminOrdersHandler(
-    IOrderQueryService orderQueryService,
-    ICurrentUserService currentUserService)
+    IOrderQueryService orderQueryService)
     : IQueryHandler<GetAdminOrdersQuery, PaginatedResult<AdminOrderDto>>
 {
     public async Task<ServiceResult<PaginatedResult<AdminOrderDto>>> Handle(
         GetAdminOrdersQuery request,
         CancellationToken ct)
     {
-        var userId = UserId.From(currentUserService.UserId!.Value);
+        var userId = request.UserId.HasValue ? UserId.From(request.UserId.Value) : null;
         var result = await orderQueryService.GetAdminOrdersAsync(
             userId,
             request.Status,

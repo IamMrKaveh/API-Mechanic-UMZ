@@ -45,7 +45,7 @@ public class AdminOrdersControllerTests
     {
         // Arrange
         var request = new GetAdminOrdersRequest(Status: "Pending", Page: 1, PageSize: 10);
-        var query = new GetAdminOrdersQuery("Pending", null, null, null, 1, 10);
+        var query = new GetAdminOrdersQuery(null, "Pending", null, null, null, 1, 10);
         var paged = new PaginatedResult<AdminOrderDto>
         {
             Items = [new AdminOrderDto { Id = Guid.NewGuid(), OrderNumber = "ORD-1" }],

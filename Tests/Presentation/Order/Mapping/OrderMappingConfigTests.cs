@@ -31,6 +31,7 @@ public class OrderMappingConfigTests
 
         // Assert
         query.ShouldNotBeNull();
+        query.UserId.ShouldBe(request.UserId);
         query.Status.ShouldBe(request.Status);
         query.FromDate.ShouldBe(request.FromDate);
         query.ToDate.ShouldBe(request.ToDate);
@@ -50,6 +51,7 @@ public class OrderMappingConfigTests
 
         // Assert
         query.ShouldNotBeNull();
+        query.UserId.ShouldBeNull();
         query.Status.ShouldBeNull();
         query.FromDate.ShouldBeNull();
         query.ToDate.ShouldBeNull();
