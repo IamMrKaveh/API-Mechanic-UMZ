@@ -30,7 +30,8 @@ public static class CorsExtensions
                           "Accept",
                           "Origin",
                           "X-Requested-With",
-                          "X-XSRF-TOKEN")
+                          "X-XSRF-TOKEN",
+                          "X-Guest-Token")
                       .AllowCredentials();
             });
         });
