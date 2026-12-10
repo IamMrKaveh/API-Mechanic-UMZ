@@ -102,6 +102,32 @@ public class OtpServiceTests : HandlerTestBase
     }
 
     [Fact]
+    public async Task SendOtpAsync_WhenTestOtpCodeConfigured_SkipsSmsAndReturnsSuccess()
+    {
+        var options = Options.Create(new AuthOptions
+        {
+            OtpRateLimitWindowMinutes = 10,
+            MaxOtpPerWindow = 3,
+            OtpPepper = "test-pepper-value-with-enough-length",
+            TestOtpCode = "123456",
+        });
+        var sut = new OtpService(_otpRepository, _smsService, options, AuditService);
+        var phone = new PhoneNumberBuilder().Build();
+        var code = OtpCode.Create("123456");
+
+        _smsService
+            .SendOtpSMSAsync(Arg.Any<PhoneNumber>(), Arg.Any<OtpCode>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var result = await sut.SendOtpAsync(phone, code, OtpPurpose.Login);
+
+        result.ShouldBeSuccess();
+        result.Value.ShouldBeTrue();
+        await _smsService.DidNotReceive().SendOtpSMSAsync(
+            Arg.Any<PhoneNumber>(), Arg.Any<OtpCode>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task SendOtpAsync_WhenSmsServiceReturnsFalse_ReturnsFailure()
     {
         var phone = new PhoneNumberBuilder().Build();

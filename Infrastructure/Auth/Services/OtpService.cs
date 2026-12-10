@@ -56,6 +56,13 @@ public sealed class OtpService : IOtpService
         OtpPurpose purpose,
         CancellationToken ct = default)
     {
+        // Integration environments with a fixed test code have no real SMS
+        // channel; the stored code is the known test code, so sending is a no-op.
+        if (!string.IsNullOrWhiteSpace(_authOptions.TestOtpCode))
+        {
+            return ServiceResult<bool>.Success(true);
+        }
+
         try
         {
             var sent = await _smsService.SendOtpSMSAsync(phoneNumber, code, ct);
