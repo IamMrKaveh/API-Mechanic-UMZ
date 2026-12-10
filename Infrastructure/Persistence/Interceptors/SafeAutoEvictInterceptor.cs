@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using NexGen.MediatR.Extensions.Caching.Contracts;
 using NexGen.MediatR.Extensions.Caching.Eviction;
@@ -12,10 +13,13 @@ namespace Infrastructure.Persistence.Interceptors;
 /// swallowed: a cache eviction problem (for example a concurrent tag-index
 /// update in the memory cache) must never fail a successful database save.
 /// Stale entries then simply expire by their TTL.
+/// Pending tags are keyed by the <see cref="DbContext"/> instance because
+/// EF does not flow <see cref="AsyncLocal{T}"/> values from the
+/// SavingChanges interceptor invocation back to SavedChanges.
 /// </summary>
 public sealed class SafeAutoEvictInterceptor(IServiceProvider serviceProvider) : SaveChangesInterceptor
 {
-    private static readonly AsyncLocal<HashSet<string>?> PendingTags = new();
+    private static readonly ConditionalWeakTable<DbContext, HashSet<string>> PendingTagsByContext = new();
 
     public override InterceptionResult<int> SavingChanges(
         DbContextEventData eventData,
@@ -36,7 +40,7 @@ public sealed class SafeAutoEvictInterceptor(IServiceProvider serviceProvider) :
 
     public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
     {
-        DispatchPendingTagsAsync().GetAwaiter().GetResult();
+        DispatchPendingTagsAsync(eventData.Context).GetAwaiter().GetResult();
         return result;
     }
 
@@ -45,7 +49,7 @@ public sealed class SafeAutoEvictInterceptor(IServiceProvider serviceProvider) :
         int result,
         CancellationToken cancellationToken = default)
     {
-        await DispatchPendingTagsAsync();
+        await DispatchPendingTagsAsync(eventData.Context);
         return result;
     }
 
@@ -53,27 +57,40 @@ public sealed class SafeAutoEvictInterceptor(IServiceProvider serviceProvider) :
     {
         if (context is null)
         {
-            PendingTags.Value = null;
             return;
         }
 
-        HashSet<string>? tags = null;
+        var tags = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in context.ChangeTracker.Entries())
         {
             if (entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             {
-                tags ??= new HashSet<string>(StringComparer.Ordinal);
                 tags.Add(entry.Metadata.ClrType.Name);
             }
         }
 
-        PendingTags.Value = tags;
+        if (tags.Count > 0)
+        {
+            PendingTagsByContext.Remove(context);
+            PendingTagsByContext.Add(context, tags);
+        }
+        else
+        {
+            PendingTagsByContext.Remove(context);
+        }
     }
 
-    private async Task DispatchPendingTagsAsync()
+    private async Task DispatchPendingTagsAsync(DbContext? context)
     {
-        var tags = PendingTags.Value;
-        PendingTags.Value = null;
+        if (context is null)
+        {
+            return;
+        }
+
+        HashSet<string>? tags = null;
+        PendingTagsByContext.TryGetValue(context, out tags);
+        PendingTagsByContext.Remove(context);
+
         if (tags is null || tags.Count == 0)
         {
             return;
@@ -100,25 +117,33 @@ public sealed class SafeAutoEvictInterceptor(IServiceProvider serviceProvider) :
 
         try
         {
-            var dispatcher = serviceProvider.GetService<RequestOutputCacheEvictionDispatcher>();
-            if (dispatcher is not null)
+            // The interceptor instance (created from the AddDbContext factory's
+            // service provider) can outlive the scope it was created in, so
+            // always resolve through a fresh scope; creating one from the
+            // captured provider is safe even after that scope has ended.
+            using var scope = serviceProvider.GetService<IServiceScopeFactory>()?.CreateScope();
+            var scopedProvider = scope?.ServiceProvider ?? serviceProvider;
+
+            var dispatcher = scopedProvider.GetService<RequestOutputCacheEvictionDispatcher>();
+            if (dispatcher is null)
             {
-                var dispatchResult = await dispatcher.DispatchAsync(tagList, ct);
-                if (dispatchResult.IsFailed)
+                var invalidator = scopedProvider.GetService<IRequestOutputCacheInvalidator>();
+                if (invalidator is not null)
                 {
-                    LogWarning(null, tagList, dispatchResult.Errors.FirstOrDefault()?.Message);
+                    dispatcher = new RequestOutputCacheEvictionDispatcher(invalidator, scopedProvider);
                 }
+            }
+
+            if (dispatcher is null)
+            {
+                LogWarning(null, tagList, "no eviction dispatcher/invalidator is registered");
                 return;
             }
 
-            var invalidator = serviceProvider.GetService<IRequestOutputCacheInvalidator>();
-            if (invalidator is not null)
+            var dispatchResult = await dispatcher.DispatchAsync(tagList, ct);
+            if (dispatchResult.IsFailed)
             {
-                var result = await invalidator.EvictByTagsAsync(tagList, ct);
-                if (result.IsFailed)
-                {
-                    LogWarning(null, tagList, result.Errors.FirstOrDefault()?.Message);
-                }
+                LogWarning(null, tagList, dispatchResult.Errors.FirstOrDefault()?.Message);
             }
         }
         catch (Exception ex)
@@ -129,7 +154,18 @@ public sealed class SafeAutoEvictInterceptor(IServiceProvider serviceProvider) :
 
     private void LogWarning(Exception? exception, IReadOnlyCollection<string> tags, string? failureMessage)
     {
-        var logger = serviceProvider.GetService<ILogger<SafeAutoEvictInterceptor>>();
+        ILogger<SafeAutoEvictInterceptor>? logger;
+        try
+        {
+            logger = serviceProvider.GetService<ILogger<SafeAutoEvictInterceptor>>();
+        }
+        catch
+        {
+            // The captured provider may belong to an already-disposed scope;
+            // logging must never throw back into the save path.
+            return;
+        }
+
         if (logger is null)
         {
             return;
