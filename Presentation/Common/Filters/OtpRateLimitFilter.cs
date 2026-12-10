@@ -1,4 +1,6 @@
-﻿using Application.Security.Contracts;
+﻿using Application.Auth.Features.Shared;
+using Application.Security.Contracts;
+using Microsoft.Extensions.Options;
 
 namespace Presentation.Common.Filters;
 
@@ -8,10 +10,10 @@ public sealed class OtpRateLimitAttribute : System.Attribute
 
 public sealed class OtpRateLimitFilter(
     IRateLimitService rateLimitService,
-    ILogger<OtpRateLimitFilter> logger) : IAsyncActionFilter
+    ILogger<OtpRateLimitFilter> logger,
+    IOptions<AuthOptions> authOptions) : IAsyncActionFilter
 {
-    private const int MaxAttempts = 5;
-    private const int WindowMinutes = 10;
+    private readonly AuthOptions _options = authOptions.Value;
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
@@ -28,7 +30,8 @@ public sealed class OtpRateLimitFilter(
         var ip = context.HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         var key = $"otp_rl_{ip}";
 
-        var (isLimited, retryAfter) = await rateLimitService.IsLimitedAsync(key, MaxAttempts, WindowMinutes);
+        var (isLimited, retryAfter) = await rateLimitService.IsLimitedAsync(
+            key, _options.OtpIpRateLimitMaxAttempts, _options.OtpRateLimitWindowMinutes);
 
         if (isLimited)
         {

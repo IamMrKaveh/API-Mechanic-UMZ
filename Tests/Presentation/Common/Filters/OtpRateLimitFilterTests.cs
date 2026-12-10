@@ -1,5 +1,7 @@
+using Application.Auth.Features.Shared;
 using Application.Security.Contracts;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -16,7 +18,8 @@ public class OtpRateLimitFilterTests
     private readonly IRateLimitService _rateLimit = Substitute.For<IRateLimitService>();
     private readonly ILogger<OtpRateLimitFilter> _logger = Substitute.For<ILogger<OtpRateLimitFilter>>();
 
-    private OtpRateLimitFilter BuildFilter() => new(_rateLimit, _logger);
+    private OtpRateLimitFilter BuildFilter(AuthOptions? options = null) =>
+        new(_rateLimit, _logger, Options.Create(options ?? new AuthOptions()));
 
     private static ActionExecutingContext BuildContext(bool withAttribute, string ip = "1.2.3.4")
     {
@@ -81,6 +84,23 @@ public class OtpRateLimitFilterTests
         capturedKey.ShouldBe("otp_rl_9.8.7.6");
         capturedMax.ShouldBe(5);
         capturedWindow.ShouldBe(10);
+    }
+
+    [Fact]
+    public async Task OnActionExecutionAsync_WithConfiguredLimits_UsesAuthOptionsValues()
+    {
+        string? capturedKey = null;
+        int capturedMax = 0, capturedWindow = 0;
+        _rateLimit.IsLimitedAsync(Arg.Do<string>(k => capturedKey = k), Arg.Do<int>(m => capturedMax = m), Arg.Do<int>(w => capturedWindow = w))
+            .Returns((false, null));
+        var context = BuildContext(withAttribute: true, ip: "9.8.7.6");
+        var filter = BuildFilter(new AuthOptions { OtpIpRateLimitMaxAttempts = 1000, OtpRateLimitWindowMinutes = 3 });
+
+        await filter.OnActionExecutionAsync(context, Next(new[] { false }));
+
+        capturedKey.ShouldBe("otp_rl_9.8.7.6");
+        capturedMax.ShouldBe(1000);
+        capturedWindow.ShouldBe(3);
     }
 
     [Fact]

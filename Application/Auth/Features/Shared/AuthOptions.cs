@@ -9,6 +9,13 @@ public sealed class AuthOptions
     public int MaxFailedOtpAttempts { get; init; } = 5;
     public int OtpRateLimitWindowMinutes { get; init; } = 10;
     public int MaxOtpPerWindow { get; init; } = 3;
+
+    /// <summary>
+    /// Per-IP ceiling for OTP endpoints (send + verify), enforced by the
+    /// presentation-layer rate-limit filter. Raise only in isolated
+    /// integration environments where many test logins share one IP.
+    /// </summary>
+    public int OtpIpRateLimitMaxAttempts { get; init; } = 5;
     public int SessionExpirationDays { get; init; } = 30;
     /// <summary>
     /// Server-side secret used to HMAC OTP codes before hashing (so a database
