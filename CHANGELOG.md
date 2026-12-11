@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0] - 2026-12-11
+
+Final integration release paired with frontend 5.1.0. The full backend
+suite ran against the Podman engine with zero failures and zero skips
+(11,795 passed), and the Playwright e2e suite against this API is fully
+green (13 passed, 0 skipped) for the first time.
+
+### Fixed
+
+- **Admin order detail never exposed status transitions** (`68c1d295`):
+  `GetAdminOrderDetailsAsync` did not populate `AllowedTransitions`, so
+  the admin UI offered no status changes at all. It now returns the
+  handler-supported transitions from `OrderStatusTransitionResolver`
+  (now public and aligned with `UpdateOrderStatusHandler`'s switch:
+  Created/Reserved/Failed → Pending, Paid → Processing/Refunded,
+  Processing → Shipped, Shipped → Delivered/Returned,
+  Delivered → Returned/Refunded, Returned → Refunded).
+- **Wallet credit and wallet checkout currency mismatch** (`9aba11b2`):
+  admin wallet credit hardcoded IRT and failed with a 500 on IRR wallets
+  (the currency `UserCreatedEventHandler` creates); it now operates in
+  the wallet's own currency. Wallet checkout converts the order total
+  into the wallet currency before debiting (and returns a business
+  failure instead of a 500 on incompatible currencies).
+- **Test builder stub product cascade** (`381d5396`):
+  `ProductVariantBuilder` no longer attaches a stub product by default,
+  which had made every container-backed integration test that saved
+  variants fail the Brands FK. With an engine reachable
+  (Setup-PodmanTestcontainers.ps1) the full suite now runs with no
+  skips.
+
 ## [5.0.0] - 2026-12-11
 
 Integration release with the frontend 5.0.0: end-to-end journeys against
