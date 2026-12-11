@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using Application.Order.Features.Shared;
+using Application.Order.Mapping;
 using Domain.Order.ValueObjects;
 using Domain.User.ValueObjects;
 using Microsoft.Net.Http.Headers;
@@ -314,7 +315,12 @@ public sealed class OrderQueryService(
             HeaderNames.ETag,
             $"\"{etag}\"");
 
-        return projection.Dto with { RowVersion = etag };
+        return projection.Dto with
+        {
+            RowVersion = etag,
+            AllowedTransitions = OrderStatusTransitionResolver.GetAllowedTransitions(
+                OrderStatusValue.From(projection.Dto.Status))
+        };
     }
 
     private static List<string> ComputeAllowedTransitions(OrderStatusValue current)

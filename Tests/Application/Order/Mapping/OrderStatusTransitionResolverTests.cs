@@ -7,9 +7,14 @@ namespace Tests.Application.Order.Mapping;
 public class OrderStatusTransitionResolverTests
 {
     [Theory]
-    [InlineData("Paid", new[] { "Processing" })]
+    [InlineData("Paid", new[] { "Processing", "Refunded" })]
     [InlineData("Processing", new[] { "Shipped" })]
-    [InlineData("Shipped", new[] { "Delivered" })]
+    [InlineData("Shipped", new[] { "Delivered", "Returned" })]
+    [InlineData("Created", new[] { "Pending" })]
+    [InlineData("Reserved", new[] { "Pending" })]
+    [InlineData("Failed", new[] { "Pending" })]
+    [InlineData("Delivered", new[] { "Returned", "Refunded" })]
+    [InlineData("Returned", new[] { "Refunded" })]
     public void GetAllowedTransitions_ForTransitionalStatuses_ReturnsNextStep(string status, string[] expected)
     {
         var result = OrderStatusTransitionResolver.GetAllowedTransitions(OrderStatusValue.From(status));
@@ -18,13 +23,8 @@ public class OrderStatusTransitionResolverTests
     }
 
     [Theory]
-    [InlineData("Created")]
-    [InlineData("Reserved")]
     [InlineData("Pending")]
-    [InlineData("Failed")]
-    [InlineData("Delivered")]
     [InlineData("Cancelled")]
-    [InlineData("Returned")]
     [InlineData("Refunded")]
     [InlineData("Expired")]
     public void GetAllowedTransitions_ForTerminalOrInitialStatuses_ReturnsEmpty(string status)
@@ -50,8 +50,8 @@ public class OrderStatusTransitionResolverTests
         var lower = OrderStatusTransitionResolver.GetAllowedTransitions(OrderStatusValue.From("paid"));
         var upper = OrderStatusTransitionResolver.GetAllowedTransitions(OrderStatusValue.From("PAID"));
 
-        lower.ShouldBe(new[] { "Processing" });
-        upper.ShouldBe(new[] { "Processing" });
+        lower.ShouldBe(new[] { "Processing", "Refunded" });
+        upper.ShouldBe(new[] { "Processing", "Refunded" });
     }
 
     [Fact]

@@ -571,6 +571,8 @@ public class OrderQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLi
         result.OrderNumber.ShouldBe(order.OrderNumber.Value);
         result.RowVersion.ShouldNotBeNullOrWhiteSpace();
         Convert.FromBase64String(result.RowVersion).Length.ShouldBe(4);
+        // Seeded orders start in Created; the admin endpoint accepts Created -> Pending.
+        result.AllowedTransitions.ShouldBe(new[] { "Pending" });
         _httpContext.Response.Headers.ETag.Count.ShouldBe(1);
         _httpContext.Response.Headers.ETag[0]!.ShouldBe($"\"{result.RowVersion}\"");
     }
