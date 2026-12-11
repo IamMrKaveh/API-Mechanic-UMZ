@@ -5,6 +5,61 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] - 2026-12-11
+
+Integration release with the frontend 5.0.0: end-to-end journeys against
+the real API are green (11 passed, 2 skipped by design), including the
+admin order/inventory/user flows, the product-workspace media reorder
+regression and the guest-cart merge journey. Verified with the full
+backend test suite (10,230 passed; container-backed integration tests
+skip cleanly when no Podman engine is reachable from the test host, as
+before) and a live run against local PostgreSQL 17.
+
+### Added
+
+- **Local filesystem storage provider** (`51cfde66`): `Storage:Provider=Local`
+  selects `LocalFileStorageService`, which shares the S3 provider's
+  magic-byte/antivirus/audit pipeline and server-generated names but
+  writes to disk (`Storage:LocalBasePath`). Intended for development and
+  e2e runs; serve it via `wwwroot` static files with a matching `BaseUrl`.
+- **Configurable rate-limit middleware limits** (`2b8558a9`):
+  authenticated/anonymous/unknown-IP attempts per window now come from
+  `RateLimitMiddlewareOptions` (defaults unchanged: 200/100/30 per
+  minute), so automated suites can raise them by configuration instead of
+  tripping 429s.
+- **Test-environment OTP** (`c3f36ecc`, `551563a3`, `1af30bef`):
+  `Auth:TestOtpCode` issues a fixed OTP code and skips the real SMS send
+  when set; the per-IP OTP limit is configurable via
+  `Auth:OtpIpRateLimitMaxAttempts` (default unchanged).
+
+### Fixed
+
+- **Admin order list returned only the admin's own orders** (`0931c04a`):
+  `GetAdminOrdersHandler` passed the current user's id as the user filter;
+  the query now carries the requested `UserId` from
+  `GetAdminOrdersRequest` (empty = all orders).
+- **Inventory reconciliation zeroed stock** (`6cb61b5f`): the endpoint
+  always sent `CalculatedStock=0`. The handler now recomputes expected
+  stock as the sum of ledger deltas for the variant and adjusts by the
+  difference; `ReconcileStockCommand` no longer takes a calculated value.
+- **Output-cache eviction could fail a successful save** (`c13984d7`,
+  `14ad6d8f`): the library auto-evict interceptor threw
+  "Unable to evict entities" on some saves. `SafeAutoEvictInterceptor`
+  logs and swallows eviction failures, resolves the dispatcher through a
+  fresh scope, and tracks pending tags per `DbContext` instance (plain
+  `AsyncLocal` values do not survive EF's interceptor invocation flow).
+- **Inventory transactions query 500** (`2bc6e4a9`): filtering by the
+  unmapped `EventTypeName` member could not be translated by EF; the
+  query now filters by the mapped enum and projects before mapping.
+- **Cart item product name** (`aed7ddc8`): new cart items store the real
+  product name instead of the SKU.
+- **CORS** (`c5b4bc8c`, `fe760c3d`): allow `X-Guest-Token`, `If-Match` and
+  `Idempotency-Key` request headers.
+- **Test builder cascade-insert** (`381d5396`): `ProductVariantBuilder`
+  attached a stub product as a navigation, which EF cascade-inserted
+  during integration saves and violated the Brands FK. The stub is now
+  opt-in via `WithStubProduct()` for the few handler tests that read it.
+
 ## [4.4.4] - 2026-12-09
 
 Layering and dependency cleanup release (no new features, no behavior
