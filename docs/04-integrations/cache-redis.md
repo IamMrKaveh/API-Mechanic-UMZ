@@ -174,12 +174,15 @@ Handler است (ترتیب کامل در [cqrs-features.md](../02-architecture/c
 | ۲. Cache Hit          | پاسخ بدون اجرای Handler برمی‌گردد و در پاسخ HTTP هدر `X-NexGen-Output-Cache: HIT` اضافه می‌شود                                                                                                                     |
 | ۳. Cache Miss         | Handler اجرا می‌شود؛ فقط اگر `ServiceResult<T>.IsSuccess` باشد پاسخ با تگ‌ها و TTL ذخیره می‌شود. پاسخ‌های ناموفق (خطا، NotFound و ...) **هرگز کش نمی‌شوند**                                                        |
 | ۴. تغییر داده         | Commandها به‌صورت عادی Aggregate را تغییر می‌دهند و `SaveChanges` می‌زنند                                                                                                                                          |
-| ۵. ابطال خودکار       | `SaveChangesInterceptor` پکیج (`options.UseMediatROutputCacheAutoEvict(sp)`) نام نوع موجودیت‌های تغییرکرده را می‌خواند و هر پاسخ کش‌شده‌ای را که تگ‌هایش با آن‌ها بخواند حذف می‌کند                                |
+| ۵. ابطال خودکار       | اینترسپتور `SafeAutoEvictInterceptor` (در `Infrastructure/Persistence/Interceptors`) نام نوع موجودیت‌های تغییرکرده را می‌خواند و هر پاسخ کش‌شده‌ای را که تگ‌هایش با آن‌ها بخواند حذف می‌کند؛ خطای ابطال فقط log می‌شود و Save موفق را fail نمی‌کند |
 | ۶. ابطال بین نمونه‌ها | در حالت Redis با `EnableDistributedEviction`، پیام ابطال از طریق Redis Pub/Sub به سایر نمونه‌های API هم می‌رسد                                                                                                     |
 
 اتصال interceptor در `AddPersistence` (`Infrastructure/Common/DependencyInjection/InfrastructureServiceExtensions.cs`) با
-متد `UseResponseCacheAutoEvict(sp)` روی `DbContextOptionsBuilder` انجام می‌شود که فقط یک wrapper روی
-`UseMediatROutputCacheAutoEvict` است.
+متد `UseResponseCacheAutoEvict(sp)` روی `DbContextOptionsBuilder` انجام می‌شود. این متد از
+`SafeAutoEvictInterceptor` استفاده می‌کند (نه اینترسپتور خود پکیج): اینترسپتور پکیج هنگام خطای ابطال، کل
+`SaveChanges` را با خطای «Unable to evict entities» fail می‌کرد؛ نسخهٔ داخلی شکست ابطال را log و swallow
+می‌کند (ورودی کهنه حداکثر تا پایان TTL می‌ماند) و تگ‌های pending را بر اساس نمونهٔ `DbContext` نگه می‌دارد
+(مقادیر `AsyncLocal` بین فراخوانی Saving/Saved در EF منتقل نمی‌شوند).
 
 نکات:
 

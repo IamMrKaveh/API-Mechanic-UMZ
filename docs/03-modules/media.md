@@ -76,11 +76,16 @@ Domain Eventها (۳): `MediaCreatedEvent`, `MediaDeletedEvent`, `MediaSetAsPrim
 
 ## زیرساخت
 
-- **ذخیره‌سازی شیئی S3**: تنها پیاده‌سازی `IStorageService` کلاس `S3FileStorageService` است و پروایدر
-  محلی روی دیسک وجود ندارد. DI بر اساس `StorageOptions.Provider` یکی از مقادیر `s3`, `aws`, `arvan`,
-  `liara`, `minio` را می‌پذیرد (همه به همان پیاده‌سازی S3 می‌رسند) و مقدار دیگر `NotSupportedException`
-  می‌دهد. تنظیمات بخش `Storage`: `BucketName`, `BaseUrl`, `Endpoint`, `AccessKey`, `SecretKey`, `Region`,
-  `ForcePathStyle` (پیش‌فرض `true`), `UseHttp` و `MaxFileSizeBytes` (پیش‌فرض ۱۰ مگابایت).
+- **ذخیره‌سازی شیئی S3**: پیاده‌سازی اصلی `IStorageService` کلاس `S3FileStorageService` است. DI بر اساس
+  `StorageOptions.Provider` یکی از مقادیر `s3`, `aws`, `arvan`, `liara`, `minio` را می‌پذیرد (همه به همان
+  پیاده‌سازی S3 می‌رسند) و مقدار دیگر `NotSupportedException` می‌دهد. تنظیمات بخش `Storage`: `BucketName`,
+  `BaseUrl`, `Endpoint`, `AccessKey`, `SecretKey`, `Region`, `ForcePathStyle` (پیش‌فرض `true`), `UseHttp` و
+  `MaxFileSizeBytes` (پیش‌فرض ۱۰ مگابایت).
+- **پروایدر محلی روی دیسک** (`Provider=Local`): کلاس `LocalFileStorageService` همان خط لولهٔ اعتبارسنجی
+  (امضای بایتی + اسکن آنتی‌ویروس + حسابرسی) و نام‌گذاری امن سمت سرور را روی دیسک اعمال می‌کند و فقط مقصد
+  ذخیره‌سازی فرق دارد. ریشهٔ فایل‌ها `Storage:LocalBasePath` است (پیش‌فرض: پوشهٔ `local-storage` زیر مسیر
+  اجرایی). برای توسعه و تست سرتاسری، آن را زیر `wwwroot/uploads` بگذارید و `BaseUrl` را روی مسیر استاتیک
+  همان پوشه تنظیم کنید تا فایل‌ها از طریق static files سرو شوند.
 - **مسیر کلید**: `{folder}/{Guid}/{fileName}` که `folder` همان `EntityType` با حروف کوچک است.
 - **اعتبارسنجی محتوا دو مرحله دارد**: ابتدا `IFileMagicBytesValidator` که امضای بایتی JPEG/PNG/GIF/WebP را
   می‌سنجد و در عدم تطابق خطای فارسی «محتوای فایل با نوع اعلام‌شده مطابقت ندارد.» با رویداد امنیتی
