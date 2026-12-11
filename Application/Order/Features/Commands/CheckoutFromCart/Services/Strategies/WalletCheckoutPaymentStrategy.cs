@@ -54,11 +54,21 @@ public sealed class WalletCheckoutPaymentStrategy(
                 if (wallet is null)
                     return ServiceResult<CheckoutResultDto>.NotFound("کیف پول یافت نشد.");
 
+                // Wallets are denominated in IRR while order totals arrive
+                // in the catalog currency (IRT); convert before debiting
+                // instead of letting the Money operation throw a 500.
+                var debitAmount = ConvertToWalletCurrency(finalAmount, wallet.Balance.Currency);
+                if (debitAmount is null)
+                {
+                    return ServiceResult<CheckoutResultDto>.Failure(
+                        "ارز کیف پول با ارز سفارش مطابقت ندارد.", ErrorType.BusinessRule);
+                }
+
                 // The idempotency key makes the debit replayable: a repeated
                 // checkout with the same key is recognised instead of charged
                 // twice.
                 var ledgerEntry = wallet.DebitWithLedger(
-                    finalAmount,
+                    debitAmount,
                     $"پرداخت سفارش {orderResult.OrderNumber}",
                     $"ORDER-{orderId.Value}",
                     dateTimeProvider.UtcNow,
@@ -91,6 +101,29 @@ public sealed class WalletCheckoutPaymentStrategy(
         {
             return ServiceResult<CheckoutResultDto>.Failure(ex.Message, ErrorType.BusinessRule);
         }
+        catch (InvalidOperationException)
+        {
+            // Money currency mismatches surface as InvalidOperationException
+            // from the value object; a checkout must never 500 on them.
+            return ServiceResult<CheckoutResultDto>.Failure(
+                "ارز کیف پول با ارز سفارش مطابقت ندارد.", ErrorType.BusinessRule);
+        }
+    }
+
+    private static Money? ConvertToWalletCurrency(Money amount, string walletCurrency)
+    {
+        if (string.Equals(amount.Currency, walletCurrency, StringComparison.OrdinalIgnoreCase))
+            return amount;
+
+        if (string.Equals(walletCurrency, "IRR", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(amount.Currency, "IRT", StringComparison.OrdinalIgnoreCase))
+            return Money.Create(amount.Amount * 10m, walletCurrency);
+
+        if (string.Equals(walletCurrency, "IRT", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(amount.Currency, "IRR", StringComparison.OrdinalIgnoreCase))
+            return Money.Create(amount.Amount / 10m, walletCurrency);
+
+        return null;
     }
 
     private async Task<ServiceResult<CheckoutResultDto>> SettlePaidOrderAsync(

@@ -17,7 +17,6 @@ public class CreditWalletHandler(
     ICurrentUserService currentUserService)
     : ICommandHandler<CreditWalletCommand, Unit>
 {
-    private const string DefaultCurrency = "IRT";
     private const string AutoUnfreezeReason = "[ADMIN-CREDIT-AUTO-UNFREEZE]";
     private static readonly TimeSpan WalletLockExpiry = TimeSpan.FromSeconds(10);
 
@@ -63,7 +62,11 @@ public class CreditWalletHandler(
                 autoUnfrozen = true;
             }
 
-            var amount = Money.Create(request.Amount, DefaultCurrency);
+            // Credits are denominated in the wallet's own currency (wallets
+            // are created in IRR by UserCreatedEventHandler); hardcoding IRT
+            // here made every admin credit on an IRR wallet fail with a
+            // currency-mismatch 500.
+            var amount = Money.Create(request.Amount, wallet.Balance.Currency);
             var effectiveDescription = BuildEffectiveDescription(request);
 
             // The ledger entry is written in the same transaction as the
