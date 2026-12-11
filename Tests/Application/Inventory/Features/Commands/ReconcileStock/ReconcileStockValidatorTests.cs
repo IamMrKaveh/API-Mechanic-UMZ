@@ -9,7 +9,7 @@ public class ReconcileStockValidatorTests
     [Fact]
     public void Validate_WithValidValues_ReturnsIsValidTrue()
     {
-        var command = new ReconcileStockCommand(Guid.NewGuid(), 10);
+        var command = new ReconcileStockCommand(Guid.NewGuid());
 
         var result = _sut.Validate(command);
 
@@ -19,22 +19,11 @@ public class ReconcileStockValidatorTests
     [Fact]
     public void Validate_WithEmptyVariantId_ReturnsError()
     {
-        var command = new ReconcileStockCommand(Guid.Empty, 0);
+        var command = new ReconcileStockCommand(Guid.Empty);
 
         var result = _sut.Validate(command);
 
         result.IsValid.ShouldBeFalse();
         result.Errors.ShouldContain(e => e.PropertyName == nameof(ReconcileStockCommand.VariantId));
-    }
-
-    [Fact]
-    public void Validate_WithNegativeCalculatedStock_ReturnsError()
-    {
-        var command = new ReconcileStockCommand(Guid.NewGuid(), -1);
-
-        var result = _sut.Validate(command);
-
-        result.IsValid.ShouldBeFalse();
-        result.Errors.ShouldContain(e => e.PropertyName == nameof(ReconcileStockCommand.CalculatedStock));
     }
 }

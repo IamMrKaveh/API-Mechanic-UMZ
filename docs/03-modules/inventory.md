@@ -141,9 +141,8 @@ Validatorها برای `AdjustStock`, `BulkAdjustStock`, `ReconcileStock` و `Re
 - `StockReleasedEvent` و `StockReturnedEvent` هرگز صادر نمی‌شوند، در حالی که Handler کش و جست‌وجو به
   آن‌ها گوش می‌دهند (`InventoryStockChangedCacheHandler` و `InventoryStockSearchSyncHandler`)؛
   این بخش‌ها عملاً بی‌اثرند.
-- Endpoint `POST admin/inventory/variants/{variantId}/reconciliation` مقدار موجودی محاسبه‌شده را
-  **همیشه صفر** می‌فرستد (`ReconcileStockCommand(variantId, 0)`)، بنابراین انبارگردانی از این مسیر
-  موجودی را صفر می‌کند.
+- Endpoint `POST admin/inventory/variants/{variantId}/reconciliation` موجودی را از روی دفتر
+  (مجموع `QuantityDelta` تراکنش‌های واریانت) بازمحاسبه و اختلاف را با تراکنش تعدیل ثبت می‌کند.
 - انبار (`Warehouse`) در عملیات رزرو/تأیید استفاده نمی‌شود؛ `WarehouseId` در دفتر اختیاری است و
   موجودی در سطح واریانت نگهداری می‌شود، نه به‌ازای هر انبار.
 - سقف موجودی ۱٬۰۰۰٬۰۰۰ واحد در `StockQuantity` است و عبور از آن خطا می‌دهد.

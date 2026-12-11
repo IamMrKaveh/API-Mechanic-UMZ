@@ -124,7 +124,7 @@ public sealed class AdminInventoryController(
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ReconcileStock(Guid variantId)
     {
-        var command = new ReconcileStockCommand(variantId, 0);
+        var command = new ReconcileStockCommand(variantId);
         var result = await Mediator.Send(command);
         return ToActionResult(result);
     }

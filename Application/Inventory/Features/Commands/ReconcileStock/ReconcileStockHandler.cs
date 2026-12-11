@@ -18,11 +18,15 @@ public class ReconcileStockHandler(
     {
         var variantId = VariantId.From(request.VariantId);
         var userId = UserId.From(currentUserService.UserId!.Value);
-        var stock = StockQuantity.Create(request.CalculatedStock);
 
-        var inventoryResult = await (inventoryRepository.GetByVariantIdAsync(variantId, ct)).OrNotFoundAsync("موجودی یافت نشد.");
+        var inventoryResult = await (inventoryRepository.GetByVariantIdWithLedgerAsync(variantId, ct)).OrNotFoundAsync("موجودی یافت نشد.");
         if (inventoryResult.IsFailure) return inventoryResult.Error;
         var inventory = inventoryResult.Value;
+
+        // The ledger is the source of truth: expected stock is the sum of
+        // all ledger deltas for this variant (opening StockIn included).
+        var calculatedStock = Math.Max(0, inventory.LedgerEntries.Sum(e => e.QuantityDelta));
+        var stock = StockQuantity.Create(calculatedStock);
 
         var result = InventoryDomainService.Reconcile(inventory, stock, userId, dateTimeProvider.UtcNow);
 
@@ -34,7 +38,7 @@ public class ReconcileStockHandler(
         await auditService.LogInventoryEventAsync(
             variantId,
             "ReconcileStock",
-            $"انبارگردانی: موجودی محاسبه‌شده {request.CalculatedStock} واحد",
+            $"انبارگردانی: موجودی محاسبه‌شده {calculatedStock} واحد",
             userId);
 
         return ServiceResult.Success();
