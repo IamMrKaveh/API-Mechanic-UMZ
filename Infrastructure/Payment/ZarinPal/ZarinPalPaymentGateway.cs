@@ -4,6 +4,8 @@ using Domain.Order.ValueObjects;
 using Domain.User.ValueObjects;
 using Application.Payment.Options;
 using SharedKernel.Exceptions;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Infrastructure.Payment.ZarinPal;
 
@@ -117,5 +119,62 @@ internal sealed class ZarinPalVerifyResponse
 internal sealed class ZarinPalVerifyData
 { public int Code { get; init; } public long RefId { get; init; } public string? CardPan { get; init; } public decimal Fee { get; init; } public string? Message { get; init; } }
 
+[JsonConverter(typeof(ZarinPalErrorJsonConverter))]
 internal sealed class ZarinPalError
 { public int Code { get; init; } public string? Message { get; init; } }
+
+internal sealed class ZarinPalErrorJsonConverter : JsonConverter<ZarinPalError?>
+{
+    public override ZarinPalError? Read(
+        ref Utf8JsonReader reader,
+        Type typeToConvert,
+        JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null)
+            return null;
+
+        if (reader.TokenType == JsonTokenType.StartArray)
+        {
+            using var document = JsonDocument.ParseValue(ref reader);
+            var array = document.RootElement;
+            return array.GetArrayLength() == 0 ? null : ReadErrorObject(array[0]);
+        }
+
+        if (reader.TokenType == JsonTokenType.StartObject)
+        {
+            using var document = JsonDocument.ParseValue(ref reader);
+            return ReadErrorObject(document.RootElement);
+        }
+
+        reader.Skip();
+        return null;
+    }
+
+    public override void Write(Utf8JsonWriter writer, ZarinPalError? value, JsonSerializerOptions options)
+    {
+        if (value is null)
+        {
+            writer.WriteNullValue();
+            return;
+        }
+
+        writer.WriteStartObject();
+        writer.WriteNumber("code", value.Code);
+        if (value.Message is not null)
+            writer.WriteString("message", value.Message);
+        writer.WriteEndObject();
+    }
+
+    private static ZarinPalError ReadErrorObject(JsonElement element)
+    {
+        var code = element.TryGetProperty("code", out var codeElement) && codeElement.ValueKind == JsonValueKind.Number
+            ? codeElement.GetInt32()
+            : 0;
+        var message = element.TryGetProperty("message", out var messageElement)
+                      && messageElement.ValueKind == JsonValueKind.String
+            ? messageElement.GetString()
+            : null;
+
+        return new ZarinPalError { Code = code, Message = message };
+    }
+}
