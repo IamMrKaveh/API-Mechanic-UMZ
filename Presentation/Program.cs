@@ -118,3 +118,7 @@ static bool IsIgnoredPath(string? path)
         || path.Contains("/favicon.ico", StringComparison.OrdinalIgnoreCase)
         || path.Contains("/metrics", StringComparison.OrdinalIgnoreCase);
 }
+
+public partial class Program
+{
+}
