@@ -11,9 +11,12 @@ public static class ControllersExtensions
     {
         services.AddCustomApiVersioning();
 
+        services.AddScoped<AntiforgeryValidationFilter>();
+
         services
             .AddControllers(options =>
             {
+                options.Filters.AddService<AntiforgeryValidationFilter>();
                 options.Filters.AddService<OtpRateLimitFilter>();
                 options.Filters.AddService<ReviewRateLimitFilter>();
                 options.Filters.Add<ValidationFilter>();

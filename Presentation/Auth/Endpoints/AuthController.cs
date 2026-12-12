@@ -12,6 +12,7 @@ using Presentation.Auth;
 using Presentation.Auth.Requests;
 using Presentation.Auth.Support;
 using Presentation.Common.Cookies;
+using Presentation.Common.Filters;
 
 namespace Presentation.Auth.Endpoints;
 
@@ -116,7 +117,7 @@ public class AuthController(
 
     [HttpPost("token/refresh")]
     [AllowAnonymous]
-    [ValidateAntiForgeryToken]
+    [RequireAntiforgeryToken]
     [ProducesResponseType(typeof(ApiResponse<AuthResultResponse>), StatusCodes.Status201Created)]
     public async Task<IActionResult> RefreshToken(CancellationToken ct)
     {
@@ -133,7 +134,7 @@ public class AuthController(
 
     [HttpDelete("session")]
     [Authorize]
-    [ValidateAntiForgeryToken]
+    [RequireAntiforgeryToken]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Logout(CancellationToken ct)
@@ -148,7 +149,7 @@ public class AuthController(
 
     [HttpDelete("sessions")]
     [Authorize]
-    [ValidateAntiForgeryToken]
+    [RequireAntiforgeryToken]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> LogoutAll(CancellationToken ct)
     {
