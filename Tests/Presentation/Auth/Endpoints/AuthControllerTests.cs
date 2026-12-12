@@ -213,7 +213,7 @@ public class AuthControllerTests
     }
 
     [Fact]
-    public void AuthController_UnsafeActions_HaveValidateAntiForgeryToken()
+    public void AuthController_UnsafeActions_HaveRequireAntiforgeryToken()
     {
         var unsafeMethods = new[]
         {
@@ -226,7 +226,7 @@ public class AuthControllerTests
         {
             method.ShouldNotBeNull();
             method!.GetCustomAttributes(true)
-                .Any(attribute => attribute is ValidateAntiForgeryTokenAttribute)
+                .Any(attribute => attribute is global::Presentation.Common.Filters.RequireAntiforgeryTokenAttribute)
                 .ShouldBeTrue();
         }
     }
