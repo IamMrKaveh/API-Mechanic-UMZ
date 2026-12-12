@@ -97,7 +97,8 @@ public class VerifyOtpHandler(
             AccessTokenExpiresAt = dateTimeProvider.UtcNow.AddMinutes(_jwtOptions.AccessTokenExpirationMinutes),
             RefreshTokenExpiresAt = refreshSession.ExpiresAt,
             User = userDto,
-            IsNewUser = false
+            IsNewUser = string.IsNullOrWhiteSpace(user.FullName.FirstName)
+                        && string.IsNullOrWhiteSpace(user.FullName.LastName)
         });
     }
 }

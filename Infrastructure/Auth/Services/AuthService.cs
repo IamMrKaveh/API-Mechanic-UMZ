@@ -45,7 +45,10 @@ public sealed class AuthService(
         var accessToken = jwtTokenGenerator.GenerateAccessToken(user, newSessionId);
         var userDto = user.Adapt<UserProfileDto>();
 
+        var isNewUser = string.IsNullOrWhiteSpace(user.FullName.FirstName)
+                        && string.IsNullOrWhiteSpace(user.FullName.LastName);
+
         return ServiceResult<(string, RefreshTokenResult, UserProfileDto, bool)>.Success(
-            (accessToken, sessionResult.Value!, userDto, false));
+            (accessToken, sessionResult.Value!, userDto, isNewUser));
     }
 }
