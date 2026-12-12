@@ -156,7 +156,7 @@ public class OrdersControllerTests
             Arg.Any<CancellationToken>());
 
         var sendCall = _mediator.ReceivedCalls().Single(call => call.GetMethodInfo().Name == "Send");
-        var captured = (CheckoutFromCartCommand)sendCall.GetArguments()[0];
+        var captured = sendCall.GetArguments()[0].ShouldBeOfType<CheckoutFromCartCommand>();
         captured.IdempotencyKey.ShouldNotBe(Guid.Empty);
     }
 

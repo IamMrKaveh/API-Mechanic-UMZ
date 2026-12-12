@@ -41,9 +41,10 @@ public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixtu
             ["ASPNETCORE_ENVIRONMENT"] = "Testing",
             ["ConnectionStrings__DefaultConnection"] = fixture.ConnectionString,
             ["Jwt__Key"] = jwtKey,
-            ["Auth__TestOtpCode"] = "123456",
             ["Auth__MaxOtpPerWindow"] = "1000",
             ["Auth__OtpIpRateLimitMaxAttempts"] = "1000",
+            ["Auth__OtpPepper"] = "test-otp-pepper-value-123456",
+            ["Auth__Cookie__RefreshTokenName"] = "refresh_token",
             ["RateLimitMiddleware__AuthenticatedMaxAttempts"] = "100000",
             ["RateLimitMiddleware__AnonymousMaxAttempts"] = "100000",
             ["RateLimitMiddleware__UnknownIpMaxAttempts"] = "100000",
@@ -74,6 +75,8 @@ public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixtu
 
         builder.ConfigureServices(services =>
         {
+            services.AddTransient<IStartupFilter, LoopbackRemoteIpStartupFilter>();
+
             services.RemoveAll<IHostedService>();
 
             services.RemoveAll<ISmsService>();
