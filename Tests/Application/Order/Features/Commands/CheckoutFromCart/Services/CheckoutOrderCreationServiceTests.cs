@@ -1,4 +1,6 @@
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
+using Domain.Discount.Interfaces;
+using Domain.Discount.ValueObjects;
 using Domain.Order.Aggregates;
 using Domain.Order.Interfaces;
 using Domain.Order.ValueObjects;
@@ -13,12 +15,17 @@ namespace Tests.Application.Order.Features.Commands.CheckoutFromCart.Services;
 public class CheckoutOrderCreationServiceTests : HandlerTestBase
 {
     private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
+    private readonly IDiscountRepository _discountRepository = Substitute.For<IDiscountRepository>();
     private readonly CheckoutOrderCreationService _sut;
 
     public CheckoutOrderCreationServiceTests()
     {
         DateTimeProvider.Today.Returns(new DateOnly(2026, 8, 4));
-        _sut = new CheckoutOrderCreationService(_orderRepository, UnitOfWork, DateTimeProvider);
+        DateTimeProvider.UtcNow.Returns(new DateTime(2026, 8, 4, 10, 0, 0, DateTimeKind.Utc));
+        _discountRepository
+            .GetByIdWithUsagesAsync(Arg.Any<DiscountCodeId>(), Arg.Any<CancellationToken>())
+            .Returns(new DiscountCodeBuilder().Build());
+        _sut = new CheckoutOrderCreationService(_orderRepository, _discountRepository, UnitOfWork, DateTimeProvider);
     }
 
     private static (ReceiverInfo receiver, DeliveryAddress address) NewAddress() =>
@@ -120,5 +127,35 @@ public class CheckoutOrderCreationServiceTests : HandlerTestBase
             idempotencyKey, ct);
 
         await _orderRepository.Received(1).ExistsByIdempotencyKeyAsync(idempotencyKey, ct);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithDiscountCode_RecordsUsageWithRealOrderId()
+    {
+        _orderRepository
+            .ExistsByIdempotencyKeyAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(false);
+
+        var discount = new DiscountCodeBuilder()
+            .WithCode("SAVE10")
+            .WithStartsAt(new DateTime(2026, 8, 1))
+            .WithExpiresAt(new DateTime(2026, 12, 31))
+            .Build();
+        _discountRepository
+            .GetByIdWithUsagesAsync(Arg.Any<DiscountCodeId>(), Arg.Any<CancellationToken>())
+            .Returns(discount);
+
+        var userId = Guid.NewGuid();
+        var (receiver, address) = NewAddress();
+        var result = await _sut.CreateAsync(
+            userId, receiver, address, NewItems(),
+            Money.FromDecimal(50_000m), Money.FromDecimal(10_000m), discount.Id.Value,
+            Guid.NewGuid(), CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        discount.Usages.Count.ShouldBe(1);
+        discount.Usages[0].OrderId.Value.ShouldBe(result.Value.OrderId);
+        discount.Usages[0].DiscountedAmount.ShouldBe(10_000m);
+        _discountRepository.Received(1).Update(discount);
     }
 }

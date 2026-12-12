@@ -4,6 +4,7 @@ using Application.Payment.Features.Shared;
 using Domain.Order.ValueObjects;
 using Domain.Payment.ValueObjects;
 using Domain.User.Aggregates;
+using Infrastructure.Discount.Repositories;
 using Infrastructure.Order.Repositories;
 using Application.Order.Features.Commands.CheckoutFromCart.Services;
 using Infrastructure.Payment.Repositories;
@@ -145,6 +146,7 @@ public sealed class CheckoutPaymentPersistenceIntegrationTests(PostgresContainer
         DateTimeProvider.Today.Returns(new DateOnly(2026, 12, 6));
         return new CheckoutOrderCreationService(
             new OrderRepository(context),
+            new DiscountRepository(context),
             new UnitOfWork(context, Substitute.For<ILogger<UnitOfWork>>()),
             DateTimeProvider);
     }

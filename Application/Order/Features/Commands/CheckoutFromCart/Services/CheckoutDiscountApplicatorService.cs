@@ -25,11 +25,7 @@ public sealed class CheckoutDiscountApplicatorService(
         if (!validation.IsValid)
             return ServiceResult<(Money, Guid?)>.Failure(validation.FailureReason!);
 
-        var tempOrderId = OrderId.NewId();
         var discountAmount = discount.CalculateDiscount(orderAmount);
-        discount.RecordUsage(UserId.From(userId), tempOrderId, discountAmount, dateTimeProvider.UtcNow);
-
-        discountRepository.Update(discount);
 
         await auditService.LogSystemEventAsync(
             "CheckoutDiscountApplied",

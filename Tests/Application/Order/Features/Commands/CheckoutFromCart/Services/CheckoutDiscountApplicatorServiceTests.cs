@@ -84,7 +84,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
     }
 
     [Fact]
-    public async Task ApplyAsync_WhenDiscountIsValid_AppliesRecordsUsageAndAudits()
+    public async Task ApplyAsync_WhenDiscountIsValid_AppliesAndAudits()
     {
         var discount = new DiscountCodeBuilder()
             .WithCode("SAVE10")
@@ -99,7 +99,6 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
         result.ShouldBeSuccess();
         result.Value.DiscountAmount.Amount.ShouldBe(50_000m);
         result.Value.DiscountCodeId.ShouldBe(discount.Id.Value);
-        _discountRepository.Received(1).Update(discount);
         await AuditService.Received(1).LogSystemEventAsync(
             "CheckoutDiscountApplied",
             Arg.Any<string>(),
