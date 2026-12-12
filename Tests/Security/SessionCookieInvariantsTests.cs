@@ -90,7 +90,7 @@ public class SessionCookieInvariantsTests
         var method = typeof(AuthController).GetMethod(actionName);
 
         method.ShouldNotBeNull();
-        method!.GetCustomAttributes(typeof(ValidateAntiForgeryTokenAttribute), inherit: true)
-            .ShouldNotBeEmpty($"{actionName} must keep [ValidateAntiForgeryToken] (audit item 3)");
+        method!.GetCustomAttributes(typeof(global::Presentation.Common.Filters.RequireAntiforgeryTokenAttribute), inherit: true)
+            .ShouldNotBeEmpty($"{actionName} must keep [RequireAntiforgeryToken] (audit item 3)");
     }
 }

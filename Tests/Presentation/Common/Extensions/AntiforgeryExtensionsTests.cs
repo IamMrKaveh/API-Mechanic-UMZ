@@ -21,8 +21,8 @@ public class AntiforgeryExtensionsTests
 
         options.HeaderName.ShouldBe("X-XSRF-TOKEN");
         options.FormFieldName.ShouldBe("__RequestVerificationToken");
-        options.Cookie.Name.ShouldBe("XSRF-TOKEN");
-        options.Cookie.HttpOnly.ShouldBeFalse();
+        options.Cookie.Name.ShouldBe(".Ledka.Antiforgery");
+        options.Cookie.HttpOnly.ShouldBeTrue();
         options.Cookie.SecurePolicy.ShouldBe(CookieSecurePolicy.Always);
         options.Cookie.SameSite.ShouldBe(SameSiteMode.Strict);
         options.SuppressXFrameOptionsHeader.ShouldBeFalse();
