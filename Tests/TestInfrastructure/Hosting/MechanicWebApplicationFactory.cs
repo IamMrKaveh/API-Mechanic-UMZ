@@ -1,5 +1,6 @@
 using Application.Auth.Contracts;
 using Application.Communication.Contracts;
+using Application.Payment.Contracts;
 using Application.Storage.Contracts;
 using Infrastructure.Search.Services;
 using Microsoft.AspNetCore.Hosting;
@@ -28,6 +29,10 @@ public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixtu
     public FakeFileScanningService FileScanner { get; } = new();
 
     public FakeGoogleAuthenticationService Google { get; } = new();
+
+    public FakePaymentGateway PaymentGateway { get; } = new("Zarinpal");
+
+    public FakePaymentGateway PaymentGatewaySandbox { get; } = new("ZarinpalSandbox");
 
     public FakeElasticsearchServer Elasticsearch =>
         _elasticsearch ??= new FakeElasticsearchServer();
@@ -91,6 +96,10 @@ public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixtu
 
             services.RemoveAll<IGoogleAuthenticationService>();
             services.AddSingleton<IGoogleAuthenticationService>(Google);
+
+            services.RemoveAll<IPaymentGateway>();
+            services.AddScoped<IPaymentGateway>(_ => PaymentGateway);
+            services.AddScoped<IPaymentGateway>(_ => PaymentGatewaySandbox);
 
             services.RemoveAll<ElasticsearchService>();
             services.AddScoped(sp => new ElasticsearchService(
