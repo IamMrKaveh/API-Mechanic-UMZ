@@ -15,6 +15,7 @@ public abstract class IntegrationTestBase(PostgresContainerFixture fixture) : IA
 
     public virtual async Task InitializeAsync()
     {
+        ContainerTestGuard.ThrowIfUnavailable(Fixture.IsDockerAvailable, Fixture.UnavailabilityReason);
         Skip.IfNot(Fixture.IsDockerAvailable, Fixture.UnavailabilityReason ?? "Docker engine not available.");
 
         Context = Fixture.CreateContext();

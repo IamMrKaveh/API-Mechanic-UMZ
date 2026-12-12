@@ -58,6 +58,7 @@ public sealed class PostgresContainerFixture : IAsyncLifetime
                 + ContainerEngineBootstrap.DescribeConfiguration()
                 + " Start Podman ('podman machine start') or Docker Desktop, or set DOCKER_HOST. "
                 + $"Underlying error: {ex.GetBaseException().Message}";
+            ContainerTestGuard.ThrowIfUnavailable(false, UnavailabilityReason);
             return;
         }
 
@@ -105,6 +106,8 @@ public sealed class PostgresContainerFixture : IAsyncLifetime
             catch
             {
             }
+
+            ContainerTestGuard.ThrowIfUnavailable(false, UnavailabilityReason);
         }
     }
 
