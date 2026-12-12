@@ -1,3 +1,6 @@
+using Domain.Attribute.ValueObjects;
+using Domain.Shipping.ValueObjects;
+using Domain.Variant.Aggregates;
 using Domain.Variant.Interfaces;
 using Domain.Variant.ValueObjects;
 using Infrastructure.Variant.Repositories;
@@ -266,5 +269,119 @@ public class VariantRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
         await _sut.AddAsync(second);
 
         await Should.ThrowAsync<DbUpdateException>(async () => await _context.SaveChangesAsync());
+    }
+
+    private async Task<(Products Product, ProductVariant Variant)> PersistVariantWithShippingAsync()
+    {
+        var product = await PersistProductAsync();
+
+        var shipping = new ShippingBuilder()
+            .WithName("Standard")
+            .WithBaseCost(10_000m, "IRT")
+            .ClearEventsAfterBuild()
+            .Build();
+        await _context.Shippings.AddAsync(shipping);
+        await _context.SaveChangesAsync();
+
+        var variant = new ProductVariantBuilder()
+            .WithProductId(product.Id)
+            .WithSku($"SKU-SHIP-{Guid.NewGuid():N}"[..24])
+            .WithSellingPrice(100_000m, "IRT")
+            .Build();
+        variant.SetShippingMethods(1m, [new ShippingAssignment(shipping.Id, 1m, 1m, 1m, 1m)]);
+        variant.ClearDomainEvents();
+
+        await _sut.AddAsync(variant);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        return (product, variant);
+    }
+
+    [SkippableFact]
+    public async Task GetForUpdateAsync_LoadsShippingsAndTrackedUpdatePersists()
+    {
+        var (_, variant) = await PersistVariantWithShippingAsync();
+
+        var loaded = await _sut.GetForUpdateAsync(variant.Id);
+
+        loaded.ShouldNotBeNull();
+        loaded!.Shippings.Count.ShouldBe(1);
+
+        loaded.ChangePrice(Money.Create(111_000m, "IRT"));
+        loaded.ClearDomainEvents();
+        _sut.Update(loaded);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        await using var freshContext = _fixture.CreateContext();
+        var freshRepo = new VariantRepository(freshContext);
+        var final = await freshRepo.GetByIdAsync(variant.Id);
+        final!.SellingPrice.Amount.ShouldBe(111_000m);
+    }
+
+    [SkippableFact]
+    public async Task GetVariantWithShippingsAsync_LoadsShippingNavigation()
+    {
+        var (_, variant) = await PersistVariantWithShippingAsync();
+
+        var loaded = await _sut.GetVariantWithShippingsAsync(variant.Id);
+
+        loaded.ShouldNotBeNull();
+        loaded!.Shippings.Count.ShouldBe(1);
+        loaded.Shippings[0].Shipping.Name.Value.ShouldBe("Standard");
+    }
+
+    [SkippableFact]
+    public async Task GetByIdsWithShippingsAsync_WithDuplicateIds_ReturnsSingleVariantWithShippings()
+    {
+        var (_, variant) = await PersistVariantWithShippingAsync();
+
+        var loaded = await _sut.GetByIdsWithShippingsAsync([variant.Id, variant.Id]);
+
+        loaded.Count.ShouldBe(1);
+        loaded[0].Shippings.Count.ShouldBe(1);
+    }
+
+    [SkippableFact]
+    public async Task ExistsByAttributeCombinationAsync_MatchingCombination_ReturnsTrueAndExclusionReturnsFalse()
+    {
+        var product = await PersistProductAsync();
+
+        var colorType = await new AttributeTypeBuilder()
+            .WithName("Color")
+            .BuildAsync();
+        var red = colorType.AddValue("red", "Red", DateTime.UtcNow);
+        colorType.ClearDomainEvents();
+        await _context.AttributeTypes.AddAsync(colorType);
+
+        var sizeType = await new AttributeTypeBuilder()
+            .WithName("Size")
+            .BuildAsync();
+        var large = sizeType.AddValue("L", "Large", DateTime.UtcNow);
+        sizeType.ClearDomainEvents();
+        await _context.AttributeTypes.AddAsync(sizeType);
+        await _context.SaveChangesAsync();
+
+        var variant = new ProductVariantBuilder()
+            .WithProductId(product.Id)
+            .WithSku($"SKU-ATTR-{Guid.NewGuid():N}"[..24])
+            .WithSellingPrice(100_000m, "IRT")
+            .Build();
+        variant.SetAttributes([
+            new AttributeAssignment(colorType.Id, red.Id, "Red"),
+            new AttributeAssignment(sizeType.Id, large.Id, "Large"),
+        ]);
+        variant.ClearDomainEvents();
+        await _sut.AddAsync(variant);
+        await _context.SaveChangesAsync();
+        _context.ChangeTracker.Clear();
+
+        var combination = new[] { red.Id.Value, large.Id.Value };
+
+        (await _sut.ExistsByAttributeCombinationAsync(product.Id, combination, null)).ShouldBeTrue();
+        (await _sut.ExistsByAttributeCombinationAsync(product.Id, new List<Guid> { red.Id.Value }, null)).ShouldBeFalse();
+        (await _sut.ExistsByAttributeCombinationAsync(product.Id, combination, variant.Id)).ShouldBeFalse();
+        (await _sut.ExistsByAttributeCombinationAsync(product.Id, Array.Empty<Guid>(), null)).ShouldBeFalse();
     }
 }
