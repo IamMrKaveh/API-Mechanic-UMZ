@@ -170,6 +170,47 @@ public class ZarinPalPaymentGatewayTests : HandlerTestBase
         ex.ErrorCode.ShouldBe("-1");
     }
 
+    [Fact]
+    public async Task InitiateAsync_SuccessWithEmptyErrorsArray_ReturnsAuthorityAndPaymentUrl()
+    {
+        var body = """{"data":{"code":100,"authority":"A000000000000000000000000009","message":"ok"},"errors":[]}""";
+        var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, body);
+        var sut = BuildSut(handler, AuditService);
+
+        var result = await sut.InitiateAsync(
+            OrderId.NewId(), Money.Create(150_000m, "IRR"), "desc", "https://shop.example.com/cb");
+
+        result.Authority.ShouldBe("A000000000000000000000000009");
+        result.PaymentUrl.ShouldBe($"{StartPayBase.TrimEnd('/')}/A000000000000000000000000009");
+    }
+
+    [Fact]
+    public async Task VerifyAsync_SuccessWithEmptyErrorsArray_ReturnsVerifiedResult()
+    {
+        var body = """{"data":{"Code":100,"RefId":777,"CardPan":"6037-****","Fee":1000,"Message":"ok"},"errors":[]}""";
+        var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, body);
+        var sut = BuildSut(handler, AuditService);
+
+        var result = await sut.VerifyAsync("AUTH1", Money.Create(150_000m, "IRR"));
+
+        result.IsVerified.ShouldBeTrue();
+        result.RefId.ShouldBe(777L);
+    }
+
+    [Fact]
+    public async Task InitiateAsync_FailureWithEmptyErrorsObject_ThrowsWithCodeZero()
+    {
+        var body = """{"data":null,"errors":{}}""";
+        var handler = FakeHttpMessageHandler.WithResponse(HttpStatusCode.OK, body);
+        var sut = BuildSut(handler, AuditService);
+
+        var ex = await Should.ThrowAsync<ExternalServiceException>(() => sut.InitiateAsync(
+            OrderId.NewId(), Money.Create(1000m, "IRR"), "d", "https://shop.example.com/cb"));
+
+        ex.ServiceName.ShouldBe("Zarinpal");
+        ex.ErrorCode.ShouldBe("0");
+    }
+
     [Theory]
     [InlineData(200, "AUTH1")]
     [InlineData(100, null)]
