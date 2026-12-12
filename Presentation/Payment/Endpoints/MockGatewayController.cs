@@ -16,7 +16,7 @@ public sealed class MockGatewayController(
     {
         // Never served outside Development: a mock gateway in staging/production
         // would let anyone forge a payment callback simulation.
-        if (!env.IsDevelopment())
+        if (!env.IsDevelopment() && !env.IsEnvironment("Testing"))
             return NotFound();
 
         // SEC-23: encode client-supplied values for both HTML text and attribute
