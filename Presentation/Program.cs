@@ -21,7 +21,13 @@ try
     // Secrets (JWT key, storage keys, connection strings, ...) live in a
     // gitignored .env file instead of tracked appsettings*.json files.
     // Real environment variables always win; a missing .env is a no-op.
-    DotEnvLoader.LoadFromNearestAncestor();
+    if (!string.Equals(
+            Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"),
+            "Testing",
+            StringComparison.OrdinalIgnoreCase))
+    {
+        DotEnvLoader.LoadFromNearestAncestor();
+    }
 
     var builder = WebApplication.CreateBuilder(args);
 
