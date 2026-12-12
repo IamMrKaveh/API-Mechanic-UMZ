@@ -118,6 +118,49 @@ public class OrdersControllerTests
     }
 
     [Fact]
+    public async Task CheckoutFromCart_WithClientIdempotencyKey_ForwardsSameKeyToCommand()
+    {
+        var cartId = Guid.NewGuid();
+        var shippingId = Guid.NewGuid();
+        var addressId = Guid.NewGuid();
+        var idempotencyKey = Guid.NewGuid();
+        var request = new CheckoutFromCartRequest(
+            cartId, shippingId, addressId, null, "ZarinPal", null, idempotencyKey);
+        var expected = new CheckoutResultDto { OrderId = Guid.NewGuid(), OrderNumber = "ORD-2" };
+
+        _mediator.Send(Arg.Any<CheckoutFromCartCommand>(), Arg.Any<CancellationToken>())
+            .Returns(ServiceResult<CheckoutResultDto>.Success(expected));
+
+        var result = await _controller.CheckoutFromCart(request, CancellationToken.None);
+
+        var created = result.ShouldBeOfType<ObjectResult>();
+        created.StatusCode.ShouldBe(StatusCodes.Status201Created);
+        await _mediator.Received(1).Send(
+            Arg.Is<CheckoutFromCartCommand>(c => c!.IdempotencyKey == idempotencyKey),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CheckoutFromCart_WithoutClientIdempotencyKey_GeneratesNonEmptyKey()
+    {
+        var request = new CheckoutFromCartRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var expected = new CheckoutResultDto { OrderId = Guid.NewGuid(), OrderNumber = "ORD-3" };
+
+        _mediator.Send(Arg.Any<CheckoutFromCartCommand>(), Arg.Any<CancellationToken>())
+            .Returns(ServiceResult<CheckoutResultDto>.Success(expected));
+
+        await _controller.CheckoutFromCart(request, CancellationToken.None);
+
+        await _mediator.Received(1).Send(
+            Arg.Any<CheckoutFromCartCommand>(),
+            Arg.Any<CancellationToken>());
+
+        var sendCall = _mediator.ReceivedCalls().Single(call => call.GetMethodInfo().Name == "Send");
+        var captured = (CheckoutFromCartCommand)sendCall.GetArguments()[0];
+        captured.IdempotencyKey.ShouldNotBe(Guid.Empty);
+    }
+
+    [Fact]
     public async Task CancelOrder_WithQuotedIfMatch_StripsQuotes_AndReturnsOk()
     {
         // Arrange

@@ -27,7 +27,8 @@ public record CheckoutFromCartRequest(
     Guid AddressId,
     string? DiscountCode = null,
     string? PaymentGateway = null,
-    Guid? PaymentMethodId = null);
+    Guid? PaymentMethodId = null,
+    Guid? IdempotencyKey = null);
 
 public record CancelOrderRequest(string Reason);
 
