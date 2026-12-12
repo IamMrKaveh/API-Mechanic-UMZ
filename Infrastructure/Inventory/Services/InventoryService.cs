@@ -5,6 +5,7 @@ using Domain.Order.Interfaces;
 using Domain.Order.ValueObjects;
 using Domain.User.ValueObjects;
 using Domain.Variant.ValueObjects;
+using Microsoft.EntityFrameworkCore;
 using SharedKernel.Abstractions.Interfaces;
 
 namespace Infrastructure.Inventory.Services;
@@ -38,7 +39,7 @@ public sealed class InventoryService(
             await unitOfWork.SaveChangesAsync(ct);
             return ServiceResult.Success();
         }
-        catch (ConcurrencyException)
+        catch (Exception ex) when (ex is ConcurrencyException or DbUpdateConcurrencyException)
         {
             return ServiceResult.Failure("تداخل همزمانی - لطفاً دوباره تلاش کنید.");
         }
@@ -80,7 +81,7 @@ public sealed class InventoryService(
             await unitOfWork.SaveChangesAsync(ct);
             return ServiceResult.Success();
         }
-        catch (ConcurrencyException)
+        catch (Exception ex) when (ex is ConcurrencyException or DbUpdateConcurrencyException)
         {
             return ServiceResult.Failure("تداخل همزمانی - لطفاً دوباره تلاش کنید.");
         }
@@ -133,7 +134,7 @@ public sealed class InventoryService(
             await unitOfWork.SaveChangesAsync(ct);
             return ServiceResult.Success();
         }
-        catch (ConcurrencyException)
+        catch (Exception ex) when (ex is ConcurrencyException or DbUpdateConcurrencyException)
         {
             return ServiceResult.Failure("تداخل همزمانی - لطفاً دوباره تلاش کنید.");
         }
@@ -161,7 +162,7 @@ public sealed class InventoryService(
             await unitOfWork.SaveChangesAsync(ct);
             return ServiceResult.Success();
         }
-        catch (ConcurrencyException)
+        catch (Exception ex) when (ex is ConcurrencyException or DbUpdateConcurrencyException)
         {
             return ServiceResult.Failure("تداخل همزمانی - لطفاً دوباره تلاش کنید.");
         }
