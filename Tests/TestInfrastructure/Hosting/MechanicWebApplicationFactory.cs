@@ -4,7 +4,6 @@ using Application.Storage.Contracts;
 using Infrastructure.Search.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -19,6 +18,7 @@ namespace Tests.TestInfrastructure.Hosting;
 public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixture)
     : WebApplicationFactory<Program>
 {
+    private readonly Dictionary<string, string?> _originalEnvironment = CaptureAndSetTestEnvironment(fixture);
     private FakeElasticsearchServer? _elasticsearch;
 
     public FakeSmsSender FakeSms { get; } = new();
@@ -32,31 +32,45 @@ public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixtu
     public FakeElasticsearchServer Elasticsearch =>
         _elasticsearch ??= new FakeElasticsearchServer();
 
+    private static Dictionary<string, string?> CaptureAndSetTestEnvironment(PostgresContainerFixture fixture)
+    {
+        var jwtKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+        var storagePath = Path.Combine(Path.GetTempPath(), "ledka-factory-storage");
+        var values = new Dictionary<string, string?>
+        {
+            ["ASPNETCORE_ENVIRONMENT"] = "Testing",
+            ["ConnectionStrings__DefaultConnection"] = fixture.ConnectionString,
+            ["Jwt__Key"] = jwtKey,
+            ["Auth__TestOtpCode"] = "123456",
+            ["Auth__MaxOtpPerWindow"] = "1000",
+            ["Auth__OtpIpRateLimitMaxAttempts"] = "1000",
+            ["RateLimitMiddleware__AuthenticatedMaxAttempts"] = "100000",
+            ["RateLimitMiddleware__AnonymousMaxAttempts"] = "100000",
+            ["RateLimitMiddleware__UnknownIpMaxAttempts"] = "100000",
+            ["Cache__IsEnabled"] = "false",
+            ["Storage__Provider"] = "Local",
+            ["Storage__LocalBasePath"] = storagePath,
+            ["Storage__BaseUrl"] = "https://localhost:44318/uploads",
+            ["Storage__BucketName"] = "test-bucket",
+            ["Storage__AccessKey"] = "test-access-key",
+            ["Storage__SecretKey"] = "test-secret-key",
+            ["Kavenegar__ApiKey"] = "test-api-key",
+            ["ZarinPal__MerchantId"] = "00000000-0000-0000-0000-000000000001",
+        };
+
+        var originals = new Dictionary<string, string?>();
+        foreach (var (key, value) in values)
+        {
+            originals[key] = Environment.GetEnvironmentVariable(key);
+            Environment.SetEnvironmentVariable(key, value);
+        }
+
+        return originals;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-
-        var jwtKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
-        var storagePath = Path.Combine(Path.GetTempPath(), "ledka-factory-storage");
-
-        builder.ConfigureAppConfiguration((_, config) =>
-        {
-            config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:DefaultConnection"] = fixture.ConnectionString,
-                ["Jwt:Key"] = jwtKey,
-                ["Auth:TestOtpCode"] = "123456",
-                ["Auth:MaxOtpPerWindow"] = "1000",
-                ["Auth:OtpIpRateLimitMaxAttempts"] = "1000",
-                ["RateLimitMiddleware:AuthenticatedMaxAttempts"] = "100000",
-                ["RateLimitMiddleware:AnonymousMaxAttempts"] = "100000",
-                ["RateLimitMiddleware:UnknownIpMaxAttempts"] = "100000",
-                ["Cache:IsEnabled"] = "false",
-                ["Storage:Provider"] = "Local",
-                ["Storage:LocalBasePath"] = storagePath,
-                ["Storage:BaseUrl"] = "https://localhost:44318/uploads",
-            });
-        });
 
         builder.ConfigureServices(services =>
         {
@@ -88,6 +102,11 @@ public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixtu
         {
             _elasticsearch?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             _elasticsearch = null;
+
+            foreach (var (key, value) in _originalEnvironment)
+            {
+                Environment.SetEnvironmentVariable(key, value);
+            }
         }
 
         base.Dispose(disposing);
