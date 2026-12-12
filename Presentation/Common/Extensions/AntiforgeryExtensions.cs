@@ -14,8 +14,8 @@ public static class AntiforgeryExtensions
         {
             options.HeaderName = HeaderName;
             options.FormFieldName = FormFieldName;
-            options.Cookie.Name = CookieName;
-            options.Cookie.HttpOnly = false;
+            options.Cookie.Name = ".Ledka.Antiforgery";
+            options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.SuppressXFrameOptionsHeader = false;
