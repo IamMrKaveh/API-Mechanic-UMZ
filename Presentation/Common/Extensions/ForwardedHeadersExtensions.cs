@@ -38,6 +38,11 @@ public static class ForwardedHeadersExtensions
                     options.KnownIPNetworks.Add(new System.Net.IPNetwork(prefix, length));
                 }
             }
+
+            if (options.KnownProxies.Count == 0 && options.KnownIPNetworks.Count == 0)
+            {
+                options.ForwardedHeaders = ForwardedHeaders.None;
+            }
         });
 
         return services;
