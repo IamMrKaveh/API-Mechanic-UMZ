@@ -19,6 +19,19 @@ namespace Tests.TestInfrastructure.Hosting;
 public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixture)
     : WebApplicationFactory<Program>
 {
+    public MechanicWebApplicationFactory(
+        PostgresContainerFixture fixture,
+        IReadOnlyDictionary<string, string?> environmentOverrides)
+        : this(fixture)
+    {
+        foreach (var (key, value) in environmentOverrides)
+        {
+            if (!_originalEnvironment.ContainsKey(key))
+                _originalEnvironment[key] = Environment.GetEnvironmentVariable(key);
+            Environment.SetEnvironmentVariable(key, value);
+        }
+    }
+
     private readonly Dictionary<string, string?> _originalEnvironment = CaptureAndSetTestEnvironment(fixture);
     private FakeElasticsearchServer? _elasticsearch;
 

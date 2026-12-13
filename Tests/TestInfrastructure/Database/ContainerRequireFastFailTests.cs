@@ -1,7 +1,7 @@
 namespace Tests.TestInfrastructure.Database;
 
 [CollectionDefinition("ContainerEnvSerial", DisableParallelization = true)]
-public sealed class ContainerEnvSerialCollection
+public sealed class ContainerEnvSerialCollection : ICollectionFixture<PostgresContainerFixture>
 {
 }
 
