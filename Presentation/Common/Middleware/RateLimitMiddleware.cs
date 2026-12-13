@@ -1,6 +1,7 @@
 ﻿using Application.Common.Interfaces;
 using Application.Security.Contracts;
 using Presentation.Common.Options;
+using System.Globalization;
 
 namespace Presentation.Common.Middleware;
 
@@ -33,7 +34,9 @@ public class RateLimitMiddleware(
         {
             _logger.LogWarning("Rate limit exceeded for {Key}", key);
             context.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-            context.Response.Headers.Append("Retry-After", retryAfter.ToString());
+            context.Response.Headers.Append(
+                "Retry-After",
+                ((int)Math.Ceiling((retryAfter ?? TimeSpan.Zero).TotalSeconds)).ToString(CultureInfo.InvariantCulture));
             await context.Response.WriteAsync("Too many requests. Please try again later.");
             return;
         }
