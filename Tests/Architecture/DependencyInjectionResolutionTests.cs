@@ -12,6 +12,7 @@ using ApplicationCommand = Application.Common.Interfaces.ICommand;
 using DbContextType = Infrastructure.Persistence.Context.DBContext;
 using IElasticBulkService = Application.Search.Contracts.IElasticBulkService;
 using IElasticDeadLetterQueue = Application.Search.Contracts.IElasticDeadLetterQueue;
+using ISmsService = Application.Communication.Contracts.ISmsService;
 using IRateLimitService = Application.Security.Contracts.IRateLimitService;
 using ISearchService = Application.Search.Contracts.ISearchService;
 using ISearchStatsService = Application.Search.Contracts.ISearchStatsService;
@@ -172,6 +173,33 @@ public class DependencyInjectionResolutionTests
         };
 
         build.ShouldNotThrow();
+    }
+
+    [Fact]
+    public void SmsService_RegisteredByInfrastructure_IsProductionImplementationNotFake()
+    {
+        var services = new ServiceCollection();
+        var configuration = BuildConfiguration(useRedis: false, enableElasticsearch: false);
+        var environment = new TestHostEnvironment();
+
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddSingleton<IHostEnvironment>(environment);
+        services.AddSingleton<System.Diagnostics.DiagnosticListener>(
+            new System.Diagnostics.DiagnosticListener("Microsoft.AspNetCore"));
+        services.AddHttpContextAccessor();
+        services.AddFeatureManagement(configuration.GetSection("FeatureManagement"));
+        services.AddScoped<ICurrentUserService, CurrentUserServiceStub>();
+
+        services.AddApplicationServices(configuration);
+        services.AddInfrastructure(configuration);
+
+        using var provider = services.BuildServiceProvider();
+
+        var smsService = provider.GetRequiredService<ISmsService>();
+
+        smsService.GetType().Name.ShouldBe("SmsService");
+        smsService.GetType().Assembly.GetName().Name.ShouldNotBe("Tests");
     }
 
     private static bool IsApplicationService(Type serviceType)
