@@ -129,7 +129,7 @@ public class RateLimitMiddlewareTests : HandlerTestBase
 
         called.ShouldBeFalse();
         context.Response.StatusCode.ShouldBe(StatusCodes.Status429TooManyRequests);
-        context.Response.Headers["Retry-After"].ToString().ShouldBe("00:00:20");
+        context.Response.Headers["Retry-After"].ToString().ShouldBe("20");
         context.Response.Body.Seek(0, SeekOrigin.Begin);
         new StreamReader(context.Response.Body).ReadToEnd()
             .ShouldBe("Too many requests. Please try again later.");

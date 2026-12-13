@@ -32,8 +32,7 @@ public class ForwardedHeadersExtensionsTests
         var options = services.BuildServiceProvider()
             .GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
 
-        options.ForwardedHeaders.ShouldBe(
-            ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+        options.ForwardedHeaders.ShouldBe(ForwardedHeaders.None);
     }
 
     [Fact]
