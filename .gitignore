@@ -77,3 +77,6 @@ docs/local/
 
 # Local filesystem storage uploads (Storage:Provider=Local)
 Presentation/wwwroot/uploads/
+
+# Stryker mutation reports (local artifacts)
+StrykerOutput/
