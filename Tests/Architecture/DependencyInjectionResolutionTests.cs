@@ -142,6 +142,38 @@ public class DependencyInjectionResolutionTests
         provider.GetRequiredService<IElasticDeadLetterQueue>().ShouldNotBeNull();
     }
 
+    [Fact]
+    public void ServiceContainer_WithValidateOnBuildAndScopes_BuildsWithoutThrowing()
+    {
+        var services = new ServiceCollection();
+        var configuration = BuildConfiguration(useRedis: false, enableElasticsearch: false);
+        var environment = new TestHostEnvironment();
+
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddSingleton<IHostEnvironment>(environment);
+        services.AddSingleton<System.Diagnostics.DiagnosticListener>(
+            new System.Diagnostics.DiagnosticListener("Microsoft.AspNetCore"));
+        services.AddHttpContextAccessor();
+        services.AddFeatureManagement(configuration.GetSection("FeatureManagement"));
+        services.AddScoped<ICurrentUserService, CurrentUserServiceStub>();
+        services.AddSingleton(Substitute.For<MapsterMapper.IMapper>());
+
+        services.AddApplicationServices(configuration);
+        services.AddInfrastructure(configuration);
+
+        Action build = () =>
+        {
+            using var provider = services.BuildServiceProvider(new ServiceProviderOptions
+            {
+                ValidateOnBuild = true,
+                ValidateScopes = true
+            });
+        };
+
+        build.ShouldNotThrow();
+    }
+
     private static bool IsApplicationService(Type serviceType)
     {
         var assembly = serviceType.Assembly;
