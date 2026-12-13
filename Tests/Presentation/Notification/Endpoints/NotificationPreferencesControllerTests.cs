@@ -55,7 +55,7 @@ public class NotificationPreferencesControllerTests
 
         var result = await _controller.GetPreferences(CancellationToken.None);
 
-        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        var objectResult = result.ShouldBeAssignableTo<ObjectResult>();
         objectResult.StatusCode.ShouldBe(StatusCodes.Status200OK);
         var body = objectResult.Value.ShouldBeOfType<ApiResponse<NotificationPreferenceDto>>();
         body.Data!.Types.Count.ShouldBe(2);
@@ -71,7 +71,7 @@ public class NotificationPreferencesControllerTests
 
         var result = await _controller.GetPreferences(CancellationToken.None);
 
-        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        var objectResult = result.ShouldBeAssignableTo<ObjectResult>();
         ((int)objectResult.StatusCode!).ShouldNotBe(200);
     }
 
@@ -85,7 +85,7 @@ public class NotificationPreferencesControllerTests
 
         var result = await _controller.UpdatePreferences(request, CancellationToken.None);
 
-        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        var objectResult = result.ShouldBeAssignableTo<ObjectResult>();
         objectResult.StatusCode.ShouldBe(StatusCodes.Status200OK);
         await _mediator.Received(1).Send(
             Arg.Is<UpdateNotificationPreferencesCommand>(c =>
@@ -103,7 +103,7 @@ public class NotificationPreferencesControllerTests
 
         var result = await _controller.UpdatePreferences(request, CancellationToken.None);
 
-        var objectResult = result.ShouldBeOfType<ObjectResult>();
+        var objectResult = result.ShouldBeAssignableTo<ObjectResult>();
         ((int)objectResult.StatusCode!).ShouldNotBe(200);
     }
 }
