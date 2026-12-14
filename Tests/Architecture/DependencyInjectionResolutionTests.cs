@@ -137,10 +137,10 @@ public class DependencyInjectionResolutionTests
 
         using var provider = services.BuildServiceProvider();
 
-        provider.GetRequiredService<ISearchService>().ShouldNotBeNull();
-        provider.GetRequiredService<IElasticBulkService>().ShouldNotBeNull();
-        provider.GetRequiredService<ISearchStatsService>().ShouldNotBeNull();
-        provider.GetRequiredService<IElasticDeadLetterQueue>().ShouldNotBeNull();
+        provider.GetRequiredService<ISearchService>().ShouldBeAssignableTo<ISearchService>();
+        provider.GetRequiredService<IElasticBulkService>().ShouldBeAssignableTo<IElasticBulkService>();
+        provider.GetRequiredService<ISearchStatsService>().ShouldBeAssignableTo<ISearchStatsService>();
+        provider.GetRequiredService<IElasticDeadLetterQueue>().ShouldBeAssignableTo<IElasticDeadLetterQueue>();
     }
 
     [Fact]

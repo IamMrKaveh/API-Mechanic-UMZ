@@ -87,8 +87,8 @@ public class ApplicationServiceCollectionTests
 
         using var provider = services.BuildServiceProvider();
 
-        provider.GetService<ShippingDomainService>().ShouldNotBeNull();
-        provider.GetService<InventoryDomainService>().ShouldNotBeNull();
-        provider.GetRequiredService<TypeAdapterConfig>().ShouldNotBeNull();
+        provider.GetService<ShippingDomainService>().ShouldBeOfType<ShippingDomainService>();
+        provider.GetService<InventoryDomainService>().ShouldBeOfType<InventoryDomainService>();
+        provider.GetRequiredService<TypeAdapterConfig>().ShouldBeOfType<TypeAdapterConfig>();
     }
 }

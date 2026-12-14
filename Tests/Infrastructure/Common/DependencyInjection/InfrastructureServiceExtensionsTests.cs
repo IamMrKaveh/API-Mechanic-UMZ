@@ -248,7 +248,7 @@ public class InfrastructureServiceExtensionsTests
         services.AddInfrastructure(BuildConfig(ValidConfig()));
 
         services.BuildServiceProvider()
-            .GetRequiredService<HealthCheckService>().ShouldNotBeNull();
+            .GetRequiredService<HealthCheckService>().ShouldBeAssignableTo<HealthCheckService>();
     }
 
     [Fact]
