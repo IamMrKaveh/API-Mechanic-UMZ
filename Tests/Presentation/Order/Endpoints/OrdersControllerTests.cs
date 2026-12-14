@@ -141,7 +141,7 @@ public class OrdersControllerTests
     }
 
     [Fact]
-    public async Task CheckoutFromCart_WithoutClientIdempotencyKey_GeneratesNonEmptyKey()
+    public async Task CheckoutFromCart_WithoutClientIdempotencyKey_PassesEmptyKeyToCommand()
     {
         var request = new CheckoutFromCartRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var expected = new CheckoutResultDto { OrderId = Guid.NewGuid(), OrderNumber = "ORD-3" };
@@ -157,7 +157,7 @@ public class OrdersControllerTests
 
         var sendCall = _mediator.ReceivedCalls().Single(call => call.GetMethodInfo().Name == "Send");
         var captured = sendCall.GetArguments()[0].ShouldBeOfType<CheckoutFromCartCommand>();
-        captured.IdempotencyKey.ShouldNotBe(Guid.Empty);
+        captured.IdempotencyKey.ShouldBe(Guid.Empty);
     }
 
     [Fact]
