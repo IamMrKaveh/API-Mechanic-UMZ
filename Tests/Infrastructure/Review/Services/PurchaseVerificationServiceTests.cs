@@ -74,7 +74,7 @@ public class PurchaseVerificationServiceTests(PostgresContainerFixture fixture)
         await Context.SaveChangesAsync(ct);
 
         await Context.Database.ExecuteSqlAsync(
-            $"UPDATE \"Orders\" SET \"DeliveredAt\" = {DateTime.UtcNow.AddDays(-daysAgo)} WHERE \"Id\" = {order.Id.Value}");
+            $"UPDATE \"Orders\" SET \"DeliveredAt\" = {TestClock.UtcNow.AddDays(-daysAgo)} WHERE \"Id\" = {order.Id.Value}");
         Context.ChangeTracker.Clear();
 
         return (user.Id, product.Id);

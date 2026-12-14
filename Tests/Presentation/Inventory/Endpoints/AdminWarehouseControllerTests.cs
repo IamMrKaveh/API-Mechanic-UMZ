@@ -44,7 +44,7 @@ public class AdminWarehouseControllerTests
         // Arrange
         IReadOnlyList<WarehouseDto> expected =
         [
-            new(Guid.NewGuid(), "WH-1", "Main", "Tehran", null, null, 1, true, true, DateTime.UtcNow)
+            new(Guid.NewGuid(), "WH-1", "Main", "Tehran", null, null, 1, true, true, TestClock.UtcNow)
         ];
 
         _mediator.Send(Arg.Any<GetAllWarehousesQuery>(), Arg.Any<CancellationToken>())
@@ -66,7 +66,7 @@ public class AdminWarehouseControllerTests
     {
         // Arrange
         var id = Guid.NewGuid();
-        var expected = new WarehouseDto(id, "WH-1", "Main", "Tehran", null, null, 1, true, true, DateTime.UtcNow);
+        var expected = new WarehouseDto(id, "WH-1", "Main", "Tehran", null, null, 1, true, true, TestClock.UtcNow);
 
         _mediator.Send(Arg.Is<GetWarehouseByIdQuery>(q => q!.Id == id), Arg.Any<CancellationToken>())
             .Returns(ServiceResult<WarehouseDto>.Success(expected));

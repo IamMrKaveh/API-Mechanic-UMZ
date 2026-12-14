@@ -24,8 +24,8 @@ public class DomainEventTests
 
         first.EventId.ShouldNotBe(Guid.Empty);
         first.EventId.ShouldNotBe(second.EventId);
-        first.OccurredAt.ShouldBeLessThanOrEqualTo(DateTime.UtcNow);
-        first.OccurredAt.ShouldBeGreaterThan(DateTime.UtcNow.AddMinutes(-1));
+        first.OccurredAt.ShouldBeLessThanOrEqualTo(TestClock.UtcNow);
+        first.OccurredAt.ShouldBeGreaterThan(TestClock.UtcNow.AddMinutes(-1));
     }
 
     [Fact]

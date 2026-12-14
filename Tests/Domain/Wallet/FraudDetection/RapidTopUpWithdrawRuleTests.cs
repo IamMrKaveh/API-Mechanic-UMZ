@@ -17,7 +17,7 @@ public class RapidTopUpWithdrawRuleTests
             UserId = UserId.NewId(),
             RecentTopUpCount = topUps,
             RecentWithdrawalCount = withdrawals,
-            EvaluatedAt = DateTime.UtcNow
+            EvaluatedAt = TestClock.UtcNow
         };
 
     [Fact]

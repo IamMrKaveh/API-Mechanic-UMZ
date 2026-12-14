@@ -35,7 +35,7 @@ public class DeleteAttributeValueHandlerTests
     public async Task Handle_WhenValueExists_DeletesByEntityIdWithNullDeletedBy()
     {
         var type = await new AttributeTypeBuilder().BuildAsync();
-        var value = type.AddValue("red", "Red", DateTime.UtcNow);
+        var value = type.AddValue("red", "Red", TestClock.UtcNow);
 
         _repository
             .GetAttributeValueByIdAsync(Arg.Any<AttributeValueId>(), Arg.Any<CancellationToken>())

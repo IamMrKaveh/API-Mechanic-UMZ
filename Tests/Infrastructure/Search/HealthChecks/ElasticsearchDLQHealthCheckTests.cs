@@ -42,7 +42,7 @@ public class ElasticsearchDLQHealthCheckTests(PostgresContainerFixture fixture) 
     private async Task SeedAsync(int pendingCount, int failedCount)
     {
         await using var context = _fixture.CreateContext();
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         for (var i = 0; i < pendingCount; i++)
             context.FailedElasticOperations.Add(BuildOperation("Pending", now.AddMinutes(-i)));
@@ -141,11 +141,11 @@ public class ElasticsearchDLQHealthCheckTests(PostgresContainerFixture fixture) 
     [SkippableFact]
     public async Task CheckHealthAsync_WithPendingOperations_ReportsOldestPendingTimestamp()
     {
-        var oldest = DateTime.UtcNow.AddHours(-3);
+        var oldest = TestClock.UtcNow.AddHours(-3);
         await using (var seed = _fixture.CreateContext())
         {
             seed.FailedElasticOperations.Add(BuildOperation("Pending", oldest));
-            seed.FailedElasticOperations.Add(BuildOperation("Pending", DateTime.UtcNow));
+            seed.FailedElasticOperations.Add(BuildOperation("Pending", TestClock.UtcNow));
             await seed.SaveChangesAsync();
         }
 

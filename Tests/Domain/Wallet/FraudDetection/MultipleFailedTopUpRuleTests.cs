@@ -16,7 +16,7 @@ public class MultipleFailedTopUpRuleTests
             WalletId = WalletId.NewId(),
             UserId = UserId.NewId(),
             RecentFailedTopUpCount = failedCount,
-            EvaluatedAt = DateTime.UtcNow
+            EvaluatedAt = TestClock.UtcNow
         };
 
     [Fact]

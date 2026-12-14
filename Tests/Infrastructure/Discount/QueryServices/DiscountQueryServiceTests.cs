@@ -21,7 +21,7 @@ public class DiscountQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
         Skip.IfNot(_fixture.IsDockerAvailable, _fixture.UnavailabilityReason ?? "Docker engine not available.");
 
         _context = _fixture.CreateContext();
-        _dateTimeProvider.UtcNow.Returns(_ => DateTime.UtcNow);
+        _dateTimeProvider.UtcNow.Returns(_ => TestClock.UtcNow);
         _sut = new DiscountQueryService(_context, _dateTimeProvider);
         _repository = new DiscountRepository(_context);
         return Task.CompletedTask;
@@ -59,9 +59,9 @@ public class DiscountQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
     {
         await SeedAsync(new DiscountCodeBuilder().WithCode("LIVE").Build());
         await SeedAsync(new DiscountCodeBuilder().WithCode("PAST")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(-1)).Build());
+            .WithExpiresAt(TestClock.UtcNow.AddDays(-1)).Build());
         await SeedAsync(new DiscountCodeBuilder().WithCode("FUTURE")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(30)).Build());
+            .WithExpiresAt(TestClock.UtcNow.AddDays(30)).Build());
 
         var (items, total) = await _sut.GetPagedAsync(
             includeExpired: false,
@@ -81,7 +81,7 @@ public class DiscountQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
     {
         await SeedAsync(new DiscountCodeBuilder().WithCode("LIVE").Build());
         await SeedAsync(new DiscountCodeBuilder().WithCode("PAST")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(-1)).Build());
+            .WithExpiresAt(TestClock.UtcNow.AddDays(-1)).Build());
 
         var (items, total) = await _sut.GetPagedAsync(
             includeExpired: true,
@@ -99,10 +99,8 @@ public class DiscountQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
     {
         var first = new DiscountCodeBuilder().WithCode("FIRST").Build();
         await SeedAsync(first);
-        await Task.Delay(10);
         var second = new DiscountCodeBuilder().WithCode("SECOND").Build();
         await SeedAsync(second);
-        await Task.Delay(10);
         var third = new DiscountCodeBuilder().WithCode("THIRD").Build();
         await SeedAsync(third);
 
@@ -239,7 +237,7 @@ public class DiscountQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
     {
         var discount = new DiscountCodeBuilder()
             .WithCode("EXP")
-            .WithExpiresAt(DateTime.UtcNow.AddMinutes(-1))
+            .WithExpiresAt(TestClock.UtcNow.AddMinutes(-1))
             .Build();
 
         await SeedAsync(discount);
@@ -258,7 +256,7 @@ public class DiscountQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
     public async Task ValidateDiscountAsync_OnInactiveCode_ReturnsInvalid()
     {
         var discount = new DiscountCodeBuilder().WithCode("OFFCODE").Build();
-        discount.Deactivate(DateTime.UtcNow);
+        discount.Deactivate(TestClock.UtcNow);
 
         await SeedAsync(discount);
 

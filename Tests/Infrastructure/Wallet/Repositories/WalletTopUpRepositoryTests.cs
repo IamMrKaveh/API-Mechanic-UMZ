@@ -127,7 +127,7 @@ public class WalletTopUpRepositoryTests(PostgresContainerFixture fixture) : IAsy
         await _sut.AddAsync(newer);
         await _context.SaveChangesAsync();
 
-        var referenceTime = DateTime.UtcNow;
+        var referenceTime = TestClock.UtcNow;
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletTopUps\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
@@ -152,11 +152,11 @@ public class WalletTopUpRepositoryTests(PostgresContainerFixture fixture) : IAsy
         pending.ClearDomainEvents();
 
         var succeeded = new WalletTopUpBuilder().Build();
-        succeeded.MarkSucceeded("BANK-REF-1", DateTime.UtcNow);
+        succeeded.MarkSucceeded("BANK-REF-1", TestClock.UtcNow);
         succeeded.ClearDomainEvents();
 
         var failed = new WalletTopUpBuilder().Build();
-        failed.MarkFailed("gateway timeout", DateTime.UtcNow);
+        failed.MarkFailed("gateway timeout", TestClock.UtcNow);
         failed.ClearDomainEvents();
 
         await _sut.AddAsync(pending);
@@ -164,10 +164,10 @@ public class WalletTopUpRepositoryTests(PostgresContainerFixture fixture) : IAsy
         await _sut.AddAsync(failed);
         await _context.SaveChangesAsync();
 
-        var cutoff = DateTime.UtcNow.AddMinutes(5);
+        var cutoff = TestClock.UtcNow.AddMinutes(5);
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletTopUps\" SET \"CreatedAt\" = {0}",
-            DateTime.UtcNow.AddHours(-1));
+            TestClock.UtcNow.AddHours(-1));
 
         _context.ChangeTracker.Clear();
 
@@ -191,11 +191,11 @@ public class WalletTopUpRepositoryTests(PostgresContainerFixture fixture) : IAsy
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletTopUps\" SET \"CreatedAt\" = {0}",
-            DateTime.UtcNow.AddHours(-1));
+            TestClock.UtcNow.AddHours(-1));
 
         _context.ChangeTracker.Clear();
 
-        var results = await _sut.GetPendingOlderThanAsync(DateTime.UtcNow, batchSize: 2);
+        var results = await _sut.GetPendingOlderThanAsync(TestClock.UtcNow, batchSize: 2);
 
         results.Count.ShouldBe(2);
     }
@@ -220,10 +220,10 @@ public class WalletTopUpRepositoryTests(PostgresContainerFixture fixture) : IAsy
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletTopUps\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddMinutes(-10), t1.Id.Value);
+            TestClock.UtcNow.AddMinutes(-10), t1.Id.Value);
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletTopUps\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddMinutes(-1), t2.Id.Value);
+            TestClock.UtcNow.AddMinutes(-1), t2.Id.Value);
 
         _context.ChangeTracker.Clear();
 
@@ -268,7 +268,7 @@ public class WalletTopUpRepositoryTests(PostgresContainerFixture fixture) : IAsy
 
         var loaded = await _sut.GetByIdAsync(topUp.Id);
         loaded.ShouldNotBeNull();
-        loaded!.MarkSucceeded("BANK-REF-99", DateTime.UtcNow);
+        loaded!.MarkSucceeded("BANK-REF-99", TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();
@@ -290,7 +290,7 @@ public class WalletTopUpRepositoryTests(PostgresContainerFixture fixture) : IAsy
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        topUp.MarkFailed("connectivity error", DateTime.UtcNow);
+        topUp.MarkFailed("connectivity error", TestClock.UtcNow);
         topUp.ClearDomainEvents();
 
         _sut.Update(topUp);

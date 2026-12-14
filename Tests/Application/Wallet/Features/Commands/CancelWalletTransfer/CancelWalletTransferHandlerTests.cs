@@ -74,7 +74,7 @@ public sealed class CancelWalletTransferHandlerTests : HandlerTestBase
         var fromUser = UserId.NewId();
         CurrentUserService.UserId.Returns(fromUser.Value);
         var transfer = new WalletTransferBuilder().FromUser(fromUser).ToUser(UserId.NewId()).WithAmount(50_000m).Build();
-        transfer.MarkCompleted(DateTime.UtcNow);
+        transfer.MarkCompleted(TestClock.UtcNow);
         _transferRepository.GetByIdForUpdateAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>())
             .Returns(transfer);
 

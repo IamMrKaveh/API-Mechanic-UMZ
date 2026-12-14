@@ -27,7 +27,7 @@ public class GetWithdrawalByIdHandlerTests : HandlerTestBase
         "Pending",
         null,
         null,
-        DateTime.UtcNow,
+        TestClock.UtcNow,
         null,
         null,
         null,

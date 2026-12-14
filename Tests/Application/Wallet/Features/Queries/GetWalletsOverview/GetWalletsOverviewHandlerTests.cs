@@ -110,8 +110,8 @@ public class GetWalletsOverviewHandlerTests
     {
         var items = new List<WalletOverviewDto>
         {
-            new(Guid.NewGuid(), Guid.NewGuid(), "Ali", "ali@example.com", 500m, 0m, 500m, true, null, DateTime.UtcNow, DateTime.UtcNow),
-            new(Guid.NewGuid(), Guid.NewGuid(), "Sara", "sara@example.com", 800m, 100m, 700m, false, "risk", DateTime.UtcNow, DateTime.UtcNow)
+            new(Guid.NewGuid(), Guid.NewGuid(), "Ali", "ali@example.com", 500m, 0m, 500m, true, null, TestClock.UtcNow, TestClock.UtcNow),
+            new(Guid.NewGuid(), Guid.NewGuid(), "Sara", "sara@example.com", 800m, 100m, 700m, false, "risk", TestClock.UtcNow, TestClock.UtcNow)
         };
         var page = PaginatedResult<WalletOverviewDto>.Create(items, 2, 1, 20);
 

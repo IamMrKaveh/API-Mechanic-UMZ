@@ -117,7 +117,7 @@ public class TicketRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
             persisted.CustomerId,
             TicketMessageSenderType.Customer,
             "Initial message",
-            DateTime.UtcNow);
+            TestClock.UtcNow);
         await _context.SaveChangesAsync();
 
         await using var queryContext = _fixture.CreateContext();
@@ -160,7 +160,7 @@ public class TicketRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
     public async Task Update_WithAddedMessage_PersistsMessageAndActivity()
     {
         var persisted = await PersistTicketAsync();
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         persisted.AddMessage(
             TicketMessageId.NewId(),

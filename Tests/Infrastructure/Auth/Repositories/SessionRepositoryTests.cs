@@ -22,7 +22,7 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
 
         _context = _fixture.CreateContext();
         var dateTimeProvider = Substitute.For<IDateTimeProvider>();
-        dateTimeProvider.UtcNow.Returns(DateTime.UtcNow);
+        dateTimeProvider.UtcNow.Returns(TestClock.UtcNow);
         _sut = new SessionRepository(_context, dateTimeProvider);
 
         await Task.CompletedTask;
@@ -50,7 +50,7 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
             .WithRefreshToken(refreshToken)
             .WithDeviceInfo(deviceInfo)
             .WithIpAddress(ipAddress)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         await _sut.AddAsync(session);
@@ -102,21 +102,21 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
         var active1 = new UserSessionBuilder()
             .WithUserId(userId)
             .WithDeviceInfo("device-a")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         var active2 = new UserSessionBuilder()
             .WithUserId(userId)
             .WithDeviceInfo("device-b")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(3))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(3))
             .Build();
 
         var revoked = new UserSessionBuilder()
             .WithUserId(userId)
             .WithDeviceInfo("device-c")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
-        revoked.Revoke(DateTime.UtcNow, SessionRevocationReason.UserRequested);
+        revoked.Revoke(TestClock.UtcNow, SessionRevocationReason.UserRequested);
 
         await _sut.AddAsync(active1);
         await _sut.AddAsync(active2);
@@ -140,18 +140,17 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
         var first = new UserSessionBuilder()
             .WithUserId(userId)
             .WithDeviceInfo("device-first")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         await _sut.AddAsync(first);
         await _context.SaveChangesAsync();
 
-        await Task.Delay(20);
 
         var second = new UserSessionBuilder()
             .WithUserId(userId)
             .WithDeviceInfo("device-second")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         await _sut.AddAsync(second);
@@ -174,7 +173,7 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
         var session = new UserSessionBuilder()
             .WithUserId(userId)
             .WithDeviceInfo(deviceInfo)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         await _sut.AddAsync(session);
@@ -196,9 +195,9 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
         var session = new UserSessionBuilder()
             .WithUserId(userId)
             .WithDeviceInfo(deviceInfo)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
-        session.Revoke(DateTime.UtcNow, SessionRevocationReason.UserRequested);
+        session.Revoke(TestClock.UtcNow, SessionRevocationReason.UserRequested);
 
         await _sut.AddAsync(session);
         await _context.SaveChangesAsync();
@@ -214,12 +213,12 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
     {
         var soonExpiring = new UserSessionBuilder()
             .WithDeviceInfo("soon")
-            .WithExpiresAt(DateTime.UtcNow.AddMinutes(1))
+            .WithExpiresAt(TestClock.UtcNow.AddMinutes(1))
             .Build();
 
         var farFuture = new UserSessionBuilder()
             .WithDeviceInfo("far")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(30))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(30))
             .Build();
 
         await _sut.AddAsync(soonExpiring);
@@ -227,7 +226,7 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        var cutoff = DateTime.UtcNow.AddHours(1);
+        var cutoff = TestClock.UtcNow.AddHours(1);
         var expired = await _sut.GetExpiredActiveSessionsAsync(cutoff);
 
         expired.Count.ShouldBe(1);
@@ -239,15 +238,15 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
     {
         var revoked = new UserSessionBuilder()
             .WithDeviceInfo("revoked")
-            .WithExpiresAt(DateTime.UtcNow.AddMinutes(1))
+            .WithExpiresAt(TestClock.UtcNow.AddMinutes(1))
             .Build();
-        revoked.Revoke(DateTime.UtcNow, SessionRevocationReason.UserRequested);
+        revoked.Revoke(TestClock.UtcNow, SessionRevocationReason.UserRequested);
 
         await _sut.AddAsync(revoked);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        var expired = await _sut.GetExpiredActiveSessionsAsync(DateTime.UtcNow.AddHours(1));
+        var expired = await _sut.GetExpiredActiveSessionsAsync(TestClock.UtcNow.AddHours(1));
 
         expired.ShouldBeEmpty();
     }
@@ -360,7 +359,7 @@ public class SessionRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
     public async Task RevocationReason_IsStoredAsString_RoundTripPreservesEnumValue()
     {
         var session = new UserSessionBuilder().WithDeviceInfo("d1").Build();
-        session.Revoke(DateTime.UtcNow, SessionRevocationReason.AdminRevoked);
+        session.Revoke(TestClock.UtcNow, SessionRevocationReason.AdminRevoked);
 
         await _sut.AddAsync(session);
         await _context.SaveChangesAsync();

@@ -43,7 +43,7 @@ public class FailedElasticOperationConfigurationTests(PostgresContainerFixture f
             Error = error,
             Status = status,
             RetryCount = retryCount,
-            CreatedAt = createdAt ?? DateTime.UtcNow
+            CreatedAt = createdAt ?? TestClock.UtcNow
         };
 
     [SkippableFact]
@@ -56,7 +56,7 @@ public class FailedElasticOperationConfigurationTests(PostgresContainerFixture f
             document: "{\"data\":true}",
             error: "connection refused",
             retryCount: 2,
-            createdAt: DateTime.UtcNow);
+            createdAt: TestClock.UtcNow);
 
         await _context.FailedElasticOperations.AddAsync(operation);
         await _context.SaveChangesAsync();

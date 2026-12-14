@@ -15,7 +15,7 @@ public class VariantAttributeConfigurationTests(PostgresContainerFixture fixture
             .WithName($"Attr{suffix}")
             .WithDisplayName($"Attr {suffix}")
             .BuildAsync(ct);
-        var attributeValue = attributeType.AddValue($"Val{suffix}", $"Val {suffix}", DateTime.UtcNow);
+        var attributeValue = attributeType.AddValue($"Val{suffix}", $"Val {suffix}", TestClock.UtcNow);
         attributeType.ClearDomainEvents();
 
         Context.AttributeTypes.Add(attributeType);
@@ -139,7 +139,7 @@ public class VariantAttributeConfigurationTests(PostgresContainerFixture fixture
         variant.ClearDomainEvents();
         await Context.SaveChangesAsync();
 
-        attributeType.MarkAsDeleted(null, DateTime.UtcNow);
+        attributeType.MarkAsDeleted(null, TestClock.UtcNow);
         attributeType.ClearDomainEvents();
         Context.AttributeTypes.Update(attributeType);
         await Context.SaveChangesAsync();

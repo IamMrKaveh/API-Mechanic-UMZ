@@ -40,11 +40,11 @@ public class TicketTests
     [Fact]
     public void Open_SetsCreatedAtAndLastActivityAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var ticket = new TicketBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         ticket.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         ticket.CreatedAt.ShouldBeLessThanOrEqualTo(after);
         ticket.LastActivityAt!.ShouldBeGreaterThanOrEqualTo(before);
@@ -155,7 +155,7 @@ public class TicketTests
     public void AddMessage_FromCustomerOnOpenTicket_AppendsMessageAndKeepsStatusOpen()
     {
         var ticket = new TicketBuilder().Build();
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", now);
 
@@ -167,7 +167,7 @@ public class TicketTests
     public void AddMessage_UpdatesLastActivityAtAndUpdatedAtToProvidedNow()
     {
         var ticket = new TicketBuilder().Build();
-        var now = DateTime.UtcNow.AddMinutes(5);
+        var now = TestClock.UtcNow.AddMinutes(5);
 
         ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", now);
 
@@ -180,7 +180,7 @@ public class TicketTests
     {
         var ticket = new TicketBuilder().Build();
 
-        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Agent, "Hello", DateTime.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Agent, "Hello", TestClock.UtcNow);
 
         ticket.Status.ShouldBe(TicketStatus.AwaitingReply);
         ticket.IsAwaitingReply.ShouldBeTrue();
@@ -190,10 +190,10 @@ public class TicketTests
     public void AddMessage_FromCustomerOnAwaitingReplyTicket_TransitionsStatusBackToOpen()
     {
         var ticket = new TicketBuilder().Build();
-        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Agent, "Hello", DateTime.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Agent, "Hello", TestClock.UtcNow);
         ticket.Status.ShouldBe(TicketStatus.AwaitingReply);
 
-        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Reply", DateTime.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Reply", TestClock.UtcNow);
 
         ticket.Status.ShouldBe(TicketStatus.Open);
         ticket.IsOpen.ShouldBeTrue();
@@ -208,7 +208,7 @@ public class TicketTests
         var ticket = new TicketBuilder().Build();
 
         Should.Throw<ArgumentException>(() => ticket.AddMessage(
-            TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, content!, DateTime.UtcNow));
+            TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, content!, TestClock.UtcNow));
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public class TicketTests
         ticket.Close();
 
         Should.Throw<DomainException>(() => ticket.AddMessage(
-            TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", DateTime.UtcNow));
+            TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", TestClock.UtcNow));
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public class TicketTests
         var eventCountBefore = ticket.DomainEvents.Count;
 
         Should.Throw<DomainException>(() => ticket.AddMessage(
-            TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", DateTime.UtcNow));
+            TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", TestClock.UtcNow));
 
         ticket.MessageCount.ShouldBe(messageCountBefore);
         ticket.DomainEvents.Count.ShouldBe(eventCountBefore);
@@ -244,7 +244,7 @@ public class TicketTests
         var messageId = TicketMessageId.NewId();
         var senderId = UserId.NewId();
 
-        ticket.AddMessage(messageId, senderId, TicketMessageSenderType.Customer, "Hi", DateTime.UtcNow);
+        ticket.AddMessage(messageId, senderId, TicketMessageSenderType.Customer, "Hi", TestClock.UtcNow);
 
         var evt = ticket.DomainEvents.OfType<TicketMessageAddedEvent>().ShouldHaveSingleItem();
         evt.TicketId.ShouldBe(ticket.Id);
@@ -261,8 +261,8 @@ public class TicketTests
         var ticket = new TicketBuilder().Build();
         ticket.ClearDomainEvents();
 
-        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "One", DateTime.UtcNow);
-        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Agent, "Two", DateTime.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "One", TestClock.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Agent, "Two", TestClock.UtcNow);
 
         var events = ticket.DomainEvents.OfType<TicketMessageAddedEvent>().ToList();
         events.Count.ShouldBe(2);
@@ -276,7 +276,7 @@ public class TicketTests
         var ticket = new TicketBuilder().Build();
         var versionBefore = ticket.Version;
 
-        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", DateTime.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", TestClock.UtcNow);
 
         ticket.Version.ShouldBe(versionBefore + 1);
     }
@@ -326,7 +326,7 @@ public class TicketTests
     public void Close_FromAwaitingReply_RaisesStatusChangedEventWithAwaitingReplyAsPrevious()
     {
         var ticket = new TicketBuilder().Build();
-        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Agent, "Hello", DateTime.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Agent, "Hello", TestClock.UtcNow);
         ticket.ClearDomainEvents();
 
         ticket.Close();
@@ -436,7 +436,7 @@ public class TicketTests
     public void GetTimeToFirstResponse_WithOnlyCustomerMessage_ReturnsNull()
     {
         var ticket = new TicketBuilder().Build();
-        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", DateTime.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), UserId.NewId(), TicketMessageSenderType.Customer, "Hi", TestClock.UtcNow);
 
         ticket.GetTimeToFirstResponse().ShouldBeNull();
     }

@@ -65,7 +65,7 @@ public class WalletCheckoutPaymentStrategyTests : HandlerTestBase
     private static global::Domain.Wallet.Aggregates.Wallet NewFundedWallet(UserId userId, decimal amount = 500_000m)
     {
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
-        wallet.Credit(Money.Create(amount), "seed", Guid.NewGuid().ToString("N"), DateTime.UtcNow);
+        wallet.Credit(Money.Create(amount), "seed", Guid.NewGuid().ToString("N"), TestClock.UtcNow);
         wallet.ClearDomainEvents();
         return wallet;
     }
@@ -161,7 +161,7 @@ public class WalletCheckoutPaymentStrategyTests : HandlerTestBase
         var userId = UserId.NewId();
         var order = NewOrder(userId);
         var wallet = NewFundedWallet(userId);
-        wallet.Freeze("fraud", UserId.NewId(), DateTime.UtcNow);
+        wallet.Freeze("fraud", UserId.NewId(), TestClock.UtcNow);
         wallet.ClearDomainEvents();
         _walletRepository.HasIdempotencyKeyAsync(Arg.Any<UserId>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(false);

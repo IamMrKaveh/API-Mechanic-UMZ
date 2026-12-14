@@ -67,7 +67,7 @@ public class DeleteBrandHandlerTests : HandlerTestBase
     public async Task Handle_WhenBrandAlreadyDeactivated_ThrowsBrandAlreadyDeactivatedException()
     {
         var brand = await new BrandBuilder().BuildAsync();
-        brand.Deactivate(DateTime.UtcNow);
+        brand.Deactivate(TestClock.UtcNow);
         _brandRepository
             .GetByIdAsync(Arg.Any<BrandId>(), Arg.Any<CancellationToken>())
             .Returns(brand);

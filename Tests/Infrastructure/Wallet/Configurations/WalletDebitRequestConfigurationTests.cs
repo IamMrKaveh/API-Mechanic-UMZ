@@ -48,7 +48,7 @@ public class WalletDebitRequestConfigurationTests(PostgresContainerFixture fixtu
     {
         var owner = await SeedActiveUserAsync();
         var wallet = new WalletBuilder().WithOwnerId(owner.Id).Build();
-        wallet.Credit(Money.Create(openingBalance, "IRT"), "seed", "seed-ref", DateTime.UtcNow);
+        wallet.Credit(Money.Create(openingBalance, "IRT"), "seed", "seed-ref", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
         wallet.CreateDebitRequest(
             requestId,
@@ -57,7 +57,7 @@ public class WalletDebitRequestConfigurationTests(PostgresContainerFixture fixtu
             description,
             owner.Id,
             expiry ?? TimeSpan.FromHours(24),
-            DateTime.UtcNow);
+            TestClock.UtcNow);
         wallet.ClearDomainEvents();
 
         await _context.Wallets.AddAsync(wallet);
@@ -132,7 +132,7 @@ public class WalletDebitRequestConfigurationTests(PostgresContainerFixture fixtu
     {
         var (wallet, request) = await SeedPendingRequestAsync();
         var loadedWallet = await _context.Wallets.FirstAsync(w => w.Id == wallet.Id);
-        loadedWallet.ApproveDebitRequest(request.Id, loadedWallet.OwnerId, DateTime.UtcNow);
+        loadedWallet.ApproveDebitRequest(request.Id, loadedWallet.OwnerId, TestClock.UtcNow);
         _context.Wallets.Update(loadedWallet);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
@@ -149,7 +149,7 @@ public class WalletDebitRequestConfigurationTests(PostgresContainerFixture fixtu
     {
         var (wallet, request) = await SeedPendingRequestAsync();
         var loadedWallet = await _context.Wallets.FirstAsync(w => w.Id == wallet.Id);
-        loadedWallet.RejectDebitRequest(request.Id, loadedWallet.OwnerId, "not authorized", DateTime.UtcNow);
+        loadedWallet.RejectDebitRequest(request.Id, loadedWallet.OwnerId, "not authorized", TestClock.UtcNow);
         _context.Wallets.Update(loadedWallet);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
@@ -165,7 +165,7 @@ public class WalletDebitRequestConfigurationTests(PostgresContainerFixture fixtu
     {
         var (wallet, request) = await SeedPendingRequestAsync();
         var loadedWallet = await _context.Wallets.FirstAsync(w => w.Id == wallet.Id);
-        loadedWallet.RejectDebitRequest(request.Id, loadedWallet.OwnerId, new string('x', 501), DateTime.UtcNow);
+        loadedWallet.RejectDebitRequest(request.Id, loadedWallet.OwnerId, new string('x', 501), TestClock.UtcNow);
         _context.Wallets.Update(loadedWallet);
 
         await Should.ThrowAsync<DbUpdateException>(async () => await _context.SaveChangesAsync());
@@ -176,7 +176,7 @@ public class WalletDebitRequestConfigurationTests(PostgresContainerFixture fixtu
     {
         var owner = await SeedActiveUserAsync();
         var wallet = new WalletBuilder().WithOwnerId(owner.Id).Build();
-        wallet.Credit(Money.Create(500_000m, "IRT"), "seed", "seed-ref", DateTime.UtcNow);
+        wallet.Credit(Money.Create(500_000m, "IRT"), "seed", "seed-ref", TestClock.UtcNow);
         wallet.CreateDebitRequest(
             WalletDebitRequestId.NewId(),
             Money.Create(100_000m, "IRT"),
@@ -184,7 +184,7 @@ public class WalletDebitRequestConfigurationTests(PostgresContainerFixture fixtu
             null,
             owner.Id,
             TimeSpan.FromHours(1),
-            DateTime.UtcNow);
+            TestClock.UtcNow);
         wallet.ClearDomainEvents();
 
         await _context.Wallets.AddAsync(wallet);
@@ -197,7 +197,7 @@ public class WalletDebitRequestConfigurationTests(PostgresContainerFixture fixtu
     {
         var owner = await SeedActiveUserAsync();
         var wallet = new WalletBuilder().WithOwnerId(owner.Id).Build();
-        wallet.Credit(Money.Create(500_000m, "IRT"), "seed", "seed-ref", DateTime.UtcNow);
+        wallet.Credit(Money.Create(500_000m, "IRT"), "seed", "seed-ref", TestClock.UtcNow);
         wallet.CreateDebitRequest(
             WalletDebitRequestId.NewId(),
             Money.Create(100_000m, "IRT"),
@@ -205,7 +205,7 @@ public class WalletDebitRequestConfigurationTests(PostgresContainerFixture fixtu
             new string('d', 1001),
             owner.Id,
             TimeSpan.FromHours(1),
-            DateTime.UtcNow);
+            TestClock.UtcNow);
         wallet.ClearDomainEvents();
 
         await _context.Wallets.AddAsync(wallet);

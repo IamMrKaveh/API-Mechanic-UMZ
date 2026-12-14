@@ -61,7 +61,7 @@ public class AdminWalletControllerTests
         var request = new GetWalletsOverviewRequest(Search: "ali", Page: 1, PageSize: 20);
         var paged = new PaginatedResult<WalletOverviewDto>
         {
-            Items = [new WalletOverviewDto(Guid.NewGuid(), Guid.NewGuid(), "Ali", "a@x.com", 1000, 0, 1000, true, null, DateTime.UtcNow, null)],
+            Items = [new WalletOverviewDto(Guid.NewGuid(), Guid.NewGuid(), "Ali", "a@x.com", 1000, 0, 1000, true, null, TestClock.UtcNow, null)],
             TotalCount = 1,
             Page = 1,
             PageSize = 20
@@ -85,7 +85,7 @@ public class AdminWalletControllerTests
     public async Task GetStatistics_SendsQuery_AndReturnsOk()
     {
         // Arrange
-        var expected = new WalletStatisticsDto(100000, 0, 100000, 10, 0, 10, 5000, 2000, 0, 0, 0, DateTime.UtcNow);
+        var expected = new WalletStatisticsDto(100000, 0, 100000, 10, 0, 10, 5000, 2000, 0, 0, 0, TestClock.UtcNow);
 
         _mediator.Send(Arg.Any<GetWalletStatisticsQuery>(), Arg.Any<CancellationToken>())
             .Returns(ServiceResult<WalletStatisticsDto>.Success(expected));
@@ -126,7 +126,7 @@ public class AdminWalletControllerTests
         var request = new GetAdminWalletLedgerRequest(Page: 1, PageSize: 10);
         var paged = new PaginatedResult<WalletLedgerEntryDto>
         {
-            Items = [new WalletLedgerEntryDto(Guid.NewGuid(), Guid.NewGuid(), userId, 1000, 1000, "Credit", "Admin", Guid.NewGuid(), null, DateTime.UtcNow, false)],
+            Items = [new WalletLedgerEntryDto(Guid.NewGuid(), Guid.NewGuid(), userId, 1000, 1000, "Credit", "Admin", Guid.NewGuid(), null, TestClock.UtcNow, false)],
             TotalCount = 1,
             Page = 1,
             PageSize = 10

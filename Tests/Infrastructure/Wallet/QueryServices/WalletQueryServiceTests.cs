@@ -51,7 +51,7 @@ public class WalletQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
 
         var wallet = new WalletBuilder().WithOwnerId(user.Id).Build();
         if (initialCredit > 0)
-            wallet.Credit(Money.Create(initialCredit, "IRT"), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow);
+            wallet.Credit(Money.Create(initialCredit, "IRT"), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow);
         wallet.ClearDomainEvents();
         _context.Wallets.Add(wallet);
 
@@ -96,9 +96,7 @@ public class WalletQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     {
         var (user, wallet) = await SeedUserAndWalletAsync();
         await AddLedgerEntryAsync(wallet, user.Id, 100_000m, 100_000m, isCredit: true, description: "first");
-        await Task.Delay(20);
         await AddLedgerEntryAsync(wallet, user.Id, 30_000m, 70_000m, isCredit: false, description: "second");
-        await Task.Delay(20);
         await AddLedgerEntryAsync(wallet, user.Id, 50_000m, 120_000m, isCredit: true, description: "third");
         _context.ChangeTracker.Clear();
 
@@ -282,7 +280,7 @@ public class WalletQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     public async Task GetOverviewPageAsync_ReturnsUserWalletsWithBalancesReservationsAndFullName()
     {
         var (user, wallet) = await SeedUserAndWalletAsync("Reza", "Kazemi", "09121213000", initialCredit: 500_000m);
-        wallet.CreateReservation(WalletReservationId.NewId(), Money.Create(100_000m, "IRT"), "test", DateTime.UtcNow);
+        wallet.CreateReservation(WalletReservationId.NewId(), Money.Create(100_000m, "IRT"), "test", TestClock.UtcNow);
         wallet.ClearDomainEvents();
         _context.Wallets.Update(wallet);
         await _context.SaveChangesAsync();
@@ -353,7 +351,7 @@ public class WalletQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     {
         var (activeUser, _) = await SeedUserAndWalletAsync(phone: "09121217001");
         var (frozenUser, frozenWallet) = await SeedUserAndWalletAsync(phone: "09121217002");
-        frozenWallet.Freeze("suspicious", UserId.NewId(), DateTime.UtcNow);
+        frozenWallet.Freeze("suspicious", UserId.NewId(), TestClock.UtcNow);
         _context.Wallets.Update(frozenWallet);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
@@ -387,7 +385,7 @@ public class WalletQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
         var (_, wallet1) = await SeedUserAndWalletAsync(phone: "09121218001", initialCredit: 100_000m);
         var (_, wallet2) = await SeedUserAndWalletAsync(phone: "09121218002", initialCredit: 200_000m);
         var (_, wallet3) = await SeedUserAndWalletAsync(phone: "09121218003", initialCredit: 50_000m);
-        wallet3.Freeze("audit", UserId.NewId(), DateTime.UtcNow);
+        wallet3.Freeze("audit", UserId.NewId(), TestClock.UtcNow);
         _context.Wallets.Update(wallet3);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
@@ -408,7 +406,7 @@ public class WalletQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
         var openAlert = new WalletFraudAlertBuilder().WithUserId(user.Id).WithWalletId(wallet.Id).Build();
         openAlert.ClearDomainEvents();
         var reviewedAlert = new WalletFraudAlertBuilder().WithUserId(user.Id).WithWalletId(wallet.Id).Build();
-        reviewedAlert.MarkAsReviewed(UserId.NewId(), "ok", DateTime.UtcNow);
+        reviewedAlert.MarkAsReviewed(UserId.NewId(), "ok", TestClock.UtcNow);
         reviewedAlert.ClearDomainEvents();
 
         _context.Set<WalletFraudAlert>().AddRange(openAlert, reviewedAlert);

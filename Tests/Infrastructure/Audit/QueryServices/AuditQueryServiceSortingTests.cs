@@ -100,7 +100,6 @@ public class AuditQueryServiceSortingTests(PostgresContainerFixture fixture) : I
 
         foreach (var log in logs)
         {
-            await Task.Delay(2);
             _context.AuditLogs.Add(log);
         }
 

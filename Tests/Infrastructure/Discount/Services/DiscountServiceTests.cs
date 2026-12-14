@@ -19,7 +19,7 @@ public class DiscountServiceTests : HandlerTestBase
 
     public DiscountServiceTests()
     {
-        DateTimeProvider.UtcNow.Returns(_ => DateTime.UtcNow);
+        DateTimeProvider.UtcNow.Returns(_ => TestClock.UtcNow);
         _sut = new DiscountService(_discountRepository, AuditService, DateTimeProvider);
     }
 
@@ -52,7 +52,7 @@ public class DiscountServiceTests : HandlerTestBase
     {
         var discount = new DiscountCodeBuilder()
             .WithCode("EXPIRED10")
-            .WithExpiresAt(DateTime.UtcNow.AddMinutes(-1))
+            .WithExpiresAt(TestClock.UtcNow.AddMinutes(-1))
             .Build();
 
         _discountRepository
@@ -82,7 +82,7 @@ public class DiscountServiceTests : HandlerTestBase
     public async Task ApplyDiscountAsync_WhenCodeIsInactive_ReturnsFailure()
     {
         var discount = new DiscountCodeBuilder().WithCode("OFF10").Build();
-        discount.Deactivate(DateTime.UtcNow);
+        discount.Deactivate(TestClock.UtcNow);
 
         _discountRepository
             .GetByCodeAsync("OFF10", Arg.Any<CancellationToken>())

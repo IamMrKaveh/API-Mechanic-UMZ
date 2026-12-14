@@ -59,11 +59,11 @@ public class WalletTransferQueryServiceTests(PostgresContainerFixture fixture) :
             .Build();
 
         if (finalStatus == WalletTransferStatus.Completed)
-            transfer.MarkCompleted(DateTime.UtcNow);
+            transfer.MarkCompleted(TestClock.UtcNow);
         else if (finalStatus == WalletTransferStatus.Cancelled)
-            transfer.Cancel(fromUserId, DateTime.UtcNow);
+            transfer.Cancel(fromUserId, TestClock.UtcNow);
         else if (finalStatus == WalletTransferStatus.Failed)
-            transfer.MarkFailed("simulated failure", DateTime.UtcNow);
+            transfer.MarkFailed("simulated failure", TestClock.UtcNow);
 
         transfer.ClearDomainEvents();
         _context.Set<WalletTransfer>().Add(transfer);
@@ -108,9 +108,7 @@ public class WalletTransferQueryServiceTests(PostgresContainerFixture fixture) :
         var receiver = await SeedUserAsync("B", "Two", "09121231002");
 
         var older = await SeedTransferAsync(sender.Id, receiver.Id, 10_000m);
-        await Task.Delay(20);
         var middle = await SeedTransferAsync(sender.Id, receiver.Id, 20_000m);
-        await Task.Delay(20);
         var newest = await SeedTransferAsync(sender.Id, receiver.Id, 30_000m);
         _context.ChangeTracker.Clear();
 
@@ -170,10 +168,10 @@ public class WalletTransferQueryServiceTests(PostgresContainerFixture fixture) :
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletTransfers\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddDays(-5), older.Id.Value);
+            TestClock.UtcNow.AddDays(-5), older.Id.Value);
         _context.ChangeTracker.Clear();
 
-        var filter = new WalletTransferFilter { FromDate = DateTime.UtcNow.AddDays(-1) };
+        var filter = new WalletTransferFilter { FromDate = TestClock.UtcNow.AddDays(-1) };
 
         var result = await _sut.GetTransfersPageAsync(1, 20, filter, CancellationToken.None);
 
@@ -190,7 +188,6 @@ public class WalletTransferQueryServiceTests(PostgresContainerFixture fixture) :
         for (var i = 0; i < 5; i++)
         {
             await SeedTransferAsync(sender.Id, receiver.Id, 10_000m * (i + 1));
-            await Task.Delay(5);
         }
         _context.ChangeTracker.Clear();
 

@@ -30,11 +30,11 @@ public class WishlistTests
     [Fact]
     public void Create_SetsCreatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new WishlistBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
     }
@@ -71,7 +71,7 @@ public class WishlistTests
     public void Create_WithNullUserId_ThrowsArgumentNullException()
     {
         var ex = Should.Throw<ArgumentNullException>(
-            () => WishlistAggregate.Create(null!, ProductId.NewId(), DateTime.UtcNow));
+            () => WishlistAggregate.Create(null!, ProductId.NewId(), TestClock.UtcNow));
 
         ex.ParamName.ShouldBe("userId");
     }
@@ -80,7 +80,7 @@ public class WishlistTests
     public void Create_WithNullProductId_ThrowsArgumentNullException()
     {
         var ex = Should.Throw<ArgumentNullException>(
-            () => WishlistAggregate.Create(UserId.NewId(), null!, DateTime.UtcNow));
+            () => WishlistAggregate.Create(UserId.NewId(), null!, TestClock.UtcNow));
 
         ex.ParamName.ShouldBe("productId");
     }

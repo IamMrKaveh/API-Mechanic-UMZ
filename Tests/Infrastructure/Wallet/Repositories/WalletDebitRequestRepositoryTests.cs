@@ -72,13 +72,13 @@ public class WalletDebitRequestRepositoryTests(PostgresContainerFixture fixture)
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletDebitRequests\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddMinutes(-30), first.Id.Value);
+            TestClock.UtcNow.AddMinutes(-30), first.Id.Value);
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletDebitRequests\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddMinutes(-15), second.Id.Value);
+            TestClock.UtcNow.AddMinutes(-15), second.Id.Value);
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletDebitRequests\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddMinutes(-1), third.Id.Value);
+            TestClock.UtcNow.AddMinutes(-1), third.Id.Value);
 
         _context.ChangeTracker.Clear();
 
@@ -97,7 +97,7 @@ public class WalletDebitRequestRepositoryTests(PostgresContainerFixture fixture)
         await SeedAdditionalCreditAsync(wallet, 200_000m);
         var toApprove = SeedAdditionalDebitRequestForWallet(wallet, owner.Id, amount: 30_000m);
 
-        wallet.ApproveDebitRequest(toApprove.Id, owner.Id, DateTime.UtcNow);
+        wallet.ApproveDebitRequest(toApprove.Id, owner.Id, TestClock.UtcNow);
         _context.Wallets.Update(wallet);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
@@ -127,16 +127,16 @@ public class WalletDebitRequestRepositoryTests(PostgresContainerFixture fixture)
 
         var newPending = SeedAdditionalDebitRequestForWallet(wallet, owner.Id, amount: 30_000m);
         var toApprove = SeedAdditionalDebitRequestForWallet(wallet, owner.Id, amount: 40_000m);
-        wallet.ApproveDebitRequest(toApprove.Id, owner.Id, DateTime.UtcNow);
+        wallet.ApproveDebitRequest(toApprove.Id, owner.Id, TestClock.UtcNow);
         _context.Wallets.Update(wallet);
         await _context.SaveChangesAsync();
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletDebitRequests\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddMinutes(-30), oldPending.Id.Value);
+            TestClock.UtcNow.AddMinutes(-30), oldPending.Id.Value);
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletDebitRequests\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddMinutes(-1), newPending.Id.Value);
+            TestClock.UtcNow.AddMinutes(-1), newPending.Id.Value);
 
         _context.ChangeTracker.Clear();
 
@@ -151,7 +151,7 @@ public class WalletDebitRequestRepositoryTests(PostgresContainerFixture fixture)
     public async Task GetPendingByOwnerAsync_WhenOnlyNonPendingExist_ReturnsEmpty()
     {
         var (owner, wallet, request) = await SeedWalletAndDebitRequestAsync(amount: 20_000m);
-        wallet.CancelDebitRequest(request.Id, owner.Id, DateTime.UtcNow);
+        wallet.CancelDebitRequest(request.Id, owner.Id, TestClock.UtcNow);
         _context.Wallets.Update(wallet);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
@@ -182,7 +182,7 @@ public class WalletDebitRequestRepositoryTests(PostgresContainerFixture fixture)
         await _context.Users.AddAsync(owner);
 
         var wallet = new WalletBuilder().WithOwnerId(owner.Id).Build();
-        wallet.Credit(Money.Create(amount + 1_000_000m, "IRT"), "seed-credit", $"seed-{Guid.NewGuid():N}", DateTime.UtcNow);
+        wallet.Credit(Money.Create(amount + 1_000_000m, "IRT"), "seed-credit", $"seed-{Guid.NewGuid():N}", TestClock.UtcNow);
         wallet.ClearDomainEvents();
         await _context.Wallets.AddAsync(wallet);
         await _context.SaveChangesAsync();
@@ -194,7 +194,7 @@ public class WalletDebitRequestRepositoryTests(PostgresContainerFixture fixture)
             description: null,
             requestedBy: owner.Id,
             expiryDuration: TimeSpan.FromHours(1),
-            now: DateTime.UtcNow);
+            now: TestClock.UtcNow);
 
         wallet.ClearDomainEvents();
         _context.Wallets.Update(wallet);
@@ -215,7 +215,7 @@ public class WalletDebitRequestRepositoryTests(PostgresContainerFixture fixture)
             description: null,
             requestedBy: requestedBy,
             expiryDuration: TimeSpan.FromHours(1),
-            now: DateTime.UtcNow);
+            now: TestClock.UtcNow);
 
         wallet.ClearDomainEvents();
         _context.Wallets.Update(wallet);
@@ -224,7 +224,7 @@ public class WalletDebitRequestRepositoryTests(PostgresContainerFixture fixture)
 
     private Task SeedAdditionalCreditAsync(Wallets wallet, decimal amount)
     {
-        wallet.Credit(Money.Create(amount, "IRT"), "extra-credit", $"seed-{Guid.NewGuid():N}", DateTime.UtcNow);
+        wallet.Credit(Money.Create(amount, "IRT"), "extra-credit", $"seed-{Guid.NewGuid():N}", TestClock.UtcNow);
         wallet.ClearDomainEvents();
         _context.Wallets.Update(wallet);
         return Task.CompletedTask;

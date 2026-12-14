@@ -79,7 +79,7 @@ public class WalletFraudAlertRepositoryTests(PostgresContainerFixture fixture) :
         var reviewer = UserId.NewId();
         var loaded = await _sut.GetByIdAsync(alert.Id);
         loaded.ShouldNotBeNull();
-        loaded!.MarkAsReviewed(reviewer, "checked manually", DateTime.UtcNow);
+        loaded!.MarkAsReviewed(reviewer, "checked manually", TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();
@@ -105,7 +105,7 @@ public class WalletFraudAlertRepositoryTests(PostgresContainerFixture fixture) :
         var reviewer = UserId.NewId();
         var loaded = await _sut.GetByIdAsync(alert.Id);
         loaded.ShouldNotBeNull();
-        loaded!.Dismiss(reviewer, "false positive", DateTime.UtcNow);
+        loaded!.Dismiss(reviewer, "false positive", TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();
@@ -152,7 +152,7 @@ public class WalletFraudAlertRepositoryTests(PostgresContainerFixture fixture) :
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletFraudAlerts\" SET \"TriggeredAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddHours(-2), alert.Id.Value);
+            TestClock.UtcNow.AddHours(-2), alert.Id.Value);
 
         _context.ChangeTracker.Clear();
 
@@ -169,7 +169,7 @@ public class WalletFraudAlertRepositoryTests(PostgresContainerFixture fixture) :
             .WithWalletId(walletId)
             .WithRuleName("VelocityRule")
             .Build();
-        alert.Dismiss(UserId.NewId(), "handled", DateTime.UtcNow);
+        alert.Dismiss(UserId.NewId(), "handled", TestClock.UtcNow);
         alert.ClearDomainEvents();
 
         await _sut.AddAsync(alert);

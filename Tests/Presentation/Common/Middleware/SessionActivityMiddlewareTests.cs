@@ -149,7 +149,7 @@ public class SessionActivityMiddlewareTests : HandlerTestBase
         var revoked = new UserSessionBuilder()
             .WithId(SessionId.From(sessionId))
             .Build();
-        revoked.Revoke(DateTime.UtcNow);
+        revoked.Revoke(TestClock.UtcNow);
         _sessions.GetByIdAsync(Arg.Any<SessionId>(), Arg.Any<CancellationToken>())
             .Returns(revoked);
         var sut = BuildSut(_ => Task.CompletedTask);

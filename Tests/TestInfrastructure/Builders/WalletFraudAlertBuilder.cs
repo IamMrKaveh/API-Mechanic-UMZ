@@ -48,5 +48,5 @@ public WalletFraudAlertBuilder WithMetadata(string? metadata)
 }
 
 public WalletFraudAlert Build(DateTime? now = null) =>
-    WalletFraudAlert.Raise(_walletId, _userId, _ruleName, _severity, _description, now ?? DateTime.UtcNow, _metadata);
+    WalletFraudAlert.Raise(_walletId, _userId, _ruleName, _severity, _description, now ?? TestClock.UtcNow, _metadata);
 }

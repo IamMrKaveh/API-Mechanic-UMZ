@@ -46,11 +46,11 @@ public class WalletReservationExpiryJobTests(PostgresContainerFixture fixture) :
     {
         var user = await SeedUserAsync();
         var wallet = new WalletBuilder().WithOwnerId(user.Id).Build();
-        wallet.Credit(Money.Create(1_000_000m, "IRT"), "seed", $"seed-{Guid.NewGuid():N}", DateTime.UtcNow);
+        wallet.Credit(Money.Create(1_000_000m, "IRT"), "seed", $"seed-{Guid.NewGuid():N}", TestClock.UtcNow);
         var reservationId = WalletReservationId.NewId();
-        wallet.CreateReservation(reservationId, Money.Create(100_000m, "IRT"), "test-hold", DateTime.UtcNow, expiresAt);
+        wallet.CreateReservation(reservationId, Money.Create(100_000m, "IRT"), "test-hold", TestClock.UtcNow, expiresAt);
         if (releaseBeforeSave)
-            wallet.ReleaseReservation(reservationId, DateTime.UtcNow);
+            wallet.ReleaseReservation(reservationId, TestClock.UtcNow);
         wallet.ClearDomainEvents();
         Context.Wallets.Add(wallet);
         await Context.SaveChangesAsync();

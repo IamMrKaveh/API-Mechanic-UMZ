@@ -25,7 +25,7 @@ public class FraudAlertCriticalFreezeHandlerTests : HandlerTestBase
         "HighAmountRule",
         severity,
         "برداشت سنگین در بازه‌ی زمانی کوتاه",
-        DateTime.UtcNow);
+        TestClock.UtcNow);
 
     [Theory]
     [InlineData(FraudAlertSeverity.Low)]

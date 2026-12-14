@@ -85,15 +85,20 @@ public class OutboxProcessingJobTests
     public async Task ExecuteAsync_WhenLockNotAcquired_DoesNotCallOutboxProcessor()
     {
         var ctx = BuildContext();
+        var lockAttempted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         ctx.DistributedLock
             .AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<ILockHandle?>(null));
+            .Returns(_ =>
+            {
+                lockAttempted.TrySetResult();
+                return Task.FromResult<ILockHandle?>(null);
+            });
 
         var job = new OutboxProcessingJob(ctx.ScopeFactory, ctx.Logger);
 
         _ = Task.Run(async () =>
         {
-            await Task.Delay(50);
+            await lockAttempted.Task;
             ctx.Cts.Cancel();
         });
 

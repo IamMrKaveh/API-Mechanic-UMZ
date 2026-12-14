@@ -83,7 +83,7 @@ public class VerifyOtpHandlerTests : HandlerTestBase
         _sessionService
             .CreateSessionAsync(Arg.Any<UserId>(), Arg.Any<IpAddress>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(ServiceResult<RefreshTokenResult>.Success(
-                new RefreshTokenResult(Guid.NewGuid(), RefreshTokens.Generate().Value, DateTime.UtcNow.AddDays(30), userId)));
+                new RefreshTokenResult(Guid.NewGuid(), RefreshTokens.Generate().Value, TestClock.UtcNow.AddDays(30), userId)));
 
         _jwtTokenGenerator
             .GenerateAccessToken(Arg.Any<Users>(), Arg.Any<SessionId>())
@@ -473,7 +473,7 @@ public class VerifyOtpHandlerTests : HandlerTestBase
         _sessionService
             .CreateSessionAsync(Arg.Any<UserId>(), Arg.Any<IpAddress>(), Arg.Any<string?>(), Arg.Any<CancellationToken>())
             .Returns(ServiceResult<RefreshTokenResult>.Success(
-                new RefreshTokenResult(newSessionId, RefreshTokens.Generate().Value, DateTime.UtcNow.AddDays(30), user.Id.Value)));
+                new RefreshTokenResult(newSessionId, RefreshTokens.Generate().Value, TestClock.UtcNow.AddDays(30), user.Id.Value)));
 
         _jwtTokenGenerator
             .GenerateAccessToken(Arg.Any<Users>(), Arg.Any<SessionId>())

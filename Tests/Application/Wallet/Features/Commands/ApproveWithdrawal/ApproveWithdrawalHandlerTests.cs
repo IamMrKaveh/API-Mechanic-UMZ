@@ -63,7 +63,7 @@ public sealed class ApproveWithdrawalHandlerTests : HandlerTestBase
         var adminId = UserId.NewId();
         CurrentUserService.UserId.Returns(adminId.Value);
         var withdrawal = new WalletWithdrawalRequestBuilder().Build();
-        withdrawal.Approve(adminId, DateTime.UtcNow);
+        withdrawal.Approve(adminId, TestClock.UtcNow);
         _withdrawalRepository.GetByIdForUpdateAsync(Arg.Any<WalletWithdrawalRequestId>(), Arg.Any<CancellationToken>())
             .Returns(withdrawal);
 

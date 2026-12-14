@@ -88,7 +88,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     {
         var persisted = await PersistTypeAsync("size", "Size");
 
-        persisted.MarkAsDeleted(deletedBy: null, now: DateTime.UtcNow);
+        persisted.MarkAsDeleted(deletedBy: null, now: TestClock.UtcNow);
         _context.AttributeTypes.Update(persisted);
         await _context.SaveChangesAsync();
 
@@ -104,8 +104,8 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task GetAttributeTypeWithValuesAsync_WhenTypeHasValues_IncludesValuesCollection()
     {
         var type = await BuildTypeAsync("color", "Color");
-        type.AddValue("red", "Red", DateTime.UtcNow);
-        type.AddValue("blue", "Blue", DateTime.UtcNow);
+        type.AddValue("red", "Red", TestClock.UtcNow);
+        type.AddValue("blue", "Blue", TestClock.UtcNow);
         _context.AttributeTypes.Add(type);
         await _context.SaveChangesAsync();
 
@@ -132,7 +132,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task GetAttributeValueByIdAsync_WhenValueExists_ReturnsValueWithAttributeType()
     {
         var type = await BuildTypeAsync("color", "Color");
-        var addedValue = type.AddValue("red", "Red", DateTime.UtcNow, "#FF0000");
+        var addedValue = type.AddValue("red", "Red", TestClock.UtcNow, "#FF0000");
         _context.AttributeTypes.Add(type);
         await _context.SaveChangesAsync();
 
@@ -163,9 +163,9 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task GetAttributeValuesByIdsAsync_WithMatchingIds_ReturnsMatchingValues()
     {
         var type = await BuildTypeAsync("color", "Color");
-        var red = type.AddValue("red", "Red", DateTime.UtcNow);
-        var blue = type.AddValue("blue", "Blue", DateTime.UtcNow);
-        var green = type.AddValue("green", "Green", DateTime.UtcNow);
+        var red = type.AddValue("red", "Red", TestClock.UtcNow);
+        var blue = type.AddValue("blue", "Blue", TestClock.UtcNow);
+        var green = type.AddValue("green", "Green", TestClock.UtcNow);
         _context.AttributeTypes.Add(type);
         await _context.SaveChangesAsync();
 
@@ -185,7 +185,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task GetAttributeValuesByIdsAsync_WithEmptyIdList_ReturnsEmpty()
     {
         var type = await BuildTypeAsync("color", "Color");
-        type.AddValue("red", "Red", DateTime.UtcNow);
+        type.AddValue("red", "Red", TestClock.UtcNow);
         _context.AttributeTypes.Add(type);
         await _context.SaveChangesAsync();
 
@@ -216,7 +216,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
         var alive = await PersistTypeAsync("color", "Color", sortOrder: 1);
         var deleted = await PersistTypeAsync("size", "Size", sortOrder: 2);
 
-        deleted.MarkAsDeleted(deletedBy: null, now: DateTime.UtcNow);
+        deleted.MarkAsDeleted(deletedBy: null, now: TestClock.UtcNow);
         _context.AttributeTypes.Update(deleted);
         await _context.SaveChangesAsync();
 
@@ -233,12 +233,12 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task GetAllAttributeTypesAsync_IncludesValuesForEachType()
     {
         var color = await BuildTypeAsync("color", "Color", sortOrder: 1);
-        color.AddValue("red", "Red", DateTime.UtcNow);
-        color.AddValue("blue", "Blue", DateTime.UtcNow);
+        color.AddValue("red", "Red", TestClock.UtcNow);
+        color.AddValue("blue", "Blue", TestClock.UtcNow);
         _context.AttributeTypes.Add(color);
 
         var size = await BuildTypeAsync("size", "Size", sortOrder: 2);
-        size.AddValue("small", "Small", DateTime.UtcNow);
+        size.AddValue("small", "Small", TestClock.UtcNow);
         _context.AttributeTypes.Add(size);
 
         await _context.SaveChangesAsync();
@@ -296,7 +296,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task AttributeValueExistsAsync_WhenValueExistsForType_ReturnsTrue()
     {
         var type = await BuildTypeAsync("color", "Color");
-        type.AddValue("red", "Red", DateTime.UtcNow);
+        type.AddValue("red", "Red", TestClock.UtcNow);
         _context.AttributeTypes.Add(type);
         await _context.SaveChangesAsync();
 
@@ -312,7 +312,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task AttributeValueExistsAsync_WhenValueDoesNotExistForType_ReturnsFalse()
     {
         var type = await BuildTypeAsync("color", "Color");
-        type.AddValue("red", "Red", DateTime.UtcNow);
+        type.AddValue("red", "Red", TestClock.UtcNow);
         _context.AttributeTypes.Add(type);
         await _context.SaveChangesAsync();
 
@@ -328,7 +328,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task AttributeValueExistsAsync_WhenValueExistsForDifferentType_ReturnsFalse()
     {
         var color = await BuildTypeAsync("color", "Color");
-        color.AddValue("red", "Red", DateTime.UtcNow);
+        color.AddValue("red", "Red", TestClock.UtcNow);
         _context.AttributeTypes.Add(color);
 
         var mood = await BuildTypeAsync("mood", "Mood");
@@ -348,7 +348,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task AttributeValueExistsAsync_WhenValueMatchesExcludedId_ReturnsFalse()
     {
         var type = await BuildTypeAsync("color", "Color");
-        var red = type.AddValue("red", "Red", DateTime.UtcNow);
+        var red = type.AddValue("red", "Red", TestClock.UtcNow);
         _context.AttributeTypes.Add(type);
         await _context.SaveChangesAsync();
 
@@ -383,8 +383,8 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task AddAttributeTypeAsync_WithValues_PersistsValuesCascade()
     {
         var type = await BuildTypeAsync("color", "Color");
-        type.AddValue("red", "Red", DateTime.UtcNow, "#FF0000", sortOrder: 1);
-        type.AddValue("blue", "Blue", DateTime.UtcNow, "#0000FF", sortOrder: 2);
+        type.AddValue("red", "Red", TestClock.UtcNow, "#FF0000", sortOrder: 1);
+        type.AddValue("blue", "Blue", TestClock.UtcNow, "#0000FF", sortOrder: 2);
 
         await _sut.AddAttributeTypeAsync(type);
         await _context.SaveChangesAsync();
@@ -412,7 +412,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
         checker.IsUniqueAsync(Arg.Any<string>(), Arg.Any<AttributeTypeId?>(), Arg.Any<CancellationToken>())
             .Returns(true);
 
-        await persisted.Update("shade", "Shade", 42, false, checker, DateTime.UtcNow);
+        await persisted.Update("shade", "Shade", 42, false, checker, TestClock.UtcNow);
 
         await _sut.UpdateAttributeTypeAsync(persisted);
         await _context.SaveChangesAsync();
@@ -467,7 +467,7 @@ public class AttributeRepositoryTests(PostgresContainerFixture fixture) : IAsync
     public async Task DeleteAttributeValueAsync_WithExistingValue_DeactivatesValue()
     {
         var type = await BuildTypeAsync("color", "Color");
-        var red = type.AddValue("red", "Red", DateTime.UtcNow);
+        var red = type.AddValue("red", "Red", TestClock.UtcNow);
         _context.AttributeTypes.Add(type);
         await _context.SaveChangesAsync();
 

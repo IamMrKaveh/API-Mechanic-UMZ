@@ -29,7 +29,7 @@ public class BrandDtosTests
     {
         var id = Guid.NewGuid();
         var categoryId = Guid.NewGuid();
-        var createdAt = DateTime.UtcNow;
+        var createdAt = TestClock.UtcNow;
         var dto = new BrandDetailDto
         {
             Id = id,

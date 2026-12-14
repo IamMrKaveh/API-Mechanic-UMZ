@@ -52,7 +52,7 @@ public class CommitStockForOrderHandlerTests : HandlerTestBase
     public async Task Handle_WithReservedInventory_ConfirmsReservationAndReturnsSuccess()
     {
         var inv = new InventoryBuilder().WithInitialStock(10).Build();
-        InventoryDomainService.Reserve(inv, StockQuantity.Create(4), "ORDER-2", DateTime.UtcNow).ShouldBeSuccess();
+        InventoryDomainService.Reserve(inv, StockQuantity.Create(4), "ORDER-2", TestClock.UtcNow).ShouldBeSuccess();
 
         _inventoryRepository
             .GetByVariantIdWithLedgerAsync(inv.VariantId, Arg.Any<CancellationToken>())

@@ -65,7 +65,7 @@ public class DebitWalletHandlerTests : HandlerTestBase
     {
         var wallet = new WalletBuilder().WithOwnerId(UserId.From(ownerId)).Build();
         if (balance > 0)
-            wallet.Credit(Money.Create(balance), "initial-fund", "seed-ref", DateTime.UtcNow);
+            wallet.Credit(Money.Create(balance), "initial-fund", "seed-ref", TestClock.UtcNow);
         return wallet;
     }
 
@@ -166,7 +166,7 @@ public class DebitWalletHandlerTests : HandlerTestBase
     {
         var command = ValidCommand(amount: 10_000m);
         var wallet = FundedWallet(command.UserId, balance: 100_000m);
-        wallet.Freeze("compliance-hold", UserId.NewId(), DateTime.UtcNow);
+        wallet.Freeze("compliance-hold", UserId.NewId(), TestClock.UtcNow);
 
         _walletRepository
             .HasIdempotencyKeyAsync(Arg.Any<UserId>(), command.IdempotencyKey, Arg.Any<CancellationToken>())

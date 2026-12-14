@@ -118,11 +118,11 @@ public class JwtTokenGeneratorTests
     public void GenerateAccessToken_ExpiresApproximatelyAtConfiguredMinutes()
     {
         var user = BuildUser(isAdmin: false);
-        var before = DateTime.UtcNow;
+        var before = TestClock.UtcNow;
 
         var token = _sut.GenerateAccessToken(user, SessionId.NewId());
 
-        var after = DateTime.UtcNow;
+        var after = TestClock.UtcNow;
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(token);
 
         jwt.ValidTo.ShouldBeGreaterThanOrEqualTo(before.AddMinutes(TestAccessTokenExpirationMinutes).AddSeconds(-5));

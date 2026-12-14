@@ -90,7 +90,7 @@ public class InventoryServiceTests : HandlerTestBase
     public async Task ReleaseReservationAsync_WhenReserved_ReleasesAndSaves()
     {
         var inventory = NewInventory(stock: 10);
-        inventory.ReserveStock(StockQuantity.Create(4), "ORDER-7", DateTime.UtcNow);
+        inventory.ReserveStock(StockQuantity.Create(4), "ORDER-7", TestClock.UtcNow);
         _inventoryRepository.GetByVariantIdWithLedgerAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
             .Returns(inventory);
 
@@ -209,7 +209,7 @@ public class InventoryServiceTests : HandlerTestBase
     public async Task RollbackReservationsAsync_WhenReservationsExist_ReleasesThem()
     {
         var inventory = NewInventory(stock: 10);
-        inventory.ReserveStock(StockQuantity.Create(4), "ORDER-9", DateTime.UtcNow);
+        inventory.ReserveStock(StockQuantity.Create(4), "ORDER-9", TestClock.UtcNow);
         _inventoryRepository.GetByReferenceNumberAsync("ORDER-9", Arg.Any<CancellationToken>())
             .Returns([inventory]);
 
@@ -225,9 +225,9 @@ public class InventoryServiceTests : HandlerTestBase
     public async Task RollbackReservationsAsync_PassesReferenceNumberToRepository()
     {
         var matching = NewInventory(stock: 10);
-        matching.ReserveStock(StockQuantity.Create(4), "ORDER-9", DateTime.UtcNow);
+        matching.ReserveStock(StockQuantity.Create(4), "ORDER-9", TestClock.UtcNow);
         var other = NewInventory(stock: 10);
-        other.ReserveStock(StockQuantity.Create(3), "ORDER-OTHER", DateTime.UtcNow);
+        other.ReserveStock(StockQuantity.Create(3), "ORDER-OTHER", TestClock.UtcNow);
         _inventoryRepository.GetByReferenceNumberAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<string>() == "ORDER-9"
                 ? [matching]
@@ -247,7 +247,7 @@ public class InventoryServiceTests : HandlerTestBase
     public async Task RollbackReservationsAsync_WhenLedgerAndReservedMismatch_MarksReviewWithoutReleasingStock()
     {
         var inventory = NewInventory(stock: 10);
-        inventory.ReserveStock(StockQuantity.Create(4), "ORDER-MISMATCH", DateTime.UtcNow);
+        inventory.ReserveStock(StockQuantity.Create(4), "ORDER-MISMATCH", TestClock.UtcNow);
         inventory.ReservedQuantity.GetType().GetProperty("Value")!.SetValue(inventory.ReservedQuantity, 1);
         _inventoryRepository.GetByReferenceNumberAsync("ORDER-MISMATCH", Arg.Any<CancellationToken>())
             .Returns([inventory]);

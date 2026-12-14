@@ -24,8 +24,8 @@ public class GetDiscountsHandlerTests
     {
         var items = new List<DiscountCodeDto>
         {
-            new() { Id = Guid.NewGuid(), Code = "A10", DiscountType = "Percentage", DiscountValue = 10m, IsActive = true, IsRedeemable = true, CreatedAt = DateTime.UtcNow },
-            new() { Id = Guid.NewGuid(), Code = "B20", DiscountType = "FixedAmount", DiscountValue = 20_000m, IsActive = true, IsRedeemable = true, CreatedAt = DateTime.UtcNow }
+            new() { Id = Guid.NewGuid(), Code = "A10", DiscountType = "Percentage", DiscountValue = 10m, IsActive = true, IsRedeemable = true, CreatedAt = TestClock.UtcNow },
+            new() { Id = Guid.NewGuid(), Code = "B20", DiscountType = "FixedAmount", DiscountValue = 20_000m, IsActive = true, IsRedeemable = true, CreatedAt = TestClock.UtcNow }
         };
 
         _discountQueryService
@@ -146,7 +146,7 @@ public class GetDiscountsHandlerTests
     {
         var items = new List<DiscountCodeDto>
         {
-            new() { Id = Guid.NewGuid(), Code = "ONLY", DiscountType = "Percentage", DiscountValue = 5m, IsActive = true, IsRedeemable = true, CreatedAt = DateTime.UtcNow }
+            new() { Id = Guid.NewGuid(), Code = "ONLY", DiscountType = "Percentage", DiscountValue = 5m, IsActive = true, IsRedeemable = true, CreatedAt = TestClock.UtcNow }
         };
 
         _discountQueryService

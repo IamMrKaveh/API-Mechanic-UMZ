@@ -91,7 +91,7 @@ public class UpdateCartItemQuantityHandlerTests : HandlerTestBase
     {
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 1, isUnlimited: false);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 1, isUnlimited: false);
 
         CurrentUserService.UserId.Returns((Guid?)Guid.NewGuid());
         _variantRepository
@@ -114,7 +114,7 @@ public class UpdateCartItemQuantityHandlerTests : HandlerTestBase
     {
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 100);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 100);
 
         CurrentUserService.UserId.Returns((Guid?)Guid.NewGuid());
         _variantRepository
@@ -141,7 +141,7 @@ public class UpdateCartItemQuantityHandlerTests : HandlerTestBase
         var userId = UserId.NewId();
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 100);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 100);
         var cart = new CartBuilder().ForUser(userId).Build();
         new CartItemParametersBuilder().WithVariantId(variantId).WithQuantity(2).AddTo(cart);
         var expectedDto = new CartDetailDto { Id = cart.Id.Value, TotalItems = 7 };
@@ -178,7 +178,7 @@ public class UpdateCartItemQuantityHandlerTests : HandlerTestBase
         var guestToken = GuestToken.Create(guestTokenValue);
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 100);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 100);
         var cart = new CartBuilder().ForGuest(guestToken).Build();
         new CartItemParametersBuilder().WithVariantId(variantId).WithQuantity(1).AddTo(cart);
 

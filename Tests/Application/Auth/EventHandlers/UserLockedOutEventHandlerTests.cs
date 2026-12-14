@@ -19,7 +19,7 @@ public class UserLockedOutEventHandlerTests : HandlerTestBase
     public async Task Handle_WithValidEvent_LogsSystemEventContainingFailedAttemptsAndLockoutEnd()
     {
         var userId = UserId.NewId();
-        var lockoutEnd = DateTime.UtcNow.AddMinutes(30);
+        var lockoutEnd = TestClock.UtcNow.AddMinutes(30);
         var evt = new UserLockedOutEvent(userId, lockoutEnd, 5);
         var notification = new DomainEventNotification<UserLockedOutEvent>(evt);
 
@@ -42,7 +42,7 @@ public class UserLockedOutEventHandlerTests : HandlerTestBase
     public async Task Handle_WithVariousFailedAttemptCounts_IncludesCountInAuditMessage(int failedAttempts)
     {
         var userId = UserId.NewId();
-        var evt = new UserLockedOutEvent(userId, DateTime.UtcNow.AddMinutes(15), failedAttempts);
+        var evt = new UserLockedOutEvent(userId, TestClock.UtcNow.AddMinutes(15), failedAttempts);
         var notification = new DomainEventNotification<UserLockedOutEvent>(evt);
 
         await _sut.Handle(notification, CancellationToken.None);
@@ -57,7 +57,7 @@ public class UserLockedOutEventHandlerTests : HandlerTestBase
     public async Task Handle_WhenLockoutIsFarInFuture_StillLogsCorrectly()
     {
         var userId = UserId.NewId();
-        var lockoutEnd = DateTime.UtcNow.AddYears(1);
+        var lockoutEnd = TestClock.UtcNow.AddYears(1);
         var evt = new UserLockedOutEvent(userId, lockoutEnd, 100);
         var notification = new DomainEventNotification<UserLockedOutEvent>(evt);
 
@@ -73,7 +73,7 @@ public class UserLockedOutEventHandlerTests : HandlerTestBase
     public async Task Handle_PassesCancellationTokenToAuditService()
     {
         using var cts = new CancellationTokenSource();
-        var evt = new UserLockedOutEvent(UserId.NewId(), DateTime.UtcNow.AddMinutes(5), 3);
+        var evt = new UserLockedOutEvent(UserId.NewId(), TestClock.UtcNow.AddMinutes(5), 3);
         var notification = new DomainEventNotification<UserLockedOutEvent>(evt);
 
         await _sut.Handle(notification, cts.Token);
@@ -87,7 +87,7 @@ public class UserLockedOutEventHandlerTests : HandlerTestBase
     [Fact]
     public async Task Handle_CallsAuditServiceExactlyOnce()
     {
-        var evt = new UserLockedOutEvent(UserId.NewId(), DateTime.UtcNow.AddMinutes(10), 4);
+        var evt = new UserLockedOutEvent(UserId.NewId(), TestClock.UtcNow.AddMinutes(10), 4);
         var notification = new DomainEventNotification<UserLockedOutEvent>(evt);
 
         await _sut.Handle(notification, CancellationToken.None);

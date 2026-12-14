@@ -54,7 +54,7 @@ public class ToggleWarehouseActiveHandlerTests : HandlerTestBase
     public async Task Handle_WithIsActiveTrueOnDeactivatedWarehouse_ActivatesWarehouse()
     {
         var warehouse = new WarehouseBuilder().Build();
-        warehouse.Deactivate(DateTime.UtcNow);
+        warehouse.Deactivate(TestClock.UtcNow);
         _warehouseRepository
             .GetByIdAsync(Arg.Any<WarehouseId>(), Arg.Any<CancellationToken>())
             .Returns(warehouse);

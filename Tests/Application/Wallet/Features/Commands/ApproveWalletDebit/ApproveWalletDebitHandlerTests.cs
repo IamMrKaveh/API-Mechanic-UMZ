@@ -135,7 +135,7 @@ public sealed class ApproveWalletDebitHandlerTests : HandlerTestBase
         var ownerId = UserId.NewId();
         CurrentUserService.UserId.Returns(ownerId.Value);
         var (wallet, request) = new WalletDebitRequestBuilder().WithOwner(ownerId).WithInitialBalance(500_000m).WithAmount(100_000m).Build();
-        wallet.ApproveDebitRequest(request.Id, ownerId, DateTime.UtcNow);
+        wallet.ApproveDebitRequest(request.Id, ownerId, TestClock.UtcNow);
 
         _debitRequestRepository.GetByIdAsync(Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(request);
         _distributedLock.AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
@@ -184,7 +184,7 @@ public sealed class ApproveWalletDebitHandlerTests : HandlerTestBase
             .WithAmount(100_000m)
             .WithExpiry(TimeSpan.FromSeconds(-1))
             .Build();
-        wallet.ExpireDebitRequest(request.Id, DateTime.UtcNow);
+        wallet.ExpireDebitRequest(request.Id, TestClock.UtcNow);
         _debitRequestRepository.GetByIdAsync(Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(request);
         _distributedLock.AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
             .Returns(new FakeLockHandle("wallet", true));

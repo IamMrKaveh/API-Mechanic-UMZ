@@ -72,9 +72,9 @@ public sealed class CancelWithdrawalHandlerTests : HandlerTestBase
         CurrentUserService.UserId.Returns(userId.Value);
 
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
-        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow, Guid.NewGuid().ToString("N"));
+        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
         var reservationId = WalletReservationId.NewId();
-        wallet.CreateReservation(reservationId, Money.Create(100_000m), "withdrawal-request", DateTime.UtcNow);
+        wallet.CreateReservation(reservationId, Money.Create(100_000m), "withdrawal-request", TestClock.UtcNow);
 
         var withdrawal = new WalletWithdrawalRequestBuilder()
             .WithUserId(userId)
@@ -108,16 +108,16 @@ public sealed class CancelWithdrawalHandlerTests : HandlerTestBase
         CurrentUserService.UserId.Returns(userId.Value);
 
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
-        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow, Guid.NewGuid().ToString("N"));
+        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
         var reservationId = WalletReservationId.NewId();
-        wallet.CreateReservation(reservationId, Money.Create(100_000m), "withdrawal-request", DateTime.UtcNow);
+        wallet.CreateReservation(reservationId, Money.Create(100_000m), "withdrawal-request", TestClock.UtcNow);
 
         var withdrawal = new WalletWithdrawalRequestBuilder()
             .WithUserId(userId)
             .WithAmount(100_000m)
             .WithReservationId(reservationId)
             .Build();
-        withdrawal.Approve(userId, DateTime.UtcNow);
+        withdrawal.Approve(userId, TestClock.UtcNow);
 
         _withdrawalRepository.GetByIdForUpdateAsync(Arg.Any<WalletWithdrawalRequestId>(), Arg.Any<CancellationToken>())
             .Returns(withdrawal);

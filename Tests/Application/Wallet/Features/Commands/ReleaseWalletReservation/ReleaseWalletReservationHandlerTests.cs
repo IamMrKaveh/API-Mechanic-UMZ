@@ -36,9 +36,9 @@ public sealed class ReleaseWalletReservationHandlerTests : HandlerTestBase
     {
         var userId = UserId.NewId();
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
-        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow, Guid.NewGuid().ToString("N"));
+        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
         var reservationId = WalletReservationId.NewId();
-        wallet.CreateReservation(reservationId, Money.Create(200_000m), "test", DateTime.UtcNow);
+        wallet.CreateReservation(reservationId, Money.Create(200_000m), "test", TestClock.UtcNow);
 
         _walletRepository.GetByUserIdForUpdateAsync(userId, Arg.Any<CancellationToken>()).Returns(wallet);
 

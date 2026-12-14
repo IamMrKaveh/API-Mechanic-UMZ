@@ -149,7 +149,6 @@ public class NotificationRepositoryTests(PostgresContainerFixture fixture) : IAs
         await _sut.AddAsync(first);
         await _context.SaveChangesAsync();
 
-        await Task.Delay(20);
 
         var second = new NotificationBuilder().WithUserId(user.Id).WithTitle("second").Build();
         second.ClearDomainEvents();

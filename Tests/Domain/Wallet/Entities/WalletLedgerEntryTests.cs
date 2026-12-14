@@ -28,7 +28,7 @@ public class WalletLedgerEntryTests
 
         var sut = WalletLedgerEntry.NewCredit(
             walletId, ownerId, amount, balanceAfter,
-            "top-up", referenceId, DateTime.UtcNow, idempotencyKey, correlationId);
+            "top-up", referenceId, TestClock.UtcNow, idempotencyKey, correlationId);
 
         sut.Id.ShouldNotBeNull();
         sut.WalletId.ShouldBe(walletId);
@@ -49,11 +49,11 @@ public class WalletLedgerEntryTests
     [Fact]
     public void NewCredit_SetsOccurredAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new WalletLedgerEntryBuilder().AsCredit().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.OccurredAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.OccurredAt.ShouldBeLessThanOrEqualTo(after);
     }
@@ -69,7 +69,7 @@ public class WalletLedgerEntryTests
         var sut = WalletLedgerEntry.NewCredit(
             WalletId.NewId(), UserId.NewId(),
             Rial(10_000m), Rial(10_000m),
-            "refund", "ref", DateTime.UtcNow, null, null,
+            "refund", "ref", TestClock.UtcNow, null, null,
             debitRequestId: debitId,
             withdrawalRequestId: withdrawalId,
             transferId: transferId,
@@ -93,7 +93,7 @@ public class WalletLedgerEntryTests
 
         var sut = WalletLedgerEntry.NewDebit(
             walletId, ownerId, amount, balanceAfter,
-            "purchase", "order-123", DateTime.UtcNow, null);
+            "purchase", "order-123", TestClock.UtcNow, null);
 
         sut.WalletId.ShouldBe(walletId);
         sut.OwnerId.ShouldBe(ownerId);
@@ -115,7 +115,7 @@ public class WalletLedgerEntryTests
         var sut = WalletLedgerEntry.NewCredit(
             WalletId.NewId(), UserId.NewId(),
             Rial(10_000m), Rial(10_000m),
-            longDescription, "ref", DateTime.UtcNow, null);
+            longDescription, "ref", TestClock.UtcNow, null);
 
         sut.Description!.Length.ShouldBe(500);
     }
@@ -128,7 +128,7 @@ public class WalletLedgerEntryTests
         var sut = WalletLedgerEntry.NewCredit(
             WalletId.NewId(), UserId.NewId(),
             Rial(10_000m), Rial(10_000m),
-            "d", "ref", DateTime.UtcNow, longKey);
+            "d", "ref", TestClock.UtcNow, longKey);
 
         sut.IdempotencyKey!.Length.ShouldBe(200);
     }
@@ -141,7 +141,7 @@ public class WalletLedgerEntryTests
         var sut = WalletLedgerEntry.NewCredit(
             WalletId.NewId(), UserId.NewId(),
             Rial(10_000m), Rial(10_000m),
-            "d", "ref", DateTime.UtcNow, null, longCorr);
+            "d", "ref", TestClock.UtcNow, null, longCorr);
 
         sut.CorrelationId!.Length.ShouldBe(128);
     }
@@ -154,7 +154,7 @@ public class WalletLedgerEntryTests
             Rial(10_000m), Rial(10_000m),
             description: null,
             referenceId: "ref",
-            now: DateTime.UtcNow,
+            now: TestClock.UtcNow,
             idempotencyKey: null,
             correlationId: null);
 
@@ -169,28 +169,28 @@ public class WalletLedgerEntryTests
     public void NewCredit_WithNullWalletId_ThrowsArgumentNullException()
     {
         Should.Throw<ArgumentNullException>(() =>
-            WalletLedgerEntry.NewCredit(null!, UserId.NewId(), Rial(1m), Rial(1m), "d", "ref", DateTime.UtcNow, null));
+            WalletLedgerEntry.NewCredit(null!, UserId.NewId(), Rial(1m), Rial(1m), "d", "ref", TestClock.UtcNow, null));
     }
 
     [Fact]
     public void NewCredit_WithNullOwnerId_ThrowsArgumentNullException()
     {
         Should.Throw<ArgumentNullException>(() =>
-            WalletLedgerEntry.NewCredit(WalletId.NewId(), null!, Rial(1m), Rial(1m), "d", "ref", DateTime.UtcNow, null));
+            WalletLedgerEntry.NewCredit(WalletId.NewId(), null!, Rial(1m), Rial(1m), "d", "ref", TestClock.UtcNow, null));
     }
 
     [Fact]
     public void NewCredit_WithNullAmount_ThrowsArgumentNullException()
     {
         Should.Throw<ArgumentNullException>(() =>
-            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), null!, Rial(1m), "d", "ref", DateTime.UtcNow, null));
+            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), null!, Rial(1m), "d", "ref", TestClock.UtcNow, null));
     }
 
     [Fact]
     public void NewCredit_WithNullBalanceAfter_ThrowsArgumentNullException()
     {
         Should.Throw<ArgumentNullException>(() =>
-            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), Rial(1m), null!, "d", "ref", DateTime.UtcNow, null));
+            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), Rial(1m), null!, "d", "ref", TestClock.UtcNow, null));
     }
 
     [Theory]
@@ -200,7 +200,7 @@ public class WalletLedgerEntryTests
     public void NewCredit_WithBlankReferenceId_ThrowsArgumentException(string? referenceId)
     {
         Should.Throw<ArgumentException>(() =>
-            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), Rial(1m), Rial(1m), "d", referenceId!, DateTime.UtcNow, null));
+            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), Rial(1m), Rial(1m), "d", referenceId!, TestClock.UtcNow, null));
     }
 
     [Fact]
@@ -209,21 +209,21 @@ public class WalletLedgerEntryTests
         var longRef = new string('r', 201);
 
         Should.Throw<DomainException>(() =>
-            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), Rial(1m), Rial(1m), "d", longRef, DateTime.UtcNow, null));
+            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), Rial(1m), Rial(1m), "d", longRef, TestClock.UtcNow, null));
     }
 
     [Fact]
     public void NewCredit_WithZeroAmount_ThrowsDomainException()
     {
         Should.Throw<DomainException>(() =>
-            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), Rial(0m), Rial(0m), "d", "ref", DateTime.UtcNow, null));
+            WalletLedgerEntry.NewCredit(WalletId.NewId(), UserId.NewId(), Rial(0m), Rial(0m), "d", "ref", TestClock.UtcNow, null));
     }
 
     [Fact]
     public void NewDebit_WithZeroAmount_ThrowsDomainException()
     {
         Should.Throw<DomainException>(() =>
-            WalletLedgerEntry.NewDebit(WalletId.NewId(), UserId.NewId(), Rial(0m), Rial(0m), "d", "ref", DateTime.UtcNow, null));
+            WalletLedgerEntry.NewDebit(WalletId.NewId(), UserId.NewId(), Rial(0m), Rial(0m), "d", "ref", TestClock.UtcNow, null));
     }
 
     [Theory]
@@ -233,7 +233,7 @@ public class WalletLedgerEntryTests
     public void NewDebit_WithBlankReferenceId_ThrowsArgumentException(string? referenceId)
     {
         Should.Throw<ArgumentException>(() =>
-            WalletLedgerEntry.NewDebit(WalletId.NewId(), UserId.NewId(), Rial(1m), Rial(1m), "d", referenceId!, DateTime.UtcNow, null));
+            WalletLedgerEntry.NewDebit(WalletId.NewId(), UserId.NewId(), Rial(1m), Rial(1m), "d", referenceId!, TestClock.UtcNow, null));
     }
 
     // ---------- FromCreditEvent ----------
@@ -252,7 +252,7 @@ public class WalletLedgerEntryTests
             CorrelationId: "corr",
             TopUpId: WalletTopUpId.NewId());
 
-        var sut = WalletLedgerEntry.FromCreditEvent(evt, DateTime.UtcNow);
+        var sut = WalletLedgerEntry.FromCreditEvent(evt, TestClock.UtcNow);
 
         sut.TransactionType.ShouldBe(WalletTransactionType.Credit);
         sut.WalletId.ShouldBe(walletId);
@@ -269,7 +269,7 @@ public class WalletLedgerEntryTests
     [Fact]
     public void FromCreditEvent_WithNullEvent_ThrowsArgumentNullException()
     {
-        Should.Throw<ArgumentNullException>(() => WalletLedgerEntry.FromCreditEvent(null!, DateTime.UtcNow));
+        Should.Throw<ArgumentNullException>(() => WalletLedgerEntry.FromCreditEvent(null!, TestClock.UtcNow));
     }
 
     // ---------- FromDebitEvent ----------
@@ -286,7 +286,7 @@ public class WalletLedgerEntryTests
             "debit-desc", "ref-2",
             TransferId: WalletTransferId.NewId());
 
-        var sut = WalletLedgerEntry.FromDebitEvent(evt, DateTime.UtcNow);
+        var sut = WalletLedgerEntry.FromDebitEvent(evt, TestClock.UtcNow);
 
         sut.TransactionType.ShouldBe(WalletTransactionType.Debit);
         sut.WalletId.ShouldBe(walletId);
@@ -301,7 +301,7 @@ public class WalletLedgerEntryTests
     [Fact]
     public void FromDebitEvent_WithNullEvent_ThrowsArgumentNullException()
     {
-        Should.Throw<ArgumentNullException>(() => WalletLedgerEntry.FromDebitEvent(null!, DateTime.UtcNow));
+        Should.Throw<ArgumentNullException>(() => WalletLedgerEntry.FromDebitEvent(null!, TestClock.UtcNow));
     }
 
     // ---------- Builder-driven parametric checks ----------

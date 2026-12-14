@@ -27,11 +27,11 @@ public class DateTimeProviderTests
     public void UtcNow_ReturnsValueCloseToSystemUtcNow()
     {
         var sut = new DateTimeProvider();
-        var before = DateTime.UtcNow;
+        var before = TestClock.UtcNow;
 
         var value = sut.UtcNow;
 
-        var after = DateTime.UtcNow;
+        var after = TestClock.UtcNow;
         value.ShouldBeGreaterThanOrEqualTo(before.AddSeconds(-1));
         value.ShouldBeLessThanOrEqualTo(after.AddSeconds(1));
     }
@@ -54,7 +54,7 @@ public class DateTimeProviderTests
 
         var today = sut.Today;
 
-        var expected = DateOnly.FromDateTime(DateTime.UtcNow);
+        var expected = DateOnly.FromDateTime(TestClock.UtcNow);
         (today == expected || today == expected.AddDays(-1) || today == expected.AddDays(1))
             .ShouldBeTrue();
     }

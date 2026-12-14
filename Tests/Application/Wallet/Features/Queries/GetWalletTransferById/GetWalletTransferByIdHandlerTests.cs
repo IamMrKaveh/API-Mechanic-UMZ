@@ -27,10 +27,10 @@ public class GetWalletTransferByIdHandlerTests
         "test-desc",
         "Completed",
         0,
-        DateTime.UtcNow.AddMinutes(5),
+        TestClock.UtcNow.AddMinutes(5),
         Guid.NewGuid().ToString("N"),
-        DateTime.UtcNow,
-        DateTime.UtcNow,
+        TestClock.UtcNow,
+        TestClock.UtcNow,
         null,
         null);
 

@@ -109,7 +109,7 @@ public class WalletTransferRepositoryTests(PostgresContainerFixture fixture) : I
 
         var loaded = await _sut.GetByIdAsync(transfer.Id);
         loaded.ShouldNotBeNull();
-        loaded!.MarkCompleted(DateTime.UtcNow);
+        loaded!.MarkCompleted(TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();
@@ -148,21 +148,21 @@ public class WalletTransferRepositoryTests(PostgresContainerFixture fixture) : I
     public async Task SumCompletedAmountForDayAsync_SumsOnlyCompletedTransfersOfDayForGivenFromUser()
     {
         var target = UserId.NewId();
-        var day = DateTime.UtcNow.Date;
+        var day = TestClock.UtcNow.Date;
 
         var completed1 = new WalletTransferBuilder().FromUser(target).WithAmount(20_000m).Build();
-        completed1.MarkCompleted(DateTime.UtcNow);
+        completed1.MarkCompleted(TestClock.UtcNow);
         completed1.ClearDomainEvents();
 
         var completed2 = new WalletTransferBuilder().FromUser(target).WithAmount(35_000m).Build();
-        completed2.MarkCompleted(DateTime.UtcNow);
+        completed2.MarkCompleted(TestClock.UtcNow);
         completed2.ClearDomainEvents();
 
         var pending = new WalletTransferBuilder().FromUser(target).WithAmount(99_000m).Build();
         pending.ClearDomainEvents();
 
         var otherUser = new WalletTransferBuilder().WithAmount(50_000m).Build();
-        otherUser.MarkCompleted(DateTime.UtcNow);
+        otherUser.MarkCompleted(TestClock.UtcNow);
         otherUser.ClearDomainEvents();
 
         await _sut.AddAsync(completed1);
@@ -193,7 +193,7 @@ public class WalletTransferRepositoryTests(PostgresContainerFixture fixture) : I
     {
         var target = UserId.NewId();
 
-        var sum = await _sut.SumCompletedAmountForDayAsync(target, DateTime.UtcNow.Date);
+        var sum = await _sut.SumCompletedAmountForDayAsync(target, TestClock.UtcNow.Date);
 
         sum.ShouldBe(0m);
     }
@@ -208,7 +208,7 @@ public class WalletTransferRepositoryTests(PostgresContainerFixture fixture) : I
         var inside2 = new WalletTransferBuilder().FromUser(target).Build();
         inside2.ClearDomainEvents();
         var completed = new WalletTransferBuilder().FromUser(target).Build();
-        completed.MarkCompleted(DateTime.UtcNow);
+        completed.MarkCompleted(TestClock.UtcNow);
         completed.ClearDomainEvents();
 
         await _sut.AddAsync(inside1);
@@ -234,7 +234,7 @@ public class WalletTransferRepositoryTests(PostgresContainerFixture fixture) : I
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletTransfers\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddHours(-2), oldPending.Id.Value);
+            TestClock.UtcNow.AddHours(-2), oldPending.Id.Value);
 
         _context.ChangeTracker.Clear();
 

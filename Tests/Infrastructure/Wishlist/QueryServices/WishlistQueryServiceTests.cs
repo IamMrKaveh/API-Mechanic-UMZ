@@ -175,9 +175,7 @@ public class WishlistQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
         var (_, productId3, _) = await SeedUserAndProductAsync(userId);
 
         var w1 = await PersistWishlistAsync(userId, productId1);
-        await Task.Delay(5);
         var w2 = await PersistWishlistAsync(userId, productId2);
-        await Task.Delay(5);
         var w3 = await PersistWishlistAsync(userId, productId3);
 
         var result = await _sut.GetPagedAsync(userId, page: 1, pageSize: 10, CancellationToken.None);
@@ -197,9 +195,7 @@ public class WishlistQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
         var (_, productId3, _) = await SeedUserAndProductAsync(userId);
 
         await PersistWishlistAsync(userId, productId1);
-        await Task.Delay(5);
         await PersistWishlistAsync(userId, productId2);
-        await Task.Delay(5);
         await PersistWishlistAsync(userId, productId3);
 
         var page1 = await _sut.GetPagedAsync(userId, page: 1, pageSize: 2, CancellationToken.None);

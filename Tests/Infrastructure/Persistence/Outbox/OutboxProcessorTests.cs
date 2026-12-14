@@ -54,7 +54,7 @@ public class OutboxProcessorTests(PostgresContainerFixture fixture) : IAsyncLife
     }
 
     private static OutboxMessage BuildMessage(string type, string payload)
-        => OutboxMessage.Create(type, payload, DateTime.UtcNow);
+        => OutboxMessage.Create(type, payload, TestClock.UtcNow);
 
     [SkippableFact]
     public async Task ProcessAsync_WithNoPendingMessages_DoesNotDispatch()
@@ -167,7 +167,7 @@ public class OutboxProcessorTests(PostgresContainerFixture fixture) : IAsyncLife
         var typeName = _registry.GetTypeName(domainEvent.GetType());
         var payload = JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), SerializerOptions);
         var message = BuildMessage(typeName, payload);
-        message.MarkProcessed(DateTime.UtcNow);
+        message.MarkProcessed(TestClock.UtcNow);
 
         _context.OutboxMessages.Add(message);
         await _context.SaveChangesAsync();
@@ -226,7 +226,7 @@ public class OutboxProcessorTests(PostgresContainerFixture fixture) : IAsyncLife
         var firstPayload = JsonSerializer.Serialize(firstEvent, firstEvent.GetType(), SerializerOptions);
         var secondPayload = JsonSerializer.Serialize(secondEvent, secondEvent.GetType(), SerializerOptions);
 
-        var createdAt = DateTime.UtcNow;
+        var createdAt = TestClock.UtcNow;
 
         // The second message is written first, but the sequence keeps the order
         // in which the events were raised.
@@ -264,7 +264,7 @@ public class OutboxProcessorTests(PostgresContainerFixture fixture) : IAsyncLife
         var failingPayload = JsonSerializer.Serialize(failingEvent, failingEvent.GetType(), SerializerOptions);
         var succeedingPayload = JsonSerializer.Serialize(succeedingEvent, succeedingEvent.GetType(), SerializerOptions);
 
-        var createdAt = DateTime.UtcNow;
+        var createdAt = TestClock.UtcNow;
         var failing = OutboxMessage.Create(typeName, failingPayload, createdAt, sequence: 0);
         var succeeding = OutboxMessage.Create(typeName, succeedingPayload, createdAt, sequence: 1);
 

@@ -302,8 +302,8 @@ public class GetAuditLogsValidatorTests
     [Fact]
     public void Validate_WithFromGreaterThanTo_FailsOnDateRange()
     {
-        var from = DateTime.UtcNow.AddDays(-1);
-        var to = DateTime.UtcNow.AddDays(-10);
+        var from = TestClock.UtcNow.AddDays(-1);
+        var to = TestClock.UtcNow.AddDays(-10);
 
         var result = _sut.Validate(ValidQuery(from: from, to: to));
 
@@ -314,7 +314,7 @@ public class GetAuditLogsValidatorTests
     [Fact]
     public void Validate_WithFromEqualToTo_IsValid()
     {
-        var timestamp = DateTime.UtcNow.AddDays(-1);
+        var timestamp = TestClock.UtcNow.AddDays(-1);
 
         var result = _sut.Validate(ValidQuery(from: timestamp, to: timestamp));
 
@@ -324,8 +324,8 @@ public class GetAuditLogsValidatorTests
     [Fact]
     public void Validate_WithFromInTheFuture_FailsOnFrom()
     {
-        var futureFrom = DateTime.UtcNow.AddDays(10);
-        var futureTo = DateTime.UtcNow.AddDays(20);
+        var futureFrom = TestClock.UtcNow.AddDays(10);
+        var futureTo = TestClock.UtcNow.AddDays(20);
 
         var result = _sut.Validate(ValidQuery(from: futureFrom, to: futureTo));
 
@@ -336,7 +336,7 @@ public class GetAuditLogsValidatorTests
     [Fact]
     public void Validate_WithToMoreThanOneDayInTheFuture_FailsOnTo()
     {
-        var to = DateTime.UtcNow.AddDays(2);
+        var to = TestClock.UtcNow.AddDays(2);
 
         var result = _sut.Validate(ValidQuery(to: to));
 
@@ -347,7 +347,7 @@ public class GetAuditLogsValidatorTests
     [Fact]
     public void Validate_WithToSlightlyInTheFutureWithinToleranceWindow_IsValid()
     {
-        var to = DateTime.UtcNow.AddHours(12);
+        var to = TestClock.UtcNow.AddHours(12);
 
         var result = _sut.Validate(ValidQuery(to: to));
 

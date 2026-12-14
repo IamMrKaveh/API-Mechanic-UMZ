@@ -50,9 +50,9 @@ public class AuthServiceTests : HandlerTestBase
 
         var session = new UserSessionBuilder()
             .WithRefreshToken(refreshToken)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
-        session.Revoke(DateTime.UtcNow, SessionRevocationReason.UserRequested);
+        session.Revoke(TestClock.UtcNow, SessionRevocationReason.UserRequested);
 
         _sessionRepository
             .GetByRefreshTokenHashAsync(RefreshTokenHasher.Hash(refreshToken.Value), Arg.Any<CancellationToken>())
@@ -72,7 +72,7 @@ public class AuthServiceTests : HandlerTestBase
 
         var existingSession = new UserSessionBuilder()
             .WithRefreshToken(refreshToken)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         _sessionRepository
@@ -99,7 +99,7 @@ public class AuthServiceTests : HandlerTestBase
         var existingSession = new UserSessionBuilder()
             .WithUserId(userId)
             .WithRefreshToken(refreshToken)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         _sessionRepository
@@ -109,7 +109,7 @@ public class AuthServiceTests : HandlerTestBase
         _sessionService
             .RefreshSessionAsync(refreshToken, ip, Arg.Any<CancellationToken>())
             .Returns(ServiceResult<RefreshTokenResult>.Success(
-                new RefreshTokenResult(Guid.NewGuid(), RefreshToken.Generate().Value, DateTime.UtcNow.AddDays(30), userId.Value)));
+                new RefreshTokenResult(Guid.NewGuid(), RefreshToken.Generate().Value, TestClock.UtcNow.AddDays(30), userId.Value)));
 
         _userRepository
             .GetByIdAsync(userId, Arg.Any<CancellationToken>())
@@ -134,7 +134,7 @@ public class AuthServiceTests : HandlerTestBase
         var existingSession = new UserSessionBuilder()
             .WithUserId(user.Id)
             .WithRefreshToken(refreshToken)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         _sessionRepository
@@ -144,7 +144,7 @@ public class AuthServiceTests : HandlerTestBase
         _sessionService
             .RefreshSessionAsync(refreshToken, ip, Arg.Any<CancellationToken>())
             .Returns(ServiceResult<RefreshTokenResult>.Success(
-                new RefreshTokenResult(Guid.NewGuid(), RefreshToken.Generate().Value, DateTime.UtcNow.AddDays(30), user.Id.Value)));
+                new RefreshTokenResult(Guid.NewGuid(), RefreshToken.Generate().Value, TestClock.UtcNow.AddDays(30), user.Id.Value)));
 
         _userRepository
             .GetByIdAsync(user.Id, Arg.Any<CancellationToken>())
@@ -168,7 +168,7 @@ public class AuthServiceTests : HandlerTestBase
         var existingSession = new UserSessionBuilder()
             .WithUserId(user.Id)
             .WithRefreshToken(refreshToken)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         _sessionRepository
@@ -177,7 +177,7 @@ public class AuthServiceTests : HandlerTestBase
 
         var newSessionId = Guid.NewGuid();
         var newRefreshTokenValue = RefreshToken.Generate().Value;
-        var newExpiresAt = DateTime.UtcNow.AddDays(30);
+        var newExpiresAt = TestClock.UtcNow.AddDays(30);
 
         _sessionService
             .RefreshSessionAsync(refreshToken, ip, Arg.Any<CancellationToken>())

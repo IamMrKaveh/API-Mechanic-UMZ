@@ -142,7 +142,7 @@ public sealed class WalletWithdrawalFlowEndToEndTests(PostgresContainerFixture f
             Money.Create(amount, "IRT"),
             "test seed",
             $"seed-{Guid.NewGuid():N}",
-            DateTime.UtcNow);
+            TestClock.UtcNow);
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
     }

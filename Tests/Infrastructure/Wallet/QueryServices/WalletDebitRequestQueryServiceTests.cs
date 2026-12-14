@@ -112,9 +112,7 @@ public class WalletDebitRequestQueryServiceTests(PostgresContainerFixture fixtur
         var admin = await SeedUserAsync(phone: "09122220002");
 
         await SeedDebitRequestAsync(owner.Id, admin.Id, 100_000m);
-        await Task.Delay(20);
         await SeedDebitRequestAsync(owner.Id, admin.Id, 200_000m);
-        await Task.Delay(20);
         await SeedDebitRequestAsync(owner.Id, admin.Id, 300_000m);
 
         _context.ChangeTracker.Clear();
@@ -203,7 +201,6 @@ public class WalletDebitRequestQueryServiceTests(PostgresContainerFixture fixtur
         for (var i = 0; i < 5; i++)
         {
             await SeedDebitRequestAsync(owner.Id, admin.Id, 10_000m * (i + 1));
-            await Task.Delay(5);
         }
         _context.ChangeTracker.Clear();
 
@@ -239,10 +236,10 @@ public class WalletDebitRequestQueryServiceTests(PostgresContainerFixture fixtur
         await SeedDebitRequestAsync(owner.Id, admin.Id, 200_000m);
         await SeedDebitRequestAsync(owner.Id, admin.Id, 300_000m);
 
-        var boundary = DateTime.UtcNow.AddHours(-1);
+        var boundary = TestClock.UtcNow.AddHours(-1);
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletDebitRequests\" SET \"CreatedAt\" = {0} WHERE \"Amount\" = {1}",
-            DateTime.UtcNow.AddHours(-3), 100_000m);
+            TestClock.UtcNow.AddHours(-3), 100_000m);
         _context.ChangeTracker.Clear();
 
         var filter = new WalletDebitRequestFilter { FromDate = boundary };

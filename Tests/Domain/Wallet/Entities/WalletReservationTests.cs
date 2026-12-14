@@ -18,7 +18,7 @@ public class WalletReservationTests
     {
         var wallet = new WalletBuilder().Build();
         if (openingBalance > 0)
-            wallet.Credit(Rial(openingBalance), "seed", "seed-ref", DateTime.UtcNow);
+            wallet.Credit(Rial(openingBalance), "seed", "seed-ref", TestClock.UtcNow);
         return wallet;
     }
 
@@ -31,7 +31,7 @@ public class WalletReservationTests
         var reservationId = WalletReservationId.NewId();
         var amount = Rial(100);
 
-        var reservation = wallet.CreateReservation(reservationId, amount, "hold", DateTime.UtcNow);
+        var reservation = wallet.CreateReservation(reservationId, amount, "hold", TestClock.UtcNow);
 
         reservation.Id.ShouldBe(reservationId);
         reservation.WalletId.ShouldBe(wallet.Id);
@@ -45,11 +45,11 @@ public class WalletReservationTests
     public void CreateReservation_SetsCreatedAtCloseToUtcNow()
     {
         var wallet = BuildFunded(500);
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
-        var reservation = wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", DateTime.UtcNow);
+        var reservation = wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", TestClock.UtcNow);
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         reservation.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         reservation.CreatedAt.ShouldBeLessThanOrEqualTo(after);
     }
@@ -59,7 +59,7 @@ public class WalletReservationTests
     {
         var wallet = BuildFunded(500);
 
-        var reservation = wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", DateTime.UtcNow);
+        var reservation = wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", TestClock.UtcNow);
 
         reservation.ExpiresAt.ShouldBeNull();
     }
@@ -70,7 +70,7 @@ public class WalletReservationTests
         var wallet = BuildFunded(500);
         var reservationId = WalletReservationId.NewId();
 
-        var reservation = wallet.CreateReservation(reservationId, Rial(100), "hold", DateTime.UtcNow);
+        var reservation = wallet.CreateReservation(reservationId, Rial(100), "hold", TestClock.UtcNow);
 
         wallet.ActiveReservations.ShouldContain(reservation);
     }
@@ -80,7 +80,7 @@ public class WalletReservationTests
     {
         var wallet = BuildFunded(500);
 
-        wallet.CreateReservation(WalletReservationId.NewId(), Rial(150), "hold", DateTime.UtcNow);
+        wallet.CreateReservation(WalletReservationId.NewId(), Rial(150), "hold", TestClock.UtcNow);
 
         wallet.Balance.Amount.ShouldBe(500m);
         wallet.ReservedBalance.Amount.ShouldBe(150m);
@@ -95,7 +95,7 @@ public class WalletReservationTests
         var reservationId = WalletReservationId.NewId();
         var amount = Rial(100);
 
-        wallet.CreateReservation(reservationId, amount, "hold", DateTime.UtcNow);
+        wallet.CreateReservation(reservationId, amount, "hold", TestClock.UtcNow);
 
         var evt = wallet.DomainEvents.Single().ShouldBeOfType<WalletReservationCreatedEvent>();
         evt.WalletId.ShouldBe(wallet.Id);
@@ -109,8 +109,8 @@ public class WalletReservationTests
     {
         var wallet = BuildFunded(500);
 
-        wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold-1", DateTime.UtcNow);
-        wallet.CreateReservation(WalletReservationId.NewId(), Rial(150), "hold-2", DateTime.UtcNow);
+        wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold-1", TestClock.UtcNow);
+        wallet.CreateReservation(WalletReservationId.NewId(), Rial(150), "hold-2", TestClock.UtcNow);
 
         wallet.ReservedBalance.Amount.ShouldBe(250m);
         wallet.AvailableBalance.Amount.ShouldBe(250m);
@@ -124,12 +124,12 @@ public class WalletReservationTests
     {
         var wallet = BuildFunded(500);
         var reservationId = WalletReservationId.NewId();
-        var reservation = wallet.CreateReservation(reservationId, Rial(100), "hold", DateTime.UtcNow);
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var reservation = wallet.CreateReservation(reservationId, Rial(100), "hold", TestClock.UtcNow);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
-        wallet.ReleaseReservation(reservationId, DateTime.UtcNow);
+        wallet.ReleaseReservation(reservationId, TestClock.UtcNow);
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         reservation.Status.ShouldBe(WalletReservationStatus.Released);
         reservation.ResolvedAt.ShouldNotBeNull();
         reservation.ResolvedAt!.Value.ShouldBeGreaterThanOrEqualTo(before);
@@ -141,9 +141,9 @@ public class WalletReservationTests
     {
         var wallet = BuildFunded(500);
         var reservationId = WalletReservationId.NewId();
-        wallet.CreateReservation(reservationId, Rial(100), "hold", DateTime.UtcNow);
+        wallet.CreateReservation(reservationId, Rial(100), "hold", TestClock.UtcNow);
 
-        wallet.ReleaseReservation(reservationId, DateTime.UtcNow);
+        wallet.ReleaseReservation(reservationId, TestClock.UtcNow);
 
         wallet.ActiveReservations.ShouldBeEmpty();
         wallet.ReservedBalance.Amount.ShouldBe(0m);
@@ -155,10 +155,10 @@ public class WalletReservationTests
     {
         var wallet = BuildFunded(500);
         var reservationId = WalletReservationId.NewId();
-        wallet.CreateReservation(reservationId, Rial(100), "hold", DateTime.UtcNow);
+        wallet.CreateReservation(reservationId, Rial(100), "hold", TestClock.UtcNow);
         wallet.ClearDomainEvents();
 
-        wallet.ReleaseReservation(reservationId, DateTime.UtcNow);
+        wallet.ReleaseReservation(reservationId, TestClock.UtcNow);
 
         var evt = wallet.DomainEvents.Single().ShouldBeOfType<WalletReservationReleasedEvent>();
         evt.WalletId.ShouldBe(wallet.Id);
@@ -174,7 +174,7 @@ public class WalletReservationTests
         var versionBefore = wallet.Version;
 
         Should.Throw<WalletReservationNotFoundException>(() =>
-            wallet.ReleaseReservation(WalletReservationId.NewId(), DateTime.UtcNow));
+            wallet.ReleaseReservation(WalletReservationId.NewId(), TestClock.UtcNow));
 
         wallet.Version.ShouldBe(versionBefore);
         wallet.DomainEvents.ShouldBeEmpty();
@@ -185,12 +185,12 @@ public class WalletReservationTests
     {
         var wallet = BuildFunded(500);
         var reservationId = WalletReservationId.NewId();
-        wallet.CreateReservation(reservationId, Rial(100), "hold", DateTime.UtcNow);
-        wallet.ReleaseReservation(reservationId, DateTime.UtcNow);
+        wallet.CreateReservation(reservationId, Rial(100), "hold", TestClock.UtcNow);
+        wallet.ReleaseReservation(reservationId, TestClock.UtcNow);
         wallet.ClearDomainEvents();
         var versionBefore = wallet.Version;
 
-        Should.NotThrow(() => wallet.ReleaseReservation(reservationId, DateTime.UtcNow));
+        Should.NotThrow(() => wallet.ReleaseReservation(reservationId, TestClock.UtcNow));
 
         wallet.Version.ShouldBe(versionBefore);
         wallet.DomainEvents.ShouldBeEmpty();
@@ -202,10 +202,10 @@ public class WalletReservationTests
         var wallet = BuildFunded(500);
         var keepId = WalletReservationId.NewId();
         var releaseId = WalletReservationId.NewId();
-        wallet.CreateReservation(keepId, Rial(100), "keep", DateTime.UtcNow);
-        var toRelease = wallet.CreateReservation(releaseId, Rial(150), "release", DateTime.UtcNow);
+        wallet.CreateReservation(keepId, Rial(100), "keep", TestClock.UtcNow);
+        var toRelease = wallet.CreateReservation(releaseId, Rial(150), "release", TestClock.UtcNow);
 
-        wallet.ReleaseReservation(releaseId, DateTime.UtcNow);
+        wallet.ReleaseReservation(releaseId, TestClock.UtcNow);
 
         toRelease.Status.ShouldBe(WalletReservationStatus.Released);
         wallet.ActiveReservations.Count.ShouldBe(1);
@@ -222,16 +222,16 @@ public class WalletReservationTests
         var wallet = BuildFunded(50);
 
         Should.Throw<DomainException>(() =>
-            wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", DateTime.UtcNow));
+            wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", TestClock.UtcNow));
     }
 
     [Fact]
     public void CreateReservation_OnInactiveWallet_ThrowsDomainException()
     {
         var wallet = BuildFunded(500);
-        wallet.Freeze("audit", UserId.NewId(), DateTime.UtcNow);
+        wallet.Freeze("audit", UserId.NewId(), TestClock.UtcNow);
 
         Should.Throw<DomainException>(() =>
-            wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", DateTime.UtcNow));
+            wallet.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", TestClock.UtcNow));
     }
 }

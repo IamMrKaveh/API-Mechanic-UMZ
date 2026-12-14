@@ -107,7 +107,7 @@ public class OtpConfigurationTests(PostgresContainerFixture fixture) : IAsyncLif
         var initialRowVersion = _context.Entry(otp).Property<byte[]>("RowVersion").CurrentValue;
         initialRowVersion.ShouldNotBeNull();
 
-        otp.Verify(OtpCode.Create("654321"), DateTime.UtcNow);
+        otp.Verify(OtpCode.Create("654321"), TestClock.UtcNow);
         otp.ClearDomainEvents();
         await _context.SaveChangesAsync();
 
@@ -128,7 +128,7 @@ public class OtpConfigurationTests(PostgresContainerFixture fixture) : IAsyncLif
         await _context.UserOtps.AddAsync(otp);
         await _context.SaveChangesAsync();
 
-        otp.Verify(OtpCode.Create("111111"), DateTime.UtcNow);
+        otp.Verify(OtpCode.Create("111111"), TestClock.UtcNow);
         otp.ClearDomainEvents();
         await _context.SaveChangesAsync();
 
@@ -163,7 +163,7 @@ public class OtpConfigurationTests(PostgresContainerFixture fixture) : IAsyncLif
 
         await using var freshContext = _fixture.CreateContext();
 
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         var results = await freshContext.UserOtps
             .Where(o => o.UserId == userId && o.Purpose == OtpPurpose.Login && o.ExpiresAt > now)
             .ToListAsync();

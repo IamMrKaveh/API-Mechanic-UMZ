@@ -63,7 +63,7 @@ public class VariantDtosTests
     public async Task Factory_Create_WithAttributeValues_ResolvesNamesAndValues()
     {
         var attributeType = await new AttributeTypeBuilder().WithName("color").WithDisplayName("Color").BuildAsync();
-        var value = attributeType.AddValue("red", "Red", DateTime.UtcNow, "#FF0000", 1);
+        var value = attributeType.AddValue("red", "Red", TestClock.UtcNow, "#FF0000", 1);
         var variant = new ProductVariantBuilder().Build();
         variant.SetAttributes(new[]
         {

@@ -58,7 +58,7 @@ public class UserOtpBuilder
 
     public UserOtp Build(DateTime? now = null)
     {
-        var timestamp = now ?? DateTime.UtcNow;
+        var timestamp = now ?? TestClock.UtcNow;
 
         return _targetPhoneNumber is null
             ? UserOtp.Create(_userId, _code, _purpose, _validity, timestamp)

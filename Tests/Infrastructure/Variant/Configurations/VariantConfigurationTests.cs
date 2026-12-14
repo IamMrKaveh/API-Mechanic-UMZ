@@ -131,7 +131,7 @@ public class VariantConfigurationTests(PostgresContainerFixture fixture) : Integ
             .WithName($"Color{Guid.NewGuid():N}"[..16])
             .WithDisplayName($"Color{Guid.NewGuid():N}"[..16])
             .BuildAsync();
-        var attributeValue = attributeType.AddValue($"Red{Guid.NewGuid():N}"[..12], $"Red{Guid.NewGuid():N}"[..12], DateTime.UtcNow);
+        var attributeValue = attributeType.AddValue($"Red{Guid.NewGuid():N}"[..12], $"Red{Guid.NewGuid():N}"[..12], TestClock.UtcNow);
         attributeType.ClearDomainEvents();
         Context.AttributeTypes.Add(attributeType);
         await Context.SaveChangesAsync();

@@ -31,8 +31,8 @@ public class GetCategoryPerformanceIntegrationTests(PostgresContainerFixture fix
     [SkippableFact]
     public async Task GetCategoryPerformanceAsync_EmptyDatabase_ReturnsEmptyPaginatedResult()
     {
-        var from = DateTime.UtcNow.AddDays(-30);
-        var to = DateTime.UtcNow;
+        var from = TestClock.UtcNow.AddDays(-30);
+        var to = TestClock.UtcNow;
 
         var result = await _sut.GetCategoryPerformanceAsync(from, to, 1, 10, CancellationToken.None);
 

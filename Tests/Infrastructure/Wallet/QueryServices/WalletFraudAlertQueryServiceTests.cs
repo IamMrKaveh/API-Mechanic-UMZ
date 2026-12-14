@@ -60,9 +60,9 @@ public class WalletFraudAlertQueryServiceTests(PostgresContainerFixture fixture)
             .Build();
 
         if (finalStatus == FraudAlertStatus.Reviewed)
-            alert.MarkAsReviewed(UserId.NewId(), "handled", DateTime.UtcNow);
+            alert.MarkAsReviewed(UserId.NewId(), "handled", TestClock.UtcNow);
         else if (finalStatus == FraudAlertStatus.Dismissed)
-            alert.Dismiss(UserId.NewId(), "false positive", DateTime.UtcNow);
+            alert.Dismiss(UserId.NewId(), "false positive", TestClock.UtcNow);
 
         alert.ClearDomainEvents();
         _context.Set<WalletFraudAlert>().Add(alert);
@@ -103,9 +103,7 @@ public class WalletFraudAlertQueryServiceTests(PostgresContainerFixture fixture)
     {
         var user = await SeedUserAsync(phone: "09121112101");
         var first = await SeedAlertAsync(user.Id);
-        await Task.Delay(20);
         var second = await SeedAlertAsync(user.Id);
-        await Task.Delay(20);
         var third = await SeedAlertAsync(user.Id);
         _context.ChangeTracker.Clear();
 
@@ -170,12 +168,12 @@ public class WalletFraudAlertQueryServiceTests(PostgresContainerFixture fixture)
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletFraudAlerts\" SET \"TriggeredAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddDays(-5), older.Id.Value);
+            TestClock.UtcNow.AddDays(-5), older.Id.Value);
         _context.ChangeTracker.Clear();
 
         var result = await _sut.GetAlertsPageAsync(
             null, null, null, 1, 20,
-            DateTime.UtcNow.AddDays(-1), null, CancellationToken.None);
+            TestClock.UtcNow.AddDays(-1), null, CancellationToken.None);
 
         result.TotalCount.ShouldBe(1);
         result.Items[0].Id.ShouldBe(recent.Id.Value);
@@ -188,7 +186,6 @@ public class WalletFraudAlertQueryServiceTests(PostgresContainerFixture fixture)
         for (var i = 0; i < 5; i++)
         {
             await SeedAlertAsync(user.Id, ruleName: $"Rule-{i}");
-            await Task.Delay(5);
         }
         _context.ChangeTracker.Clear();
 

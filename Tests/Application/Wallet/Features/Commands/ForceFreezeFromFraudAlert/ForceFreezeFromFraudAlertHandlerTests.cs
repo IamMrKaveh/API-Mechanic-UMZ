@@ -43,7 +43,7 @@ public sealed class ForceFreezeFromFraudAlertHandlerTests : HandlerTestBase
         var adminId = UserId.NewId();
         CurrentUserService.UserId.Returns(adminId.Value);
         var alert = new WalletFraudAlertBuilder().Build();
-        alert.Dismiss(adminId, "test", DateTime.UtcNow);
+        alert.Dismiss(adminId, "test", TestClock.UtcNow);
         _alertRepository.GetByIdAsync(Arg.Any<WalletFraudAlertId>(), Arg.Any<CancellationToken>()).Returns(alert);
 
         var result = await _sut.Handle(new ForceFreezeFromFraudAlertCommand(alert.Id.Value, null), CancellationToken.None);
@@ -112,7 +112,7 @@ public sealed class ForceFreezeFromFraudAlertHandlerTests : HandlerTestBase
         CurrentUserService.UserId.Returns(adminId.Value);
         var alert = new WalletFraudAlertBuilder().WithUserId(ownerId).Build();
         var wallet = new WalletBuilder().WithOwnerId(ownerId).Build();
-        wallet.Freeze("prior freeze", UserId.NewId(), DateTime.UtcNow);
+        wallet.Freeze("prior freeze", UserId.NewId(), TestClock.UtcNow);
 
         _alertRepository.GetByIdAsync(Arg.Any<WalletFraudAlertId>(), Arg.Any<CancellationToken>()).Returns(alert);
         _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(wallet);

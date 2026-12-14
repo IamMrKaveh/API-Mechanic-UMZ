@@ -351,14 +351,14 @@ public class VariantRepositoryTests(PostgresContainerFixture fixture) : IAsyncLi
         var colorType = await new AttributeTypeBuilder()
             .WithName("Color")
             .BuildAsync();
-        var red = colorType.AddValue("red", "Red", DateTime.UtcNow);
+        var red = colorType.AddValue("red", "Red", TestClock.UtcNow);
         colorType.ClearDomainEvents();
         await _context.AttributeTypes.AddAsync(colorType);
 
         var sizeType = await new AttributeTypeBuilder()
             .WithName("Size")
             .BuildAsync();
-        var large = sizeType.AddValue("L", "Large", DateTime.UtcNow);
+        var large = sizeType.AddValue("L", "Large", TestClock.UtcNow);
         sizeType.ClearDomainEvents();
         await _context.AttributeTypes.AddAsync(sizeType);
         await _context.SaveChangesAsync();

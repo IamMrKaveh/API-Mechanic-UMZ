@@ -43,7 +43,7 @@ public class GetDiscountByIdHandlerTests
             UsageCount = 3,
             IsActive = true,
             IsRedeemable = true,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = TestClock.UtcNow
         };
 
         _discountQueryService

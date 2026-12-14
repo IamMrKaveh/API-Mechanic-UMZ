@@ -38,8 +38,8 @@ public class NotificationPreferenceFeatureTests : HandlerTestBase
         CurrentUserService.UserId.Returns(userId.Value);
 
         var preference = NotificationPreference.Create(
-            NotificationPreferenceId.NewId(), userId, DateTime.UtcNow);
-        preference.Disable(NotificationType.DiscountCode, DateTime.UtcNow);
+            NotificationPreferenceId.NewId(), userId, TestClock.UtcNow);
+        preference.Disable(NotificationType.DiscountCode, TestClock.UtcNow);
 
         _repository.GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
             .Returns(preference);
@@ -83,8 +83,8 @@ public class NotificationPreferenceFeatureTests : HandlerTestBase
         CurrentUserService.UserId.Returns(userId.Value);
 
         var preference = NotificationPreference.Create(
-            NotificationPreferenceId.NewId(), userId, DateTime.UtcNow);
-        preference.Disable(NotificationType.OrderCreated, DateTime.UtcNow);
+            NotificationPreferenceId.NewId(), userId, TestClock.UtcNow);
+        preference.Disable(NotificationType.OrderCreated, TestClock.UtcNow);
 
         _repository.GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
             .Returns(preference);

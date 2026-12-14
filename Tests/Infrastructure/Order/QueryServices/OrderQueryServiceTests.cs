@@ -187,9 +187,7 @@ public class OrderQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLi
     {
         var user = await SeedUserAsync();
         var order1 = await SeedOrderAsync(user.Id);
-        await Task.Delay(20);
         var order2 = await SeedOrderAsync(user.Id);
-        await Task.Delay(20);
         var order3 = await SeedOrderAsync(user.Id);
 
         var result = await _sut.GetUserOrdersAsync(user.Id, page: 1, pageSize: 10);
@@ -236,7 +234,6 @@ public class OrderQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLi
         {
             var snapshot = BuildSnapshot(variant, product);
             await SeedOrderAsync(user.Id, null, snapshot);
-            await Task.Delay(10);
         }
 
         var result = await _sut.GetUserOrdersAsync(user.Id, page, pageSize);
@@ -314,9 +311,7 @@ public class OrderQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLi
     public async Task GetAdminOrdersAsync_FiltersByDateRange()
     {
         var orderOld = await SeedOrderAsync();
-        await Task.Delay(50);
         var orderMid = await SeedOrderAsync();
-        await Task.Delay(50);
         var orderNew = await SeedOrderAsync();
 
         var from = orderMid.CreatedAt.AddMilliseconds(-1);
@@ -373,7 +368,6 @@ public class OrderQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLi
     public async Task GetAdminOrdersAsync_OrdersByCreatedAtDescending()
     {
         var older = await SeedOrderAsync();
-        await Task.Delay(20);
         var newer = await SeedOrderAsync();
 
         var result = await _sut.GetAdminOrdersAsync(

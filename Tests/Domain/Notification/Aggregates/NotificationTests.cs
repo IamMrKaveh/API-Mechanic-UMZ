@@ -42,11 +42,11 @@ public class NotificationTests
     [Fact]
     public void Create_SetsCreatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new NotificationBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
     }
@@ -163,11 +163,11 @@ public class NotificationTests
     public void MarkAsRead_OnUnreadNotification_SetsUpdatedAtCloseToUtcNow()
     {
         var sut = new NotificationBuilder().Build();
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         sut.MarkAsRead();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.UpdatedAt.ShouldNotBeNull();
         sut.UpdatedAt!.Value.ShouldBeGreaterThanOrEqualTo(before);
         sut.UpdatedAt!.Value.ShouldBeLessThanOrEqualTo(after);

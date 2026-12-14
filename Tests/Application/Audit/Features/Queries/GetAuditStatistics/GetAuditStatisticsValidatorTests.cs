@@ -20,7 +20,7 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithOnlyFromSpecified_IsValid()
     {
-        var result = _sut.Validate(ValidQuery(from: DateTime.UtcNow.AddDays(-30)));
+        var result = _sut.Validate(ValidQuery(from: TestClock.UtcNow.AddDays(-30)));
 
         result.IsValid.ShouldBeTrue();
     }
@@ -28,7 +28,7 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithOnlyToSpecified_IsValid()
     {
-        var result = _sut.Validate(ValidQuery(to: DateTime.UtcNow));
+        var result = _sut.Validate(ValidQuery(to: TestClock.UtcNow));
 
         result.IsValid.ShouldBeTrue();
     }
@@ -36,8 +36,8 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithFromBeforeTo_IsValid()
     {
-        var from = DateTime.UtcNow.AddDays(-30);
-        var to = DateTime.UtcNow.AddDays(-1);
+        var from = TestClock.UtcNow.AddDays(-30);
+        var to = TestClock.UtcNow.AddDays(-1);
 
         var result = _sut.Validate(ValidQuery(from: from, to: to));
 
@@ -47,7 +47,7 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithFromEqualToTo_IsValid()
     {
-        var timestamp = DateTime.UtcNow.AddDays(-1);
+        var timestamp = TestClock.UtcNow.AddDays(-1);
 
         var result = _sut.Validate(ValidQuery(from: timestamp, to: timestamp));
 
@@ -57,8 +57,8 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithFromAfterTo_FailsOnDateRange()
     {
-        var from = DateTime.UtcNow.AddDays(-1);
-        var to = DateTime.UtcNow.AddDays(-10);
+        var from = TestClock.UtcNow.AddDays(-1);
+        var to = TestClock.UtcNow.AddDays(-10);
 
         var result = _sut.Validate(ValidQuery(from: from, to: to));
 
@@ -69,8 +69,8 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithRangeExactlyAtMaximumSpan_IsValid()
     {
-        var from = DateTime.UtcNow.AddDays(-366);
-        var to = DateTime.UtcNow;
+        var from = TestClock.UtcNow.AddDays(-366);
+        var to = TestClock.UtcNow;
 
         var result = _sut.Validate(ValidQuery(from: from, to: to));
 
@@ -80,8 +80,8 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithRangeExceedingMaximumSpan_FailsOnDateRangeSpan()
     {
-        var from = DateTime.UtcNow.AddDays(-400);
-        var to = DateTime.UtcNow;
+        var from = TestClock.UtcNow.AddDays(-400);
+        var to = TestClock.UtcNow;
 
         var result = _sut.Validate(ValidQuery(from: from, to: to));
 
@@ -92,8 +92,8 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithFromInTheFuture_FailsOnFrom()
     {
-        var futureFrom = DateTime.UtcNow.AddDays(5);
-        var futureTo = DateTime.UtcNow.AddDays(10);
+        var futureFrom = TestClock.UtcNow.AddDays(5);
+        var futureTo = TestClock.UtcNow.AddDays(10);
 
         var result = _sut.Validate(ValidQuery(from: futureFrom, to: futureTo));
 
@@ -104,7 +104,7 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithToMoreThanOneDayInTheFuture_FailsOnTo()
     {
-        var to = DateTime.UtcNow.AddDays(3);
+        var to = TestClock.UtcNow.AddDays(3);
 
         var result = _sut.Validate(ValidQuery(to: to));
 
@@ -115,7 +115,7 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithToSlightlyInTheFutureWithinToleranceWindow_IsValid()
     {
-        var to = DateTime.UtcNow.AddHours(6);
+        var to = TestClock.UtcNow.AddHours(6);
 
         var result = _sut.Validate(ValidQuery(to: to));
 
@@ -125,8 +125,8 @@ public class GetAuditStatisticsValidatorTests
     [Fact]
     public void Validate_WithFromInFutureAndToInFuture_ReturnsMultipleErrors()
     {
-        var from = DateTime.UtcNow.AddDays(10);
-        var to = DateTime.UtcNow.AddDays(20);
+        var from = TestClock.UtcNow.AddDays(10);
+        var to = TestClock.UtcNow.AddDays(20);
 
         var result = _sut.Validate(ValidQuery(from: from, to: to));
 

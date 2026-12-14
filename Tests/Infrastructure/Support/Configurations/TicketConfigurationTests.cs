@@ -67,7 +67,7 @@ public class TicketConfigurationTests(PostgresContainerFixture fixture) : Integr
         await PersistAsync(ticket);
 
         var customerMessage = ticket.AddMessage(
-            TicketMessageId.NewId(), customerId, TicketMessageSenderType.Customer, "Hello, I need help.", DateTime.UtcNow);
+            TicketMessageId.NewId(), customerId, TicketMessageSenderType.Customer, "Hello, I need help.", TestClock.UtcNow);
         ticket.ClearDomainEvents();
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
@@ -106,7 +106,7 @@ public class TicketConfigurationTests(PostgresContainerFixture fixture) : Integr
         await PersistAsync(ticket);
 
         var message = ticket.AddMessage(
-            TicketMessageId.NewId(), customerId, TicketMessageSenderType.Customer, "Cascade me.", DateTime.UtcNow);
+            TicketMessageId.NewId(), customerId, TicketMessageSenderType.Customer, "Cascade me.", TestClock.UtcNow);
         ticket.ClearDomainEvents();
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();

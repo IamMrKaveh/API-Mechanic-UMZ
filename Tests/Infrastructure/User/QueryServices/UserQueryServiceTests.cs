@@ -252,9 +252,7 @@ public class UserQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLif
     public async Task GetUsersPagedAsync_WithMultipleUsers_ReturnsPagedAndOrderedByCreatedAtDescending()
     {
         var older = await SeedUserAsync(email: $"older-{Guid.NewGuid():N}@example.com", phone: "09121000001");
-        await Task.Delay(20);
         var middle = await SeedUserAsync(email: $"middle-{Guid.NewGuid():N}@example.com", phone: "09121000002");
-        await Task.Delay(20);
         var newest = await SeedUserAsync(email: $"newest-{Guid.NewGuid():N}@example.com", phone: "09121000003");
         _context.ChangeTracker.Clear();
 
@@ -340,7 +338,7 @@ public class UserQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLif
         _context.Users.Update(user);
 
         var wallet = new WalletBuilder().WithOwnerId(user.Id).Build();
-        wallet.Credit(Money.Create(250_000m, "IRT"), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow);
+        wallet.Credit(Money.Create(250_000m, "IRT"), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow);
         wallet.ClearDomainEvents();
         _context.Wallets.Add(wallet);
 
@@ -415,24 +413,23 @@ public class UserQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLif
             .WithUserId(user.Id)
             .WithDeviceInfo("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Safari")
             .WithIpAddress("10.0.0.1")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(1))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(1))
             .Build();
         older.ClearDomainEvents();
 
-        await Task.Delay(20);
         var newer = new UserSessionBuilder()
             .WithUserId(user.Id)
             .WithDeviceInfo("Mozilla/5.0 (Windows NT 10.0) Chrome/120")
             .WithIpAddress("10.0.0.2")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(3))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(3))
             .Build();
         newer.ClearDomainEvents();
 
         var revoked = new UserSessionBuilder()
             .WithUserId(user.Id)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(1))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(1))
             .Build();
-        revoked.Revoke(DateTime.UtcNow, SessionRevocationReason.UserRequested);
+        revoked.Revoke(TestClock.UtcNow, SessionRevocationReason.UserRequested);
         revoked.ClearDomainEvents();
 
         _context.UserSessions.AddRange(older, newer, revoked);
@@ -455,7 +452,7 @@ public class UserQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLif
 
         var active = new UserSessionBuilder()
             .WithUserId(user.Id)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(2))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(2))
             .Build();
         active.ClearDomainEvents();
 
@@ -464,7 +461,7 @@ public class UserQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLif
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"UserSessions\" SET \"ExpiresAt\" = {0} WHERE \"UserId\" = {1}",
-            DateTime.UtcNow.AddDays(-1), user.Id.Value);
+            TestClock.UtcNow.AddDays(-1), user.Id.Value);
         _context.ChangeTracker.Clear();
 
         var result = await _sut.GetActiveSessionsAsync(user.Id, null, CancellationToken.None);
@@ -479,7 +476,7 @@ public class UserQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLif
 
         var session = new UserSessionBuilder()
             .WithUserId(user.Id)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(3))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(3))
             .Build();
         session.ClearDomainEvents();
         _context.UserSessions.Add(session);
@@ -487,7 +484,7 @@ public class UserQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLif
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"UserSessions\" SET \"ExpiresAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddHours(12), session.Id.Value);
+            TestClock.UtcNow.AddHours(12), session.Id.Value);
         _context.ChangeTracker.Clear();
 
         var result = (await _sut.GetActiveSessionsAsync(user.Id, null, CancellationToken.None)).ToList();

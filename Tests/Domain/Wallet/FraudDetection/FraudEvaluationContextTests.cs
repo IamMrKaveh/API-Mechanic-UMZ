@@ -14,7 +14,7 @@ public class FraudEvaluationContextTests
         {
             WalletId = WalletId.NewId(),
             UserId = UserId.NewId(),
-            EvaluatedAt = DateTime.UtcNow
+            EvaluatedAt = TestClock.UtcNow
         };
 
         sut.RecentLedgerEntries.ShouldBeEmpty();
@@ -30,7 +30,7 @@ public class FraudEvaluationContextTests
         var walletId = WalletId.NewId();
         var userId = UserId.NewId();
         var entries = new[] { new WalletLedgerEntryBuilder().Build() };
-        var evaluatedAt = DateTime.UtcNow;
+        var evaluatedAt = TestClock.UtcNow;
 
         var sut = new FraudEvaluationContext
         {

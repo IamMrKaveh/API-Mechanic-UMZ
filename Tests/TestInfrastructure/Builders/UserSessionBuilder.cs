@@ -67,7 +67,7 @@ public class UserSessionBuilder
 
     public UserSession Build(DateTime? now = null)
     {
-        var reference = now ?? DateTime.UtcNow;
+        var reference = now ?? TestClock.UtcNow;
         var expiresAt = _expiresAt ?? reference.AddDays(7);
         return UserSession.Create(
             _id,

@@ -25,7 +25,7 @@ public class WishlistDtosTests
     [Fact]
     public void WishlistItemDto_AllowsNullIconUrl()
     {
-        var dto = new WishlistItemDto(Guid.NewGuid(), Guid.NewGuid(), "P", 10m, false, null, DateTime.UtcNow);
+        var dto = new WishlistItemDto(Guid.NewGuid(), Guid.NewGuid(), "P", 10m, false, null, TestClock.UtcNow);
 
         dto.IconUrl.ShouldBeNull();
         dto.IsInStock.ShouldBeFalse();
@@ -44,7 +44,7 @@ public class WishlistDtosTests
     [Fact]
     public void WishlistItemDto_Deconstructs()
     {
-        var dto = new WishlistItemDto(Guid.NewGuid(), Guid.NewGuid(), "P", 5m, true, null, DateTime.UtcNow);
+        var dto = new WishlistItemDto(Guid.NewGuid(), Guid.NewGuid(), "P", 5m, true, null, TestClock.UtcNow);
 
         var (_, _, name, price, inStock, _, _) = dto;
 

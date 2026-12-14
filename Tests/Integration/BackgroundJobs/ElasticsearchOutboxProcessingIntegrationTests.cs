@@ -28,7 +28,7 @@ public sealed class ElasticsearchOutboxProcessingIntegrationTests(PostgresContai
 
     private async Task InvokeJobAsync(string methodName, int batchSize = 10, int maxRetries = 5)
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         DateTimeProvider.UtcNow.Returns(now);
 
         await using var jobContext = Fixture.CreateContext();
@@ -126,7 +126,7 @@ public sealed class ElasticsearchOutboxProcessingIntegrationTests(PostgresContai
             Error = "previous failure",
             Status = "Pending",
             RetryCount = 0,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = TestClock.UtcNow,
         };
         Context.FailedElasticOperations.Add(operation);
         await Context.SaveChangesAsync();
@@ -152,7 +152,7 @@ public sealed class ElasticsearchOutboxProcessingIntegrationTests(PostgresContai
             Error = "previous failure",
             Status = "Pending",
             RetryCount = 0,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = TestClock.UtcNow,
         };
         Context.FailedElasticOperations.Add(operation);
         await Context.SaveChangesAsync();
@@ -182,7 +182,7 @@ public sealed class ElasticsearchOutboxProcessingIntegrationTests(PostgresContai
             Error = "previous failure",
             Status = "Pending",
             RetryCount = 4,
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = TestClock.UtcNow,
         };
         Context.FailedElasticOperations.Add(operation);
         await Context.SaveChangesAsync();

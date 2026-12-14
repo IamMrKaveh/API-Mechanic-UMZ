@@ -103,7 +103,7 @@ public class DomainEventInterceptorTests
         var sut = new DomainEventInterceptor(registry, Substitute.For<ILogger<DomainEventInterceptor>>());
         using var context = CreateContext(registry);
 
-        context.OutboxMessages.Add(OutboxMessage.Create("Seeded", "{}", DateTime.UtcNow));
+        context.OutboxMessages.Add(OutboxMessage.Create("Seeded", "{}", TestClock.UtcNow));
 
         await sut.SavingChangesAsync(EventData(context), new InterceptionResult<int>());
 

@@ -99,9 +99,7 @@ public class AuditRepositoryTests(PostgresContainerFixture fixture) : IAsyncLife
         await _sut.AddAuditLogAsync(oldLog);
         await _context.SaveChangesAsync();
 
-        await Task.Delay(50);
-        var cutoff = DateTime.UtcNow;
-        await Task.Delay(50);
+        var cutoff = TestClock.UtcNow;
 
         var newLog = new AuditLogBuilder().WithEventType("Order").WithAction("New").Build();
         newLog.ClearDomainEvents();
@@ -134,7 +132,7 @@ public class AuditRepositoryTests(PostgresContainerFixture fixture) : IAsyncLife
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        var cutoff = DateTime.UtcNow.AddMinutes(1);
+        var cutoff = TestClock.UtcNow.AddMinutes(1);
         var results = await _sut.GetForArchiveAsync(
             cutoff,
             includeEventTypes: new HashSet<string> { "Security" },
@@ -159,7 +157,7 @@ public class AuditRepositoryTests(PostgresContainerFixture fixture) : IAsyncLife
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        var cutoff = DateTime.UtcNow.AddMinutes(1);
+        var cutoff = TestClock.UtcNow.AddMinutes(1);
         var results = await _sut.GetForArchiveAsync(
             cutoff,
             includeEventTypes: null,
@@ -186,7 +184,7 @@ public class AuditRepositoryTests(PostgresContainerFixture fixture) : IAsyncLife
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        var cutoff = DateTime.UtcNow.AddMinutes(1);
+        var cutoff = TestClock.UtcNow.AddMinutes(1);
         var results = await _sut.GetForArchiveAsync(
             cutoff,
             includeEventTypes: null,
@@ -212,7 +210,7 @@ public class AuditRepositoryTests(PostgresContainerFixture fixture) : IAsyncLife
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        var cutoff = DateTime.UtcNow.AddMinutes(1);
+        var cutoff = TestClock.UtcNow.AddMinutes(1);
         var results = await _sut.GetForArchiveAsync(
             cutoff,
             includeEventTypes: null,

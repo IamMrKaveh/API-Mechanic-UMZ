@@ -47,7 +47,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task SaveChangesAsync_WithPendingInsert_PersistsChangesToDatabase()
     {
-        var message = OutboxMessage.Create("SampleEvent", "{}", DateTime.UtcNow);
+        var message = OutboxMessage.Create("SampleEvent", "{}", TestClock.UtcNow);
         _context.OutboxMessages.Add(message);
 
         var sut = new UnitOfWork(_context, _logger);
@@ -64,7 +64,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     public async Task ExecuteStrategyAsync_WhenOperationSucceeds_CommitsChanges()
     {
         var sut = new UnitOfWork(_context, _logger);
-        var message = OutboxMessage.Create("SampleEvent", "{}", DateTime.UtcNow);
+        var message = OutboxMessage.Create("SampleEvent", "{}", TestClock.UtcNow);
 
         var result = await sut.ExecuteStrategyAsync(async ct =>
         {
@@ -84,7 +84,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     public async Task ExecuteStrategyAsync_WhenOperationThrows_RollsBackChangesAndRethrows()
     {
         var sut = new UnitOfWork(_context, _logger);
-        var message = OutboxMessage.Create("SampleEvent", "{}", DateTime.UtcNow);
+        var message = OutboxMessage.Create("SampleEvent", "{}", TestClock.UtcNow);
 
         await Should.ThrowAsync<InvalidOperationException>(async () =>
             await sut.ExecuteStrategyAsync<int>(async ct =>
@@ -124,7 +124,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     public async Task ExecuteStrategyAsync_WithActiveTransactionAndFailingOperation_RollsBackToTheSavepoint()
     {
         var sut = new UnitOfWork(_context, _logger);
-        var message = OutboxMessage.Create("SavepointEvent", "{}", DateTime.UtcNow);
+        var message = OutboxMessage.Create("SavepointEvent", "{}", TestClock.UtcNow);
 
         await using var outer = await _context.Database.BeginTransactionAsync();
 
@@ -149,7 +149,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     public async Task ExecuteTransactionAsync_WhenTheResultIsRejected_RollsBackTheChanges()
     {
         var sut = new UnitOfWork(_context, _logger);
-        var message = OutboxMessage.Create("RejectedEvent", "{}", DateTime.UtcNow);
+        var message = OutboxMessage.Create("RejectedEvent", "{}", TestClock.UtcNow);
 
         var result = await sut.ExecuteTransactionAsync<string>(
             async ct =>
@@ -171,7 +171,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     public async Task ExecuteTransactionAsync_WhenTheResultIsAccepted_CommitsTheChanges()
     {
         var sut = new UnitOfWork(_context, _logger);
-        var message = OutboxMessage.Create("AcceptedEvent", "{}", DateTime.UtcNow);
+        var message = OutboxMessage.Create("AcceptedEvent", "{}", TestClock.UtcNow);
 
         var result = await sut.ExecuteTransactionAsync<string>(
             async ct =>

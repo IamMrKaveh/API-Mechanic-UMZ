@@ -43,7 +43,7 @@ public class WishlistControllerTests
         // Arrange
         var paged = new PaginatedResult<WishlistItemDto>
         {
-            Items = [new WishlistItemDto(Guid.NewGuid(), Guid.NewGuid(), "P1", 100, true, null, DateTime.UtcNow)],
+            Items = [new WishlistItemDto(Guid.NewGuid(), Guid.NewGuid(), "P1", 100, true, null, TestClock.UtcNow)],
             TotalCount = 1,
             Page = 1,
             PageSize = 10

@@ -123,7 +123,7 @@ public class WalletWithdrawalRepositoryTests(PostgresContainerFixture fixture) :
         var admin = UserId.NewId();
         var loaded = await _sut.GetByIdAsync(withdrawal.Id);
         loaded.ShouldNotBeNull();
-        loaded!.Approve(admin, DateTime.UtcNow);
+        loaded!.Approve(admin, TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();
@@ -150,7 +150,7 @@ public class WalletWithdrawalRepositoryTests(PostgresContainerFixture fixture) :
         var pending2 = new WalletWithdrawalRequestBuilder().WithUserId(target).Build();
         pending2.ClearDomainEvents();
         var approved = new WalletWithdrawalRequestBuilder().WithUserId(target).Build();
-        approved.Approve(admin, DateTime.UtcNow);
+        approved.Approve(admin, TestClock.UtcNow);
         approved.ClearDomainEvents();
 
         var otherUserPending = new WalletWithdrawalRequestBuilder().WithUserId(other).Build();
@@ -188,7 +188,7 @@ public class WalletWithdrawalRepositoryTests(PostgresContainerFixture fixture) :
         var admin = UserId.NewId();
         var loaded = await _sut.GetByIdAsync(withdrawal.Id);
         loaded.ShouldNotBeNull();
-        loaded!.Reject(admin, "invalid IBAN owner", DateTime.UtcNow);
+        loaded!.Reject(admin, "invalid IBAN owner", TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();
@@ -213,8 +213,8 @@ public class WalletWithdrawalRepositoryTests(PostgresContainerFixture fixture) :
         var admin = UserId.NewId();
         var loaded = await _sut.GetByIdAsync(withdrawal.Id);
         loaded.ShouldNotBeNull();
-        loaded!.Approve(admin, DateTime.UtcNow);
-        loaded.MarkPaid(admin, "BANK-TXN-100200", DateTime.UtcNow);
+        loaded!.Approve(admin, TestClock.UtcNow);
+        loaded.MarkPaid(admin, "BANK-TXN-100200", TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();

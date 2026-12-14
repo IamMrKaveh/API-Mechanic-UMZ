@@ -136,7 +136,7 @@ public class PaymentTransactionTests
         var id = PaymentTransactionId.NewId();
         var orderId = OrderId.NewId();
         var userId = UserId.NewId();
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         var sut = PaymentTransaction.InitiateWithId(
             id, orderId, userId, "AUTH-99999", 10_000m, "Zarinpal", now);
@@ -152,7 +152,7 @@ public class PaymentTransactionTests
         Should.Throw<ArgumentNullException>(() =>
             PaymentTransaction.InitiateWithId(
                 null!, OrderId.NewId(), UserId.NewId(), "AUTH-12345",
-                10_000m, "Zarinpal", DateTime.UtcNow));
+                10_000m, "Zarinpal", TestClock.UtcNow));
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class PaymentTransactionTests
         var sut = new PaymentTransactionBuilder().Build();
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         sut.MarkAsSuccess(refId: 12345, now, fee: 250m);
 
@@ -187,7 +187,7 @@ public class PaymentTransactionTests
             .Build();
         sut.ClearDomainEvents();
 
-        sut.MarkAsSuccess(refId: 7777, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 7777, TestClock.UtcNow);
 
         var evt = sut.DomainEvents.Single().ShouldBeOfType<PaymentSucceededEvent>();
         evt.PaymentTransactionId.ShouldBe(sut.Id);
@@ -203,7 +203,7 @@ public class PaymentTransactionTests
         var sut = new PaymentTransactionBuilder().Build();
         sut.ClearDomainEvents();
 
-        sut.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
         var evt = sut.DomainEvents.Single().ShouldBeOfType<PaymentSucceededEvent>();
         evt.UserId.ShouldBe(sut.UserId);
@@ -213,29 +213,29 @@ public class PaymentTransactionTests
     public void MarkAsSuccess_WhenAlreadySuccessful_ThrowsPaymentAlreadyVerifiedException()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
         Should.Throw<PaymentAlreadyVerifiedException>(() =>
-            sut.MarkAsSuccess(refId: 2, DateTime.UtcNow));
+            sut.MarkAsSuccess(refId: 2, TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkAsSuccess_WhenFailed_ThrowsDomainException()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsFailed(DateTime.UtcNow);
+        sut.MarkAsFailed(TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkAsSuccess(refId: 1, DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkAsSuccess(refId: 1, TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkAsSuccess_WhenExpired_ThrowsPaymentExpiredException()
     {
-        var pastNow = DateTime.UtcNow.AddHours(-2);
+        var pastNow = TestClock.UtcNow.AddHours(-2);
         var sut = new PaymentTransactionBuilder().WithNow(pastNow).WithExpiryMinutes(1).Build();
-        sut.Expire(DateTime.UtcNow);
+        sut.Expire(TestClock.UtcNow);
 
-        Should.Throw<PaymentExpiredException>(() => sut.MarkAsSuccess(refId: 1, DateTime.UtcNow));
+        Should.Throw<PaymentExpiredException>(() => sut.MarkAsSuccess(refId: 1, TestClock.UtcNow));
     }
 
     [Theory]
@@ -245,7 +245,7 @@ public class PaymentTransactionTests
     {
         var sut = new PaymentTransactionBuilder().Build();
 
-        Should.Throw<DomainException>(() => sut.MarkAsSuccess(refId, DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkAsSuccess(refId, TestClock.UtcNow));
     }
 
     [Fact]
@@ -253,7 +253,7 @@ public class PaymentTransactionTests
     {
         var sut = new PaymentTransactionBuilder().Build();
 
-        Should.Throw<DomainException>(() => sut.MarkAsSuccess(refId: 1, DateTime.UtcNow, fee: -0.01m));
+        Should.Throw<DomainException>(() => sut.MarkAsSuccess(refId: 1, TestClock.UtcNow, fee: -0.01m));
     }
 
     [Fact]
@@ -261,7 +261,7 @@ public class PaymentTransactionTests
     {
         var sut = new PaymentTransactionBuilder().Build();
         sut.ClearDomainEvents();
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         sut.MarkAsFailed(now, "gateway timeout");
 
@@ -279,7 +279,7 @@ public class PaymentTransactionTests
     {
         var sut = new PaymentTransactionBuilder().Build();
 
-        sut.MarkAsFailed(DateTime.UtcNow);
+        sut.MarkAsFailed(TestClock.UtcNow);
 
         sut.ErrorMessage.ShouldBe("خطای نامشخص");
     }
@@ -288,21 +288,21 @@ public class PaymentTransactionTests
     public void MarkAsFailed_WhenAlreadySuccessful_ThrowsDomainException()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkAsFailed(DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkAsFailed(TestClock.UtcNow));
     }
 
     [Fact]
     public void Expire_WhenPending_TransitionsToExpiredAndRaisesEvent()
     {
-        var pastNow = DateTime.UtcNow.AddHours(-2);
+        var pastNow = TestClock.UtcNow.AddHours(-2);
         var sut = new PaymentTransactionBuilder()
             .WithNow(pastNow)
             .WithExpiryMinutes(1)
             .Build();
         sut.ClearDomainEvents();
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         sut.Expire(now);
 
@@ -317,11 +317,11 @@ public class PaymentTransactionTests
     public void Expire_WhenAlreadySuccessful_IsNoOp()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 1, TestClock.UtcNow);
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.Expire(DateTime.UtcNow);
+        sut.Expire(TestClock.UtcNow);
 
         sut.Status.ShouldBe(PaymentStatus.Success);
         sut.Version.ShouldBe(versionBefore);
@@ -338,9 +338,9 @@ public class PaymentTransactionTests
             .WithUserId(userId)
             .WithAmount(50_000m)
             .Build();
-        sut.MarkAsSuccess(refId: 12345, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 12345, TestClock.UtcNow);
         sut.ClearDomainEvents();
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         sut.Refund(now, "customer request");
 
@@ -360,9 +360,9 @@ public class PaymentTransactionTests
     public void Refund_WithNullReason_StoresDefaultReason()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
-        sut.Refund(DateTime.UtcNow);
+        sut.Refund(TestClock.UtcNow);
 
         sut.ErrorMessage.ShouldBe("بازگشت وجه");
     }
@@ -372,25 +372,25 @@ public class PaymentTransactionTests
     {
         var sut = new PaymentTransactionBuilder().Build();
 
-        Should.Throw<DomainException>(() => sut.Refund(DateTime.UtcNow, "reason"));
+        Should.Throw<DomainException>(() => sut.Refund(TestClock.UtcNow, "reason"));
     }
 
     [Fact]
     public void Refund_WhenFailed_ThrowsDomainException()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsFailed(DateTime.UtcNow);
+        sut.MarkAsFailed(TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.Refund(DateTime.UtcNow, "reason"));
+        Should.Throw<DomainException>(() => sut.Refund(TestClock.UtcNow, "reason"));
     }
 
     [Fact]
     public void IsExpired_WhenPendingAndPastExpiresAt_ReturnsTrue()
     {
-        var pastNow = DateTime.UtcNow.AddHours(-2);
+        var pastNow = TestClock.UtcNow.AddHours(-2);
         var sut = new PaymentTransactionBuilder().WithNow(pastNow).WithExpiryMinutes(1).Build();
 
-        sut.IsExpired(DateTime.UtcNow).ShouldBeTrue();
+        sut.IsExpired(TestClock.UtcNow).ShouldBeTrue();
     }
 
     [Fact]
@@ -398,17 +398,17 @@ public class PaymentTransactionTests
     {
         var sut = new PaymentTransactionBuilder().Build();
 
-        sut.IsExpired(DateTime.UtcNow).ShouldBeFalse();
+        sut.IsExpired(TestClock.UtcNow).ShouldBeFalse();
     }
 
     [Fact]
     public void IsExpired_WhenSuccessful_ReturnsFalseEvenAfterExpiresAt()
     {
-        var pastNow = DateTime.UtcNow.AddHours(-2);
+        var pastNow = TestClock.UtcNow.AddHours(-2);
         var sut = new PaymentTransactionBuilder().WithNow(pastNow).WithExpiryMinutes(1).Build();
-        sut.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
-        sut.IsExpired(DateTime.UtcNow).ShouldBeFalse();
+        sut.IsExpired(TestClock.UtcNow).ShouldBeFalse();
     }
 
     [Fact]
@@ -427,8 +427,8 @@ public class PaymentTransactionTests
     public void IsRefunded_AfterRefund_ReturnsTrue()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsSuccess(refId: 1, DateTime.UtcNow);
-        sut.Refund(DateTime.UtcNow, "reason");
+        sut.MarkAsSuccess(refId: 1, TestClock.UtcNow);
+        sut.Refund(TestClock.UtcNow, "reason");
 
         sut.IsRefunded().ShouldBeTrue();
     }
@@ -436,31 +436,31 @@ public class PaymentTransactionTests
     [Fact]
     public void CanBeVerified_OnPendingAndNotExpired_ReturnsTrue()
     {
-        new PaymentTransactionBuilder().Build().CanBeVerified(DateTime.UtcNow).ShouldBeTrue();
+        new PaymentTransactionBuilder().Build().CanBeVerified(TestClock.UtcNow).ShouldBeTrue();
     }
 
     [Fact]
     public void CanBeVerified_OnExpiredPending_ReturnsFalse()
     {
-        var pastNow = DateTime.UtcNow.AddHours(-2);
+        var pastNow = TestClock.UtcNow.AddHours(-2);
         var sut = new PaymentTransactionBuilder().WithNow(pastNow).WithExpiryMinutes(1).Build();
 
-        sut.CanBeVerified(DateTime.UtcNow).ShouldBeFalse();
+        sut.CanBeVerified(TestClock.UtcNow).ShouldBeFalse();
     }
 
     [Fact]
     public void CanBeVerified_OnSuccessful_ReturnsFalse()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
-        sut.CanBeVerified(DateTime.UtcNow).ShouldBeFalse();
+        sut.CanBeVerified(TestClock.UtcNow).ShouldBeFalse();
     }
 
     [Fact]
     public void MarkAsNeedsManualReview_FromFailed_ReopensAndBlocksVerification()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         var sut = new PaymentTransactionBuilder().Build();
         sut.MarkAsFailed(now, "Reconciliation: timeout");
         sut.ClearDomainEvents();
@@ -480,8 +480,8 @@ public class PaymentTransactionTests
         var sut = new PaymentTransactionBuilder().Build();
         sut.ClearDomainEvents();
 
-        sut.MarkAsNeedsManualReview(DateTime.UtcNow, "first");
-        sut.MarkAsNeedsManualReview(DateTime.UtcNow, "second");
+        sut.MarkAsNeedsManualReview(TestClock.UtcNow, "first");
+        sut.MarkAsNeedsManualReview(TestClock.UtcNow, "second");
 
         sut.DomainEvents.Count.ShouldBe(1);
         sut.ErrorMessage.ShouldBe("second");
@@ -491,9 +491,9 @@ public class PaymentTransactionTests
     public void MarkAsSuccess_AfterManualReview_ClearsVerificationBlock()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsNeedsManualReview(DateTime.UtcNow, "review");
+        sut.MarkAsNeedsManualReview(TestClock.UtcNow, "review");
 
-        sut.MarkAsSuccess(refId: 123L, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 123L, TestClock.UtcNow);
 
         sut.RequiresManualReview.ShouldBeFalse();
         sut.IsSuccessful().ShouldBeTrue();
@@ -510,7 +510,7 @@ public class PaymentTransactionTests
     public void CanExpire_OnTerminalStatuses_ReturnsFalse()
     {
         var sut = new PaymentTransactionBuilder().Build();
-        sut.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        sut.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
         sut.CanExpire().ShouldBeFalse();
     }

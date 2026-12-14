@@ -26,7 +26,7 @@ public class GoogleLoginHandlerTests : HandlerTestBase
     }
 
     private static RefreshTokenResult BuildSuccessfulSessionResult(Guid userId) =>
-        new(Guid.NewGuid(), RefreshTokens.Generate().Value, DateTime.UtcNow.AddDays(30), userId);
+        new(Guid.NewGuid(), RefreshTokens.Generate().Value, TestClock.UtcNow.AddDays(30), userId);
 
     private void SetupSuccessfulSession(Guid userId)
     {

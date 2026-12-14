@@ -19,7 +19,7 @@ public class ExpireStalePaymentsHandlerTests : HandlerTestBase
     [Fact]
     public async Task Handle_WhenNoExpiredTransactions_ReturnsZeroAndDoesNotUpdate()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         SetUtcNow(now);
         _paymentRepository
             .GetPendingExpiredTransactionsAsync(now, Arg.Any<CancellationToken>())
@@ -35,7 +35,7 @@ public class ExpireStalePaymentsHandlerTests : HandlerTestBase
     [Fact]
     public async Task Handle_WhenTransactionsExpired_ExpiresEachAndUpdatesRepository()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         var pastNow = now.AddHours(-2);
 
         var tx1 = new PaymentTransactionBuilder().WithNow(pastNow).WithExpiryMinutes(20).Build();
@@ -62,7 +62,7 @@ public class ExpireStalePaymentsHandlerTests : HandlerTestBase
     [Fact]
     public async Task Handle_WhenPendingTransactionIsNotYetExpired_DoesNotUpdate()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         var future = now.AddHours(1);
 
         var tx = new PaymentTransactionBuilder().WithNow(future).WithExpiryMinutes(20).Build();

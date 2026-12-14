@@ -231,10 +231,8 @@ public class AuditQueryServiceTests(PostgresContainerFixture fixture) : Integrat
     {
         Context.AuditLogs.Add(CreateLog(eventType: "First"));
         await Context.SaveChangesAsync();
-        await Task.Delay(30);
         Context.AuditLogs.Add(CreateLog(eventType: "Second"));
         await Context.SaveChangesAsync();
-        await Task.Delay(30);
         Context.AuditLogs.Add(CreateLog(eventType: "Third"));
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
@@ -407,8 +405,8 @@ public class AuditQueryServiceTests(PostgresContainerFixture fixture) : Integrat
         Context.ChangeTracker.Clear();
 
         var stats = await _sut.GetStatisticsAsync(
-            from: DateTime.UtcNow.AddMinutes(-5),
-            to: DateTime.UtcNow.AddMinutes(5));
+            from: TestClock.UtcNow.AddMinutes(-5),
+            to: TestClock.UtcNow.AddMinutes(5));
 
         stats.TotalLogs.ShouldBe(1);
         stats.ByEventType["InRange"].ShouldBe(1);

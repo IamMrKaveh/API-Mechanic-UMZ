@@ -58,14 +58,14 @@ public class ReviewQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
         var catName = $"Cat-{Guid.NewGuid():N}"[..20];
         var category = await Categories.Create(
             CategoryId.NewId(), CategoryName.Create(catName), CategorySlug.GenerateFrom(catName),
-            new StubCategoryUniquenessChecker(), null, 0, DateTime.UtcNow, CancellationToken.None);
+            new StubCategoryUniquenessChecker(), null, 0, TestClock.UtcNow, CancellationToken.None);
         _context.Categories.Add(category);
         await _context.SaveChangesAsync();
 
         var brandName = $"Brand-{Guid.NewGuid():N}"[..20];
         var brand = await Brands.Create(
             BrandName.Create(brandName), BrandSlug.GenerateFrom(brandName), category.Id,
-            new StubBrandUniquenessChecker(), null, null, DateTime.UtcNow, CancellationToken.None);
+            new StubBrandUniquenessChecker(), null, null, TestClock.UtcNow, CancellationToken.None);
         _context.Brands.Add(brand);
         await _context.SaveChangesAsync();
 
@@ -184,9 +184,7 @@ public class ReviewQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     {
         var product = await SeedProductAsync();
         var r1 = await SeedReviewAsync(product, await SeedUserAsync(), rating: 3, status: ReviewStatus.Approved);
-        await Task.Delay(20);
         var r2 = await SeedReviewAsync(product, await SeedUserAsync(), rating: 5, status: ReviewStatus.Approved);
-        await Task.Delay(20);
         var r3 = await SeedReviewAsync(product, await SeedUserAsync(), rating: 1, status: ReviewStatus.Approved);
 
         var result = await _sut.GetApprovedProductReviewsAsync(
@@ -377,9 +375,7 @@ public class ReviewQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     {
         var product = await SeedProductAsync();
         var older = await SeedReviewAsync(product, await SeedUserAsync());
-        await Task.Delay(30);
         var mid = await SeedReviewAsync(product, await SeedUserAsync());
-        await Task.Delay(30);
         var newer = await SeedReviewAsync(product, await SeedUserAsync());
 
         var filter = new AdminReviewFilter(
@@ -399,9 +395,7 @@ public class ReviewQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     {
         var product = await SeedProductAsync();
         var r1 = await SeedReviewAsync(product, await SeedUserAsync());
-        await Task.Delay(20);
         var r2 = await SeedReviewAsync(product, await SeedUserAsync());
-        await Task.Delay(20);
         var r3 = await SeedReviewAsync(product, await SeedUserAsync());
 
         var filter = new AdminReviewFilter(
@@ -568,7 +562,6 @@ public class ReviewQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
         var product = await SeedProductAsync();
         var user = await SeedUserAsync();
         var r1 = await SeedReviewAsync(product, user);
-        await Task.Delay(20);
         var r2 = await SeedReviewAsync(product, user);
 
         var result = await _sut.GetUserReviewsAsync(user.Id, page: 1, pageSize: 10, CancellationToken.None);

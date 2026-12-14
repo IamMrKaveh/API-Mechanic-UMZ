@@ -31,8 +31,8 @@ public class GetTopSellingProductsIntegrationTests(PostgresContainerFixture fixt
     [SkippableFact]
     public async Task GetTopSellingProductsAsync_EmptyDatabase_ReturnsEmptyPaginatedResult()
     {
-        var from = DateTime.UtcNow.AddDays(-30);
-        var to = DateTime.UtcNow;
+        var from = TestClock.UtcNow.AddDays(-30);
+        var to = TestClock.UtcNow;
 
         var result = await _sut.GetTopSellingProductsAsync(10, from, to, 1, 10, CancellationToken.None);
 

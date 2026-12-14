@@ -57,7 +57,7 @@ public sealed class RequestWalletDebitHandlerTests : HandlerTestBase
         CurrentUserService.UserId.Returns(Guid.NewGuid());
         var userId = UserId.NewId();
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
-        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow, Guid.NewGuid().ToString("N"));
+        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
         _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(wallet);
 
         var result = await _sut.Handle(
@@ -90,8 +90,8 @@ public sealed class RequestWalletDebitHandlerTests : HandlerTestBase
         CurrentUserService.UserId.Returns(Guid.NewGuid());
         var userId = UserId.NewId();
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
-        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow, Guid.NewGuid().ToString("N"));
-        wallet.Freeze("suspicious", UserId.NewId(), DateTime.UtcNow);
+        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
+        wallet.Freeze("suspicious", UserId.NewId(), TestClock.UtcNow);
         _walletRepository.GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>()).Returns(wallet);
 
         var result = await _sut.Handle(

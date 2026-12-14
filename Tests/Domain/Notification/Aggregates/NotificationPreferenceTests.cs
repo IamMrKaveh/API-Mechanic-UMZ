@@ -29,7 +29,7 @@ public class NotificationPreferenceTests
     {
         var sut = Build();
 
-        sut.Disable(NotificationType.OrderCreated, DateTime.UtcNow);
+        sut.Disable(NotificationType.OrderCreated, TestClock.UtcNow);
 
         sut.IsEnabled(NotificationType.OrderCreated).ShouldBeFalse();
         sut.IsEnabled(NotificationType.OrderPaid).ShouldBeTrue();
@@ -41,8 +41,8 @@ public class NotificationPreferenceTests
     {
         var sut = Build();
 
-        sut.Disable(NotificationType.OrderCreated, DateTime.UtcNow);
-        sut.Disable(NotificationType.OrderCreated, DateTime.UtcNow);
+        sut.Disable(NotificationType.OrderCreated, TestClock.UtcNow);
+        sut.Disable(NotificationType.OrderCreated, TestClock.UtcNow);
 
         sut.DisabledTypeNames.Count.ShouldBe(1);
     }
@@ -51,9 +51,9 @@ public class NotificationPreferenceTests
     public void Enable_TurnsTheTypeBackOn()
     {
         var sut = Build();
-        sut.Disable(NotificationType.OrderCreated, DateTime.UtcNow);
+        sut.Disable(NotificationType.OrderCreated, TestClock.UtcNow);
 
-        sut.Enable(NotificationType.OrderCreated, DateTime.UtcNow);
+        sut.Enable(NotificationType.OrderCreated, TestClock.UtcNow);
 
         sut.IsEnabled(NotificationType.OrderCreated).ShouldBeTrue();
         sut.DisabledTypeNames.ShouldBeEmpty();
@@ -64,7 +64,7 @@ public class NotificationPreferenceTests
     {
         var sut = Build();
 
-        sut.DisableCategory(NotificationCategory.Marketing, DateTime.UtcNow);
+        sut.DisableCategory(NotificationCategory.Marketing, TestClock.UtcNow);
 
         sut.IsEnabled(NotificationType.DiscountCode).ShouldBeFalse();
         sut.IsEnabled(NotificationType.OrderCreated).ShouldBeTrue();
@@ -74,9 +74,9 @@ public class NotificationPreferenceTests
     public void EnableCategory_TurnsEveryTypeOfThatCategoryBackOn()
     {
         var sut = Build();
-        sut.DisableCategory(NotificationCategory.Order, DateTime.UtcNow);
+        sut.DisableCategory(NotificationCategory.Order, TestClock.UtcNow);
 
-        sut.EnableCategory(NotificationCategory.Order, DateTime.UtcNow);
+        sut.EnableCategory(NotificationCategory.Order, TestClock.UtcNow);
 
         sut.IsEnabled(NotificationType.OrderCreated).ShouldBeTrue();
         sut.IsEnabled(NotificationType.OrderPaid).ShouldBeTrue();
@@ -86,11 +86,11 @@ public class NotificationPreferenceTests
     public void ReplaceDisabledTypes_ReplacesTheWholeSetAndRemovesDuplicates()
     {
         var sut = Build();
-        sut.Disable(NotificationType.OrderShipped, DateTime.UtcNow);
+        sut.Disable(NotificationType.OrderShipped, TestClock.UtcNow);
 
         sut.ReplaceDisabledTypes(
             [NotificationType.OrderCreated, NotificationType.OrderCreated, NotificationType.DiscountCode],
-            DateTime.UtcNow);
+            TestClock.UtcNow);
 
         sut.DisabledTypeNames.Count.ShouldBe(2);
         sut.IsEnabled(NotificationType.OrderShipped).ShouldBeTrue();
@@ -103,6 +103,6 @@ public class NotificationPreferenceTests
     {
         var sut = Build();
 
-        Should.Throw<ArgumentNullException>(() => sut.Disable(null!, DateTime.UtcNow));
+        Should.Throw<ArgumentNullException>(() => sut.Disable(null!, TestClock.UtcNow));
     }
 }

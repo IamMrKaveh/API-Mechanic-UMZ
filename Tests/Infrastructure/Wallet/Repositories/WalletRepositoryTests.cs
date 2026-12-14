@@ -80,8 +80,8 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
     {
         var (owner, wallet) = await SeedActiveUserAndWalletAsync();
 
-        wallet.Credit(Money.Create(200_000m, "IRT"), "seed", "seed-ref-1", DateTime.UtcNow);
-        wallet.CreateReservation(WalletReservationId.NewId(), Money.Create(50_000m, "IRT"), "test-reservation", DateTime.UtcNow);
+        wallet.Credit(Money.Create(200_000m, "IRT"), "seed", "seed-ref-1", TestClock.UtcNow);
+        wallet.CreateReservation(WalletReservationId.NewId(), Money.Create(50_000m, "IRT"), "test-reservation", TestClock.UtcNow);
         _context.Wallets.Update(wallet);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
@@ -184,7 +184,7 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
 
         var loaded = await _sut.GetByUserIdForUpdateAsync(owner.Id);
         loaded.ShouldNotBeNull();
-        loaded!.Credit(Money.Create(75_000m, "IRT"), "credit-desc", "ref-credit-1", DateTime.UtcNow);
+        loaded!.Credit(Money.Create(75_000m, "IRT"), "credit-desc", "ref-credit-1", TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();
@@ -205,7 +205,7 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
 
         var loaded = await _sut.GetByUserIdAsync(owner.Id);
         loaded.ShouldNotBeNull();
-        loaded!.Freeze("suspicious activity", admin, DateTime.UtcNow);
+        loaded!.Freeze("suspicious activity", admin, TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();
@@ -240,7 +240,7 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
     public async Task GetByUserIdAsync_AfterCreditingSpecificAmount_ReturnsWalletWithExpectedBalance(decimal amount)
     {
         var (owner, wallet) = await SeedActiveUserAndWalletAsync();
-        wallet.Credit(Money.Create(amount, "IRT"), "credit", $"ref-{amount}", DateTime.UtcNow);
+        wallet.Credit(Money.Create(amount, "IRT"), "credit", $"ref-{amount}", TestClock.UtcNow);
         _context.Wallets.Update(wallet);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
@@ -280,7 +280,7 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
             .Include(wallet => wallet.DebitRequests)
             .Include(wallet => wallet.Reservations)
             .SingleAsync(wallet => wallet.Id == request.WalletId);
-        otherWallet.RejectDebitRequest(request.Id, owner.Id, "settled", DateTime.UtcNow);
+        otherWallet.RejectDebitRequest(request.Id, owner.Id, "settled", TestClock.UtcNow);
         await other.SaveChangesAsync();
 
         var loaded = await _sut.GetWithDebitRequestAsync(owner.Id, request.Id);
@@ -303,7 +303,7 @@ public class WalletRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
             .Include(wallet => wallet.DebitRequests)
             .Include(wallet => wallet.Reservations)
             .SingleAsync(wallet => wallet.Id == request.WalletId);
-        otherWallet.CancelDebitRequest(request.Id, owner.Id, DateTime.UtcNow);
+        otherWallet.CancelDebitRequest(request.Id, owner.Id, TestClock.UtcNow);
         await other.SaveChangesAsync();
 
         var loaded = await _sut.GetWithDebitRequestAsync(owner.Id, request.Id);

@@ -66,7 +66,7 @@ public class SupportMappingConfigTests
         var agentId = UserId.NewId();
         var message = ticket.AddMessage(
             TicketMessageId.NewId(), agentId,
-            TicketMessageSenderType.Agent, "We will replace it", DateTime.UtcNow);
+            TicketMessageSenderType.Agent, "We will replace it", TestClock.UtcNow);
 
         var dto = _mapper.Map<TicketMessageDto>(message);
 
@@ -85,7 +85,7 @@ public class SupportMappingConfigTests
         var ticket = new TicketBuilder().Build();
         var message = ticket.AddMessage(
             TicketMessageId.NewId(), ticket.CustomerId,
-            TicketMessageSenderType.Customer, "My part broke", DateTime.UtcNow);
+            TicketMessageSenderType.Customer, "My part broke", TestClock.UtcNow);
 
         var dto = _mapper.Map<TicketMessageDto>(message);
 

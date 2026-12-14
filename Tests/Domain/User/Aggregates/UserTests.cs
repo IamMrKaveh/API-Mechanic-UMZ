@@ -45,11 +45,11 @@ public class UserTests
     [Fact]
     public void Create_SetsCreatedAtAndUpdatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new UserBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
         sut.UpdatedAt.ShouldNotBeNull();
@@ -443,7 +443,7 @@ public class UserTests
         sut.FailedLoginAttempts.ShouldBe(5);
         sut.IsLockedOut.ShouldBeTrue();
         sut.LockoutEnd.ShouldNotBeNull();
-        sut.LockoutEnd.Value.ShouldBeGreaterThan(DateTime.UtcNow);
+        sut.LockoutEnd.Value.ShouldBeGreaterThan(TestClock.UtcNow);
         sut.DomainEvents.Count.ShouldBe(2);
         sut.DomainEvents.ElementAt(0).ShouldBeOfType<UserLockedOutEvent>();
         sut.DomainEvents.ElementAt(1).ShouldBeOfType<UserLoginFailedEvent>();

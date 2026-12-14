@@ -105,7 +105,7 @@ public class UpdateCategoryHandlerTests : HandlerTestBase, IClassFixture<Mapster
     public async Task Handle_WhenIsActiveTrueAndCategoryInactive_ActivatesCategory()
     {
         var category = await BuildActiveCategoryAsync();
-        category.Deactivate(DateTime.UtcNow);
+        category.Deactivate(TestClock.UtcNow);
         _repository
             .GetByIdAsync(Arg.Any<CategoryId>(), Arg.Any<CancellationToken>())
             .Returns(category);

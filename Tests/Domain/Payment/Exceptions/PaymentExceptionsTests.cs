@@ -54,7 +54,7 @@ public class PaymentExceptionsTests
     public void PaymentExpiredException_ExposesAuthorityAndExpiryDateAndErrorCode()
     {
         var authority = PaymentAuthority.Create("AUTH-12345");
-        var expiryDate = DateTime.UtcNow.AddMinutes(-30);
+        var expiryDate = TestClock.UtcNow.AddMinutes(-30);
 
         var sut = new PaymentExpiredException(authority, expiryDate);
 

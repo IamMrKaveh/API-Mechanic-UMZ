@@ -43,11 +43,11 @@ public class WalletFraudAlertTests
     [Fact]
     public void Raise_SetsTriggeredAtCreatedAtAndUpdatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new WalletFraudAlertBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.TriggeredAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.TriggeredAt.ShouldBeLessThanOrEqualTo(after);
         sut.CreatedAt.ShouldBe(sut.TriggeredAt);
@@ -97,14 +97,14 @@ public class WalletFraudAlertTests
     public void Raise_WithNullWalletId_ThrowsArgumentNullException()
     {
         Should.Throw<ArgumentNullException>(() =>
-            WalletFraudAlert.Raise(null!, UserId.NewId(), "R", FraudAlertSeverity.Low, "D", DateTime.UtcNow));
+            WalletFraudAlert.Raise(null!, UserId.NewId(), "R", FraudAlertSeverity.Low, "D", TestClock.UtcNow));
     }
 
     [Fact]
     public void Raise_WithNullUserId_ThrowsArgumentNullException()
     {
         Should.Throw<ArgumentNullException>(() =>
-            WalletFraudAlert.Raise(WalletId.NewId(), null!, "R", FraudAlertSeverity.Low, "D", DateTime.UtcNow));
+            WalletFraudAlert.Raise(WalletId.NewId(), null!, "R", FraudAlertSeverity.Low, "D", TestClock.UtcNow));
     }
 
     [Theory]
@@ -114,7 +114,7 @@ public class WalletFraudAlertTests
     public void Raise_WithBlankRuleName_ThrowsArgumentException(string? ruleName)
     {
         Should.Throw<ArgumentException>(() =>
-            WalletFraudAlert.Raise(WalletId.NewId(), UserId.NewId(), ruleName!, FraudAlertSeverity.Low, "D", DateTime.UtcNow));
+            WalletFraudAlert.Raise(WalletId.NewId(), UserId.NewId(), ruleName!, FraudAlertSeverity.Low, "D", TestClock.UtcNow));
     }
 
     [Theory]
@@ -124,7 +124,7 @@ public class WalletFraudAlertTests
     public void Raise_WithBlankDescription_ThrowsArgumentException(string? description)
     {
         Should.Throw<ArgumentException>(() =>
-            WalletFraudAlert.Raise(WalletId.NewId(), UserId.NewId(), "R", FraudAlertSeverity.Low, description!, DateTime.UtcNow));
+            WalletFraudAlert.Raise(WalletId.NewId(), UserId.NewId(), "R", FraudAlertSeverity.Low, description!, TestClock.UtcNow));
     }
 
     [Theory]
@@ -148,11 +148,11 @@ public class WalletFraudAlertTests
         sut.ClearDomainEvents();
         var reviewer = UserId.NewId();
         var versionBefore = sut.Version;
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
-        sut.MarkAsReviewed(reviewer, "looked into it", DateTime.UtcNow);
+        sut.MarkAsReviewed(reviewer, "looked into it", TestClock.UtcNow);
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.Status.ShouldBe(FraudAlertStatus.Reviewed);
         sut.ReviewedBy.ShouldBe(reviewer);
         sut.ReviewNote.ShouldBe("looked into it");
@@ -173,7 +173,7 @@ public class WalletFraudAlertTests
     {
         var sut = new WalletFraudAlertBuilder().Build();
 
-        sut.MarkAsReviewed(UserId.NewId(), null, DateTime.UtcNow);
+        sut.MarkAsReviewed(UserId.NewId(), null, TestClock.UtcNow);
 
         sut.ReviewNote.ShouldBeNull();
     }
@@ -183,25 +183,25 @@ public class WalletFraudAlertTests
     {
         var sut = new WalletFraudAlertBuilder().Build();
 
-        Should.Throw<ArgumentNullException>(() => sut.MarkAsReviewed(null!, "note", DateTime.UtcNow));
+        Should.Throw<ArgumentNullException>(() => sut.MarkAsReviewed(null!, "note", TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkAsReviewed_OnAlreadyReviewedAlert_ThrowsDomainException()
     {
         var sut = new WalletFraudAlertBuilder().Build();
-        sut.MarkAsReviewed(UserId.NewId(), "first", DateTime.UtcNow);
+        sut.MarkAsReviewed(UserId.NewId(), "first", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkAsReviewed(UserId.NewId(), "second", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkAsReviewed(UserId.NewId(), "second", TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkAsReviewed_OnDismissedAlert_ThrowsDomainException()
     {
         var sut = new WalletFraudAlertBuilder().Build();
-        sut.Dismiss(UserId.NewId(), null, DateTime.UtcNow);
+        sut.Dismiss(UserId.NewId(), null, TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkAsReviewed(UserId.NewId(), "note", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkAsReviewed(UserId.NewId(), "note", TestClock.UtcNow));
     }
 
     // ---------- Dismiss ----------
@@ -213,11 +213,11 @@ public class WalletFraudAlertTests
         sut.ClearDomainEvents();
         var dismisser = UserId.NewId();
         var versionBefore = sut.Version;
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
-        sut.Dismiss(dismisser, "false positive", DateTime.UtcNow);
+        sut.Dismiss(dismisser, "false positive", TestClock.UtcNow);
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.Status.ShouldBe(FraudAlertStatus.Dismissed);
         sut.ReviewedBy.ShouldBe(dismisser);
         sut.ReviewNote.ShouldBe("false positive");
@@ -238,7 +238,7 @@ public class WalletFraudAlertTests
     {
         var sut = new WalletFraudAlertBuilder().Build();
 
-        sut.Dismiss(UserId.NewId(), null, DateTime.UtcNow);
+        sut.Dismiss(UserId.NewId(), null, TestClock.UtcNow);
 
         sut.ReviewNote.ShouldBeNull();
     }
@@ -248,24 +248,24 @@ public class WalletFraudAlertTests
     {
         var sut = new WalletFraudAlertBuilder().Build();
 
-        Should.Throw<ArgumentNullException>(() => sut.Dismiss(null!, "note", DateTime.UtcNow));
+        Should.Throw<ArgumentNullException>(() => sut.Dismiss(null!, "note", TestClock.UtcNow));
     }
 
     [Fact]
     public void Dismiss_OnAlreadyDismissedAlert_ThrowsDomainException()
     {
         var sut = new WalletFraudAlertBuilder().Build();
-        sut.Dismiss(UserId.NewId(), null, DateTime.UtcNow);
+        sut.Dismiss(UserId.NewId(), null, TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.Dismiss(UserId.NewId(), null, DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Dismiss(UserId.NewId(), null, TestClock.UtcNow));
     }
 
     [Fact]
     public void Dismiss_OnReviewedAlert_ThrowsDomainException()
     {
         var sut = new WalletFraudAlertBuilder().Build();
-        sut.MarkAsReviewed(UserId.NewId(), null, DateTime.UtcNow);
+        sut.MarkAsReviewed(UserId.NewId(), null, TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.Dismiss(UserId.NewId(), null, DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Dismiss(UserId.NewId(), null, TestClock.UtcNow));
     }
 }

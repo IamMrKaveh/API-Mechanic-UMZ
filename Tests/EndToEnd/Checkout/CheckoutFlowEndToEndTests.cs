@@ -80,8 +80,8 @@ public sealed class CheckoutFlowEndToEndTests(PostgresContainerFixture fixture)
         var (variantId, shippingId) = await SeedCatalogAsync();
         var discount = new DiscountCodeBuilder()
             .WithCode("SAVE10")
-            .WithStartsAt(DateTime.UtcNow.AddDays(-1))
-            .WithExpiresAt(DateTime.UtcNow.AddDays(1))
+            .WithStartsAt(TestClock.UtcNow.AddDays(-1))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(1))
             .Build();
         discount.ClearDomainEvents();
         Context.DiscountCodes.Add(discount);

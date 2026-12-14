@@ -11,7 +11,7 @@ public class AuthDtosTests
         PhoneNumber = "09120000000",
         FirstName = "Ali",
         IsActive = true,
-        CreatedAt = DateTime.UtcNow
+        CreatedAt = TestClock.UtcNow
     };
 
     [Fact]
@@ -31,8 +31,8 @@ public class AuthDtosTests
     public void AuthResultResponse_FromAuthResult_MapsAllFields()
     {
         var user = SampleUser();
-        var accessExp = DateTime.UtcNow.AddMinutes(15);
-        var refreshExp = DateTime.UtcNow.AddDays(7);
+        var accessExp = TestClock.UtcNow.AddMinutes(15);
+        var refreshExp = TestClock.UtcNow.AddDays(7);
         var result = new AuthResult
         {
             AccessToken = "access",
@@ -59,8 +59,8 @@ public class AuthDtosTests
         {
             AccessToken = "a",
             RefreshToken = "r",
-            AccessTokenExpiresAt = DateTime.UtcNow,
-            RefreshTokenExpiresAt = DateTime.UtcNow,
+            AccessTokenExpiresAt = TestClock.UtcNow,
+            RefreshTokenExpiresAt = TestClock.UtcNow,
             User = SampleUser(),
             IsNewUser = false
         };
@@ -75,8 +75,8 @@ public class AuthDtosTests
         {
             AccessToken = "a",
             RefreshToken = "super-secret-refresh",
-            AccessTokenExpiresAt = DateTime.UtcNow,
-            RefreshTokenExpiresAt = DateTime.UtcNow,
+            AccessTokenExpiresAt = TestClock.UtcNow,
+            RefreshTokenExpiresAt = TestClock.UtcNow,
             User = SampleUser()
         };
 
@@ -100,7 +100,7 @@ public class AuthDtosTests
     {
         var sessionId = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        var exp = DateTime.UtcNow.AddDays(7);
+        var exp = TestClock.UtcNow.AddDays(7);
         var dto = new RefreshTokenResult(sessionId, "rt", exp, userId);
 
         dto.SessionId.ShouldBe(sessionId);

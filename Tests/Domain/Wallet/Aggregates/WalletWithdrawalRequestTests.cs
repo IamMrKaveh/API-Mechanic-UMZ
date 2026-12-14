@@ -54,11 +54,11 @@ public class WalletWithdrawalRequestTests
     [Fact]
     public void Create_SetsCreatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new WalletWithdrawalRequestBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
     }
@@ -138,7 +138,7 @@ public class WalletWithdrawalRequestTests
                 new IbanNumberBuilder().Build(),
                 "holder",
                 WalletReservationId.NewId(),
-                DateTime.UtcNow));
+                TestClock.UtcNow));
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public class WalletWithdrawalRequestTests
                 new IbanNumberBuilder().Build(),
                 "holder",
                 WalletReservationId.NewId(),
-                DateTime.UtcNow));
+                TestClock.UtcNow));
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public class WalletWithdrawalRequestTests
                 new IbanNumberBuilder().Build(),
                 "holder",
                 WalletReservationId.NewId(),
-                DateTime.UtcNow));
+                TestClock.UtcNow));
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class WalletWithdrawalRequestTests
                 null!,
                 "holder",
                 WalletReservationId.NewId(),
-                DateTime.UtcNow));
+                TestClock.UtcNow));
     }
 
     [Theory]
@@ -193,7 +193,7 @@ public class WalletWithdrawalRequestTests
                 new IbanNumberBuilder().Build(),
                 accountHolder!,
                 WalletReservationId.NewId(),
-                DateTime.UtcNow));
+                TestClock.UtcNow));
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public class WalletWithdrawalRequestTests
                 new IbanNumberBuilder().Build(),
                 "holder",
                 null!,
-                DateTime.UtcNow));
+                TestClock.UtcNow));
     }
 
     // ---------- Approve ----------
@@ -218,11 +218,11 @@ public class WalletWithdrawalRequestTests
         sut.ClearDomainEvents();
         var admin = UserId.NewId();
         var versionBefore = sut.Version;
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
-        sut.Approve(admin, DateTime.UtcNow);
+        sut.Approve(admin, TestClock.UtcNow);
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.Status.ShouldBe(WalletWithdrawalStatus.Approved);
         sut.ProcessedBy.ShouldBe(admin);
         sut.ApprovedAt.ShouldNotBeNull();
@@ -239,18 +239,18 @@ public class WalletWithdrawalRequestTests
     public void Approve_AfterApproved_ThrowsDomainException()
     {
         var sut = new WalletWithdrawalRequestBuilder().Build();
-        sut.Approve(UserId.NewId(), DateTime.UtcNow);
+        sut.Approve(UserId.NewId(), TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.Approve(UserId.NewId(), DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Approve(UserId.NewId(), TestClock.UtcNow));
     }
 
     [Fact]
     public void Approve_AfterRejected_ThrowsDomainException()
     {
         var sut = new WalletWithdrawalRequestBuilder().Build();
-        sut.Reject(UserId.NewId(), "reason", DateTime.UtcNow);
+        sut.Reject(UserId.NewId(), "reason", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.Approve(UserId.NewId(), DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Approve(UserId.NewId(), TestClock.UtcNow));
     }
 
     [Fact]
@@ -258,9 +258,9 @@ public class WalletWithdrawalRequestTests
     {
         var owner = UserId.NewId();
         var sut = new WalletWithdrawalRequestBuilder().WithUserId(owner).Build();
-        sut.Cancel(owner, DateTime.UtcNow);
+        sut.Cancel(owner, TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.Approve(UserId.NewId(), DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Approve(UserId.NewId(), TestClock.UtcNow));
     }
 
     // ---------- Reject ----------
@@ -273,7 +273,7 @@ public class WalletWithdrawalRequestTests
         var admin = UserId.NewId();
         var versionBefore = sut.Version;
 
-        sut.Reject(admin, "   invalid iban   ", DateTime.UtcNow);
+        sut.Reject(admin, "   invalid iban   ", TestClock.UtcNow);
 
         sut.Status.ShouldBe(WalletWithdrawalStatus.Rejected);
         sut.RejectionReason.ShouldBe("invalid iban");
@@ -294,16 +294,16 @@ public class WalletWithdrawalRequestTests
     {
         var sut = new WalletWithdrawalRequestBuilder().Build();
 
-        Should.Throw<DomainException>(() => sut.Reject(UserId.NewId(), reason!, DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Reject(UserId.NewId(), reason!, TestClock.UtcNow));
     }
 
     [Fact]
     public void Reject_AfterApproved_ThrowsDomainException()
     {
         var sut = new WalletWithdrawalRequestBuilder().Build();
-        sut.Approve(UserId.NewId(), DateTime.UtcNow);
+        sut.Approve(UserId.NewId(), TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.Reject(UserId.NewId(), "reason", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Reject(UserId.NewId(), "reason", TestClock.UtcNow));
     }
 
     // ---------- MarkPaid ----------
@@ -316,7 +316,7 @@ public class WalletWithdrawalRequestTests
         var admin = UserId.NewId();
         var versionBefore = sut.Version;
 
-        sut.MarkPaid(admin, "  BANK-REF-1  ", DateTime.UtcNow);
+        sut.MarkPaid(admin, "  BANK-REF-1  ", TestClock.UtcNow);
 
         sut.Status.ShouldBe(WalletWithdrawalStatus.Paid);
         sut.BankReferenceNumber.ShouldBe("BANK-REF-1");
@@ -335,10 +335,10 @@ public class WalletWithdrawalRequestTests
     public void MarkPaid_FromApproved_TransitionsToPaidAndRaisesEvent()
     {
         var sut = new WalletWithdrawalRequestBuilder().Build();
-        sut.Approve(UserId.NewId(), DateTime.UtcNow);
+        sut.Approve(UserId.NewId(), TestClock.UtcNow);
         sut.ClearDomainEvents();
 
-        sut.MarkPaid(UserId.NewId(), "BANK-REF-2", DateTime.UtcNow);
+        sut.MarkPaid(UserId.NewId(), "BANK-REF-2", TestClock.UtcNow);
 
         sut.Status.ShouldBe(WalletWithdrawalStatus.Paid);
         sut.DomainEvents.Single().ShouldBeOfType<WithdrawalPaidEvent>();
@@ -351,18 +351,18 @@ public class WalletWithdrawalRequestTests
     public void MarkPaid_WithBlankBankReference_ThrowsDomainException(string? bankRef)
     {
         var sut = new WalletWithdrawalRequestBuilder().Build();
-        sut.Approve(UserId.NewId(), DateTime.UtcNow);
+        sut.Approve(UserId.NewId(), TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkPaid(UserId.NewId(), bankRef!, DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkPaid(UserId.NewId(), bankRef!, TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkPaid_AfterRejected_ThrowsDomainException()
     {
         var sut = new WalletWithdrawalRequestBuilder().Build();
-        sut.Reject(UserId.NewId(), "reason", DateTime.UtcNow);
+        sut.Reject(UserId.NewId(), "reason", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkPaid(UserId.NewId(), "REF", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkPaid(UserId.NewId(), "REF", TestClock.UtcNow));
     }
 
     [Fact]
@@ -370,18 +370,18 @@ public class WalletWithdrawalRequestTests
     {
         var owner = UserId.NewId();
         var sut = new WalletWithdrawalRequestBuilder().WithUserId(owner).Build();
-        sut.Cancel(owner, DateTime.UtcNow);
+        sut.Cancel(owner, TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkPaid(UserId.NewId(), "REF", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkPaid(UserId.NewId(), "REF", TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkPaid_AfterPaid_ThrowsDomainException()
     {
         var sut = new WalletWithdrawalRequestBuilder().Build();
-        sut.MarkPaid(UserId.NewId(), "REF-1", DateTime.UtcNow);
+        sut.MarkPaid(UserId.NewId(), "REF-1", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkPaid(UserId.NewId(), "REF-2", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkPaid(UserId.NewId(), "REF-2", TestClock.UtcNow));
     }
 
     // ---------- Cancel ----------
@@ -394,7 +394,7 @@ public class WalletWithdrawalRequestTests
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.Cancel(owner, DateTime.UtcNow);
+        sut.Cancel(owner, TestClock.UtcNow);
 
         sut.Status.ShouldBe(WalletWithdrawalStatus.Cancelled);
         sut.CancelledAt.ShouldNotBeNull();
@@ -410,7 +410,7 @@ public class WalletWithdrawalRequestTests
         var owner = UserId.NewId();
         var sut = new WalletWithdrawalRequestBuilder().WithUserId(owner).Build();
 
-        Should.Throw<DomainException>(() => sut.Cancel(UserId.NewId(), DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Cancel(UserId.NewId(), TestClock.UtcNow));
     }
 
     [Fact]
@@ -418,9 +418,9 @@ public class WalletWithdrawalRequestTests
     {
         var owner = UserId.NewId();
         var sut = new WalletWithdrawalRequestBuilder().WithUserId(owner).Build();
-        sut.Approve(UserId.NewId(), DateTime.UtcNow);
+        sut.Approve(UserId.NewId(), TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.Cancel(owner, DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Cancel(owner, TestClock.UtcNow));
     }
 
     [Fact]
@@ -428,8 +428,8 @@ public class WalletWithdrawalRequestTests
     {
         var owner = UserId.NewId();
         var sut = new WalletWithdrawalRequestBuilder().WithUserId(owner).Build();
-        sut.Cancel(owner, DateTime.UtcNow);
+        sut.Cancel(owner, TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.Cancel(owner, DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.Cancel(owner, TestClock.UtcNow));
     }
 }

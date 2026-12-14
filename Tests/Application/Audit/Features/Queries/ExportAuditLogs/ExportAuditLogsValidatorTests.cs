@@ -186,8 +186,8 @@ public class ExportAuditLogsValidatorTests
     [Fact]
     public void Validate_WithFromGreaterThanTo_FailsOnDateRange()
     {
-        var from = DateTime.UtcNow.AddDays(-1);
-        var to = DateTime.UtcNow.AddDays(-5);
+        var from = TestClock.UtcNow.AddDays(-1);
+        var to = TestClock.UtcNow.AddDays(-5);
 
         var result = _sut.Validate(ValidQuery(from: from, to: to));
 
@@ -198,7 +198,7 @@ public class ExportAuditLogsValidatorTests
     [Fact]
     public void Validate_WithFromEqualToTo_IsValid()
     {
-        var timestamp = DateTime.UtcNow.AddDays(-1);
+        var timestamp = TestClock.UtcNow.AddDays(-1);
 
         var result = _sut.Validate(ValidQuery(from: timestamp, to: timestamp));
 
@@ -208,7 +208,7 @@ public class ExportAuditLogsValidatorTests
     [Fact]
     public void Validate_WithOnlyFromSpecified_IsValid()
     {
-        var result = _sut.Validate(ValidQuery(from: DateTime.UtcNow.AddDays(-10)));
+        var result = _sut.Validate(ValidQuery(from: TestClock.UtcNow.AddDays(-10)));
 
         result.IsValid.ShouldBeTrue();
     }
@@ -216,7 +216,7 @@ public class ExportAuditLogsValidatorTests
     [Fact]
     public void Validate_WithOnlyToSpecified_IsValid()
     {
-        var result = _sut.Validate(ValidQuery(to: DateTime.UtcNow));
+        var result = _sut.Validate(ValidQuery(to: TestClock.UtcNow));
 
         result.IsValid.ShouldBeTrue();
     }
@@ -224,7 +224,7 @@ public class ExportAuditLogsValidatorTests
     [Fact]
     public void Validate_WithFromInTheFuture_FailsOnFrom()
     {
-        var futureDate = DateTime.UtcNow.AddDays(30);
+        var futureDate = TestClock.UtcNow.AddDays(30);
 
         var result = _sut.Validate(ValidQuery(from: futureDate, to: futureDate.AddDays(1)));
 

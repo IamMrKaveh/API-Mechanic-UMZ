@@ -134,7 +134,7 @@ public class OrphanedFileCleanupJobTests(PostgresContainerFixture fixture) : Int
     [SkippableFact]
     public async Task ExecuteAsync_AcquiresLockWithExpectedKeyAndExpiry()
     {
-        DateTimeProvider.UtcNow.Returns(DateTime.UtcNow);
+        DateTimeProvider.UtcNow.Returns(TestClock.UtcNow);
         var job = BuildJob();
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));

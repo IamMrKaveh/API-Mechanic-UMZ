@@ -57,16 +57,16 @@ public class WalletWithdrawalQueryServiceTests(PostgresContainerFixture fixture)
 
         var admin = adminId ?? UserId.NewId();
         if (finalStatus == WalletWithdrawalStatus.Approved)
-            withdrawal.Approve(admin, DateTime.UtcNow);
+            withdrawal.Approve(admin, TestClock.UtcNow);
         else if (finalStatus == WalletWithdrawalStatus.Rejected)
-            withdrawal.Reject(admin, "invalid iban", DateTime.UtcNow);
+            withdrawal.Reject(admin, "invalid iban", TestClock.UtcNow);
         else if (finalStatus == WalletWithdrawalStatus.Paid)
         {
-            withdrawal.Approve(admin, DateTime.UtcNow);
-            withdrawal.MarkPaid(admin, "BANK-REF-123", DateTime.UtcNow);
+            withdrawal.Approve(admin, TestClock.UtcNow);
+            withdrawal.MarkPaid(admin, "BANK-REF-123", TestClock.UtcNow);
         }
         else if (finalStatus == WalletWithdrawalStatus.Cancelled)
-            withdrawal.Cancel(userId, DateTime.UtcNow);
+            withdrawal.Cancel(userId, TestClock.UtcNow);
 
         withdrawal.ClearDomainEvents();
         _context.Set<WalletWithdrawalRequest>().Add(withdrawal);
@@ -109,7 +109,6 @@ public class WalletWithdrawalQueryServiceTests(PostgresContainerFixture fixture)
     {
         var user = await SeedUserAsync(phone: "09121241001");
         var older = await SeedWithdrawalAsync(user.Id, 100_000m);
-        await Task.Delay(20);
         var newer = await SeedWithdrawalAsync(user.Id, 200_000m);
         _context.ChangeTracker.Clear();
 
@@ -184,9 +183,7 @@ public class WalletWithdrawalQueryServiceTests(PostgresContainerFixture fixture)
     {
         var user = await SeedUserAsync(phone: "09121246001");
         var first = await SeedWithdrawalAsync(user.Id, 100_000m);
-        await Task.Delay(20);
         var second = await SeedWithdrawalAsync(user.Id, 200_000m);
-        await Task.Delay(20);
         var third = await SeedWithdrawalAsync(user.Id, 300_000m);
         _context.ChangeTracker.Clear();
 
@@ -206,10 +203,10 @@ public class WalletWithdrawalQueryServiceTests(PostgresContainerFixture fixture)
 
         await _context.Database.ExecuteSqlRawAsync(
             "UPDATE \"WalletWithdrawalRequests\" SET \"CreatedAt\" = {0} WHERE \"Id\" = {1}",
-            DateTime.UtcNow.AddDays(-10), older.Id.Value);
+            TestClock.UtcNow.AddDays(-10), older.Id.Value);
         _context.ChangeTracker.Clear();
 
-        var result = await _sut.GetByStatusAsync(null, 1, 20, DateTime.UtcNow.AddDays(-1), null, CancellationToken.None);
+        var result = await _sut.GetByStatusAsync(null, 1, 20, TestClock.UtcNow.AddDays(-1), null, CancellationToken.None);
 
         result.TotalCount.ShouldBe(1);
         result.Items[0].Id.ShouldBe(recent.Id.Value);

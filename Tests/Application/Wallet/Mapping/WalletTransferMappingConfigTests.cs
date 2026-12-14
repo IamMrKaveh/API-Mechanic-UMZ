@@ -33,13 +33,13 @@ public class WalletTransferMappingConfigTests
     [Fact]
     public void Map_PendingTransfer_FallsBackToCurrentTimeForCompletedAt()
     {
-        var before = DateTime.UtcNow;
+        var before = TestClock.UtcNow;
         var transfer = new WalletTransferBuilder().Build();
 
         var dto = _mapper.Map<ConfirmWalletTransferResultDto>(transfer);
 
         dto.CompletedAt.ShouldBeGreaterThanOrEqualTo(before);
-        dto.CompletedAt.ShouldBeLessThanOrEqualTo(DateTime.UtcNow);
+        dto.CompletedAt.ShouldBeLessThanOrEqualTo(TestClock.UtcNow);
     }
 
     [Fact]

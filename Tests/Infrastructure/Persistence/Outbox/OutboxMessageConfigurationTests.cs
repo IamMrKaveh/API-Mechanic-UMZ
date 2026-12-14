@@ -39,7 +39,7 @@ public class OutboxMessageConfigurationTests(PostgresContainerFixture fixture) :
     [SkippableFact]
     public async Task Persist_NewOutboxMessage_RoundTripsAllMappedProperties()
     {
-        var createdAt = DateTime.UtcNow;
+        var createdAt = TestClock.UtcNow;
         var message = NewPendingMessage(createdAt, "OrderPlaced", "{\"order\":123}");
 
         await _context.OutboxMessages.AddAsync(message);
@@ -64,13 +64,13 @@ public class OutboxMessageConfigurationTests(PostgresContainerFixture fixture) :
     [SkippableFact]
     public async Task Persist_MarkProcessed_PersistsProcessedAtAndClearsError()
     {
-        var message = NewPendingMessage(DateTime.UtcNow);
+        var message = NewPendingMessage(TestClock.UtcNow);
         message.MarkFailed("transient error");
 
         await _context.OutboxMessages.AddAsync(message);
         await _context.SaveChangesAsync();
 
-        var processedAt = DateTime.UtcNow.AddSeconds(1);
+        var processedAt = TestClock.UtcNow.AddSeconds(1);
         message.MarkProcessed(processedAt);
         await _context.SaveChangesAsync();
 
@@ -86,7 +86,7 @@ public class OutboxMessageConfigurationTests(PostgresContainerFixture fixture) :
     [SkippableFact]
     public async Task Persist_MarkFailed_IncrementsRetryCountAndStoresError()
     {
-        var message = NewPendingMessage(DateTime.UtcNow);
+        var message = NewPendingMessage(TestClock.UtcNow);
         message.MarkFailed("connection timeout");
         message.MarkFailed("connection refused");
 
@@ -105,7 +105,7 @@ public class OutboxMessageConfigurationTests(PostgresContainerFixture fixture) :
     [SkippableFact]
     public async Task Persist_MarkPoisoned_PersistsPoisonedFlagAndErrorMessage()
     {
-        var message = NewPendingMessage(DateTime.UtcNow);
+        var message = NewPendingMessage(TestClock.UtcNow);
         message.MarkPoisoned("payload validation failed");
 
         await _context.OutboxMessages.AddAsync(message);
@@ -121,7 +121,7 @@ public class OutboxMessageConfigurationTests(PostgresContainerFixture fixture) :
     [SkippableFact]
     public async Task Query_PendingFilteredIndex_YieldsOnlyEligibleMessages()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         var eligible = NewPendingMessage(now.AddMinutes(-1), "Eligible");
         var processed = NewPendingMessage(now.AddMinutes(-2), "Processed");
@@ -151,7 +151,7 @@ public class OutboxMessageConfigurationTests(PostgresContainerFixture fixture) :
     [SkippableFact]
     public async Task Persist_OutboxMessageWithoutTracingHeaders_PersistsNullValues()
     {
-        var message = OutboxMessage.Create("EventNoTrace", "{}", DateTime.UtcNow);
+        var message = OutboxMessage.Create("EventNoTrace", "{}", TestClock.UtcNow);
 
         await _context.OutboxMessages.AddAsync(message);
         await _context.SaveChangesAsync();
@@ -167,14 +167,14 @@ public class OutboxMessageConfigurationTests(PostgresContainerFixture fixture) :
     [SkippableFact]
     public async Task Persist_DuplicatePrimaryKey_ThrowsDbUpdateException()
     {
-        var first = NewPendingMessage(DateTime.UtcNow, "First");
+        var first = NewPendingMessage(TestClock.UtcNow, "First");
 
         await _context.OutboxMessages.AddAsync(first);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
         await using var secondContext = _fixture.CreateContext();
-        var duplicate = NewPendingMessageWithId(first.Id, DateTime.UtcNow, "Duplicate");
+        var duplicate = NewPendingMessageWithId(first.Id, TestClock.UtcNow, "Duplicate");
 
         await Should.ThrowAsync<DbUpdateException>(async () =>
         {

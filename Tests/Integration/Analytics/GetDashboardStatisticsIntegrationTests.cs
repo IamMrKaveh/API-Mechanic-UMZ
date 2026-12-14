@@ -31,8 +31,8 @@ public class GetDashboardStatisticsIntegrationTests(PostgresContainerFixture fix
     [SkippableFact]
     public async Task GetDashboardStatisticsAsync_EmptyDatabase_ReturnsAllZeroTotals()
     {
-        var from = DateTime.UtcNow.AddDays(-30);
-        var to = DateTime.UtcNow;
+        var from = TestClock.UtcNow.AddDays(-30);
+        var to = TestClock.UtcNow;
 
         var result = await _sut.GetDashboardStatisticsAsync(from, to, CancellationToken.None);
 

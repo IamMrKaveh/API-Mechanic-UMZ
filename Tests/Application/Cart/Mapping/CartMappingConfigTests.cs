@@ -32,7 +32,7 @@ public class CartMappingConfigTests
             Money.Create(unitPrice, "IRT"),
             Money.Create(originalPrice, "IRT"),
             quantity,
-            DateTime.UtcNow);
+            TestClock.UtcNow);
         return cart;
     }
 

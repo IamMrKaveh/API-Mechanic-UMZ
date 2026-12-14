@@ -44,11 +44,11 @@ public class MediaTests
     [Fact]
     public void Create_SetsCreatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var media = new MediaBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         media.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         media.CreatedAt.ShouldBeLessThanOrEqualTo(after);
     }

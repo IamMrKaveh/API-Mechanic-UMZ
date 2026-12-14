@@ -41,7 +41,7 @@ public class UpdateAttributeValueHandlerTests : HandlerTestBase
     public async Task Handle_WhenNewValueIsDuplicate_ReturnsConflictAndDoesNotLoadParentOrPersist()
     {
         var type = await new AttributeTypeBuilder().BuildAsync();
-        var existingValue = type.AddValue("red", "Red", DateTime.UtcNow);
+        var existingValue = type.AddValue("red", "Red", TestClock.UtcNow);
 
         _repository
             .GetAttributeValueByIdAsync(Arg.Any<AttributeValueId>(), Arg.Any<CancellationToken>())
@@ -69,7 +69,7 @@ public class UpdateAttributeValueHandlerTests : HandlerTestBase
     public async Task Handle_WhenValueProvided_ChecksUniquenessWithParentTypeIdAndCurrentValueIdAsExcludeId()
     {
         var type = await new AttributeTypeBuilder().BuildAsync();
-        var existingValue = type.AddValue("red", "Red", DateTime.UtcNow);
+        var existingValue = type.AddValue("red", "Red", TestClock.UtcNow);
 
         _repository
             .GetAttributeValueByIdAsync(Arg.Any<AttributeValueId>(), Arg.Any<CancellationToken>())
@@ -100,7 +100,7 @@ public class UpdateAttributeValueHandlerTests : HandlerTestBase
     public async Task Handle_WhenValueOmitted_SkipsUniquenessCheck()
     {
         var type = await new AttributeTypeBuilder().BuildAsync();
-        var existingValue = type.AddValue("red", "Red", DateTime.UtcNow);
+        var existingValue = type.AddValue("red", "Red", TestClock.UtcNow);
 
         _repository
             .GetAttributeValueByIdAsync(Arg.Any<AttributeValueId>(), Arg.Any<CancellationToken>())
@@ -122,7 +122,7 @@ public class UpdateAttributeValueHandlerTests : HandlerTestBase
     public async Task Handle_WhenParentTypeNotFound_ReturnsNotFoundAndDoesNotPersist()
     {
         var isolatedType = await new AttributeTypeBuilder().BuildAsync();
-        var existingValue = isolatedType.AddValue("red", "Red", DateTime.UtcNow);
+        var existingValue = isolatedType.AddValue("red", "Red", TestClock.UtcNow);
 
         _repository
             .GetAttributeValueByIdAsync(Arg.Any<AttributeValueId>(), Arg.Any<CancellationToken>())
@@ -153,7 +153,7 @@ public class UpdateAttributeValueHandlerTests : HandlerTestBase
     public async Task Handle_WhenValid_AppliesUpdateOnAggregatePersists()
     {
         var type = await new AttributeTypeBuilder().BuildAsync();
-        var existingValue = type.AddValue("red", "Red", DateTime.UtcNow, "#FF0000", 1);
+        var existingValue = type.AddValue("red", "Red", TestClock.UtcNow, "#FF0000", 1);
 
         _repository
             .GetAttributeValueByIdAsync(Arg.Any<AttributeValueId>(), Arg.Any<CancellationToken>())
@@ -197,8 +197,8 @@ public class UpdateAttributeValueHandlerTests : HandlerTestBase
         string? value, string? displayValue, string? hexCode, int? sortOrder, bool? isActive)
     {
         var type = await new AttributeTypeBuilder().BuildAsync();
-        var existingValue = type.AddValue("red", "Red", DateTime.UtcNow, "#FF0000", 1);
-        existingValue.Update("red", "Red", "#FF0000", 1, true, DateTime.UtcNow);
+        var existingValue = type.AddValue("red", "Red", TestClock.UtcNow, "#FF0000", 1);
+        existingValue.Update("red", "Red", "#FF0000", 1, true, TestClock.UtcNow);
 
         var originalValue = existingValue.Value;
         var originalDisplay = existingValue.DisplayValue;

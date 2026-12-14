@@ -73,7 +73,7 @@ public class AddItemToCartHandlerTests : HandlerTestBase
     {
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).WithStubProduct().Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 1, isUnlimited: false);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 1, isUnlimited: false);
 
         _variantRepository
             .GetWithProductAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
@@ -96,7 +96,7 @@ public class AddItemToCartHandlerTests : HandlerTestBase
     {
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).WithStubProduct().Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 100);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 100);
 
         _variantRepository
             .GetWithProductAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
@@ -122,7 +122,7 @@ public class AddItemToCartHandlerTests : HandlerTestBase
         var userGuid = Guid.NewGuid();
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).WithStubProduct().Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 100);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 100);
 
         _variantRepository
             .GetWithProductAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
@@ -162,8 +162,8 @@ public class AddItemToCartHandlerTests : HandlerTestBase
         var userGuid = Guid.NewGuid();
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).WithStubProduct().Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 100);
-        var existingCart = Carts.CreateForUser(UserId.From(userGuid), DateTime.UtcNow);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 100);
+        var existingCart = Carts.CreateForUser(UserId.From(userGuid), TestClock.UtcNow);
 
         _variantRepository
             .GetWithProductAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
@@ -195,7 +195,7 @@ public class AddItemToCartHandlerTests : HandlerTestBase
         var guestTokenValue = "GUEST-TOKEN-ADD12345";
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).WithStubProduct().Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 100);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 100);
 
         _variantRepository
             .GetWithProductAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())
@@ -235,8 +235,8 @@ public class AddItemToCartHandlerTests : HandlerTestBase
         var guestTokenValue = "GUEST-TOKEN-ADD98765";
         var variantId = VariantId.NewId();
         var variant = new ProductVariantBuilder().WithId(variantId).WithStubProduct().Build();
-        var inventory = Inventories.Create(variantId, DateTime.UtcNow, initialStock: 50);
-        var existingCart = Carts.CreateForGuest(GuestToken.Create(guestTokenValue), DateTime.UtcNow);
+        var inventory = Inventories.Create(variantId, TestClock.UtcNow, initialStock: 50);
+        var existingCart = Carts.CreateForGuest(GuestToken.Create(guestTokenValue), TestClock.UtcNow);
 
         _variantRepository
             .GetWithProductAsync(Arg.Any<VariantId>(), Arg.Any<CancellationToken>())

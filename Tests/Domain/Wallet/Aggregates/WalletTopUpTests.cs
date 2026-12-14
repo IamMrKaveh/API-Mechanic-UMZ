@@ -43,11 +43,11 @@ public class WalletTopUpTests
     [Fact]
     public void Initiate_SetsCreatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new WalletTopUpBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
     }
@@ -87,21 +87,21 @@ public class WalletTopUpTests
     public void Initiate_WithAmountBelowMinimum_ThrowsInvalidTopUpAmountException(decimal amount)
     {
         Should.Throw<InvalidTopUpAmountException>(() =>
-            WalletTopUp.Initiate(UserId.NewId(), Rial(amount), "zarinpal", DateTime.UtcNow));
+            WalletTopUp.Initiate(UserId.NewId(), Rial(amount), "zarinpal", TestClock.UtcNow));
     }
 
     [Fact]
     public void Initiate_WithNullUserId_ThrowsDomainException()
     {
         Should.Throw<DomainException>(() =>
-            WalletTopUp.Initiate(null!, Rial(50_000m), "zarinpal", DateTime.UtcNow));
+            WalletTopUp.Initiate(null!, Rial(50_000m), "zarinpal", TestClock.UtcNow));
     }
 
     [Fact]
     public void Initiate_WithNullAmount_ThrowsDomainException()
     {
         Should.Throw<DomainException>(() =>
-            WalletTopUp.Initiate(UserId.NewId(), null!, "zarinpal", DateTime.UtcNow));
+            WalletTopUp.Initiate(UserId.NewId(), null!, "zarinpal", TestClock.UtcNow));
     }
 
     [Theory]
@@ -111,7 +111,7 @@ public class WalletTopUpTests
     public void Initiate_WithBlankGateway_ThrowsDomainException(string? gateway)
     {
         Should.Throw<DomainException>(() =>
-            WalletTopUp.Initiate(UserId.NewId(), Rial(50_000m), gateway!, DateTime.UtcNow));
+            WalletTopUp.Initiate(UserId.NewId(), Rial(50_000m), gateway!, TestClock.UtcNow));
     }
 
     // ---------- MarkAuthorityIssued ----------
@@ -147,7 +147,7 @@ public class WalletTopUpTests
     public void MarkAuthorityIssued_OnSucceeded_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkSucceeded("REF-1", DateTime.UtcNow);
+        sut.MarkSucceeded("REF-1", TestClock.UtcNow);
 
         Should.Throw<DomainException>(() => sut.MarkAuthorityIssued("AUTH"));
     }
@@ -156,7 +156,7 @@ public class WalletTopUpTests
     public void MarkAuthorityIssued_OnFailed_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkFailed("timeout", DateTime.UtcNow);
+        sut.MarkFailed("timeout", TestClock.UtcNow);
 
         Should.Throw<DomainException>(() => sut.MarkAuthorityIssued("AUTH"));
     }
@@ -169,11 +169,11 @@ public class WalletTopUpTests
         var sut = new WalletTopUpBuilder().Build();
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
-        sut.MarkSucceeded("REF-999", DateTime.UtcNow);
+        sut.MarkSucceeded("REF-999", TestClock.UtcNow);
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.Status.ShouldBe(WalletTopUpStatus.Succeeded);
         sut.GatewayRefId.ShouldBe("REF-999");
         sut.CompletedAt.ShouldNotBeNull();
@@ -195,34 +195,34 @@ public class WalletTopUpTests
     {
         var sut = new WalletTopUpBuilder().Build();
 
-        Should.Throw<DomainException>(() => sut.MarkSucceeded(refId!, DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkSucceeded(refId!, TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkSucceeded_AlreadySucceeded_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkSucceeded("REF-1", DateTime.UtcNow);
+        sut.MarkSucceeded("REF-1", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkSucceeded("REF-2", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkSucceeded("REF-2", TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkSucceeded_AfterFailed_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkFailed("reason", DateTime.UtcNow);
+        sut.MarkFailed("reason", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkSucceeded("REF", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkSucceeded("REF", TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkSucceeded_AfterCancelled_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkCancelled("user", DateTime.UtcNow);
+        sut.MarkCancelled("user", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkSucceeded("REF", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkSucceeded("REF", TestClock.UtcNow));
     }
 
     // ---------- MarkFailed ----------
@@ -234,7 +234,7 @@ public class WalletTopUpTests
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.MarkFailed("gateway timeout", DateTime.UtcNow);
+        sut.MarkFailed("gateway timeout", TestClock.UtcNow);
 
         sut.Status.ShouldBe(WalletTopUpStatus.Failed);
         sut.FailureReason.ShouldBe("gateway timeout");
@@ -254,7 +254,7 @@ public class WalletTopUpTests
     {
         var sut = new WalletTopUpBuilder().Build();
 
-        sut.MarkFailed(reason!, DateTime.UtcNow);
+        sut.MarkFailed(reason!, TestClock.UtcNow);
 
         sut.Status.ShouldBe(WalletTopUpStatus.Failed);
         sut.FailureReason.ShouldBe("[UNSPECIFIED]");
@@ -266,18 +266,18 @@ public class WalletTopUpTests
     public void MarkFailed_AlreadyFailed_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkFailed("first", DateTime.UtcNow);
+        sut.MarkFailed("first", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkFailed("second", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkFailed("second", TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkFailed_AfterSucceeded_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkSucceeded("REF", DateTime.UtcNow);
+        sut.MarkSucceeded("REF", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkFailed("reason", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkFailed("reason", TestClock.UtcNow));
     }
 
     // ---------- MarkCancelled ----------
@@ -289,7 +289,7 @@ public class WalletTopUpTests
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.MarkCancelled("user requested", DateTime.UtcNow);
+        sut.MarkCancelled("user requested", TestClock.UtcNow);
 
         sut.Status.ShouldBe(WalletTopUpStatus.Cancelled);
         sut.FailureReason.ShouldBe("user requested");
@@ -307,7 +307,7 @@ public class WalletTopUpTests
     {
         var sut = new WalletTopUpBuilder().Build();
 
-        sut.MarkCancelled(reason!, DateTime.UtcNow);
+        sut.MarkCancelled(reason!, TestClock.UtcNow);
 
         sut.FailureReason.ShouldBe("[UNSPECIFIED]");
     }
@@ -316,26 +316,26 @@ public class WalletTopUpTests
     public void MarkCancelled_AlreadyCancelled_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkCancelled("first", DateTime.UtcNow);
+        sut.MarkCancelled("first", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkCancelled("second", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkCancelled("second", TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkCancelled_AfterSucceeded_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkSucceeded("REF", DateTime.UtcNow);
+        sut.MarkSucceeded("REF", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkCancelled("reason", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkCancelled("reason", TestClock.UtcNow));
     }
 
     [Fact]
     public void MarkCancelled_AfterFailed_ThrowsDomainException()
     {
         var sut = new WalletTopUpBuilder().Build();
-        sut.MarkFailed("reason", DateTime.UtcNow);
+        sut.MarkFailed("reason", TestClock.UtcNow);
 
-        Should.Throw<DomainException>(() => sut.MarkCancelled("reason", DateTime.UtcNow));
+        Should.Throw<DomainException>(() => sut.MarkCancelled("reason", TestClock.UtcNow));
     }
 }

@@ -31,8 +31,8 @@ public class GetRevenueReportIntegrationTests(PostgresContainerFixture fixture) 
     [SkippableFact]
     public async Task GetRevenueReportAsync_EmptyDatabase_ReturnsZeroTotalsAndEmptyByStatus()
     {
-        var from = DateTime.UtcNow.AddDays(-30);
-        var to = DateTime.UtcNow;
+        var from = TestClock.UtcNow.AddDays(-30);
+        var to = TestClock.UtcNow;
 
         var result = await _sut.GetRevenueReportAsync(from, to, CancellationToken.None);
 

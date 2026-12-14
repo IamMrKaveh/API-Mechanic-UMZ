@@ -55,7 +55,7 @@ public sealed class CompleteWalletTopUpHandlerTests : HandlerTestBase
     {
         var topUp = new WalletTopUpBuilder().WithAmount(100_000m).Build();
         topUp.MarkAuthorityIssued("AUTH-1");
-        topUp.MarkSucceeded("REF-9999", DateTime.UtcNow);
+        topUp.MarkSucceeded("REF-9999", TestClock.UtcNow);
         _topUpRepository.GetByAuthorityAsync("AUTH-1", Arg.Any<CancellationToken>()).Returns(topUp);
 
         var result = await _sut.Handle(new CompleteWalletTopUpCommand("AUTH-1", "OK"), CancellationToken.None);

@@ -114,7 +114,7 @@ public class PersianProblemDetailsFactoryTests
         details.Title.ShouldBe(string.Empty);
         details.Detail.ShouldBeNull();
         details.Errors.ShouldBeNull();
-        details.Timestamp.ShouldBeLessThanOrEqualTo(DateTime.UtcNow);
+        details.Timestamp.ShouldBeLessThanOrEqualTo(TestClock.UtcNow);
     }
 
     [Fact]

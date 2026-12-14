@@ -64,7 +64,7 @@ public class RefreshTokenHandlerTests : HandlerTestBase
         var refreshTokenResult = new RefreshTokenResult(
             Guid.NewGuid(),
             RefreshTokens.Generate().Value,
-            DateTime.UtcNow.AddDays(30),
+            TestClock.UtcNow.AddDays(30),
             Guid.NewGuid());
 
         var userDto = new UserProfileDto { Id = Guid.NewGuid() };

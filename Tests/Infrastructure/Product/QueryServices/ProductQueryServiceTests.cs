@@ -53,7 +53,7 @@ public class ProductQueryServiceTests(PostgresContainerFixture fixture) : IAsync
             new StubCategoryUniquenessChecker(),
             "test category",
             0,
-            DateTime.UtcNow,
+            TestClock.UtcNow,
             CancellationToken.None);
 
         _context.Categories.Add(category);
@@ -71,7 +71,7 @@ public class ProductQueryServiceTests(PostgresContainerFixture fixture) : IAsync
             new StubBrandUniquenessChecker(),
             "test brand",
             null,
-            DateTime.UtcNow,
+            TestClock.UtcNow,
             CancellationToken.None);
 
         _context.Brands.Add(brand);
@@ -285,9 +285,7 @@ public class ProductQueryServiceTests(PostgresContainerFixture fixture) : IAsync
         var cat = await SeedCategoryAsync();
         var brand = await SeedBrandAsync(cat.Id);
         var p1 = await SeedProductAsync(brand, cat, name: "First");
-        await Task.Delay(20);
         var p2 = await SeedProductAsync(brand, cat, name: "Second");
-        await Task.Delay(20);
         var p3 = await SeedProductAsync(brand, cat, name: "Third");
 
         var result = await _sut.GetAdminProductsAsync(

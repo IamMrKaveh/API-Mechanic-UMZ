@@ -59,7 +59,7 @@ public class SessionServiceTests : HandlerTestBase
         var existing = new UserSessionBuilder()
             .WithUserId(userId)
             .WithDeviceInfo(userAgent)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         _sessionRepository
@@ -109,7 +109,7 @@ public class SessionServiceTests : HandlerTestBase
         UserSession? captured = null;
         await _sessionRepository.AddAsync(Arg.Do<UserSession>(s => captured = s), Arg.Any<CancellationToken>());
 
-        var before = DateTime.UtcNow;
+        var before = TestClock.UtcNow;
         var result = await _sut.CreateSessionAsync(userId, ip, "agent");
 
         result.ShouldBeSuccess();
@@ -146,9 +146,9 @@ public class SessionServiceTests : HandlerTestBase
 
         var session = new UserSessionBuilder()
             .WithRefreshToken(refreshToken)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
-        session.Revoke(DateTime.UtcNow, SessionRevocationReason.UserRequested);
+        session.Revoke(TestClock.UtcNow, SessionRevocationReason.UserRequested);
 
         _sessionRepository
             .GetByRefreshTokenHashAsync(RefreshTokenHasher.Hash(refreshToken.Value), Arg.Any<CancellationToken>())
@@ -170,7 +170,7 @@ public class SessionServiceTests : HandlerTestBase
             .WithUserId(userId)
             .WithRefreshToken(refreshToken)
             .WithDeviceInfo("device-x")
-            .WithExpiresAt(DateTime.UtcNow.AddDays(7))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(7))
             .Build();
 
         _sessionRepository

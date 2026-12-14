@@ -7,13 +7,13 @@ public class WalletReconciliationAuditTests
     [Fact]
     public void Defaults_GenerateIdAndDetectionTimestamp()
     {
-        var before = DateTime.UtcNow;
+        var before = TestClock.UtcNow;
 
         var sut = new WalletReconciliationAudit();
 
         sut.Id.ShouldNotBe(Guid.Empty);
         sut.DetectedAt.ShouldBeGreaterThanOrEqualTo(before);
-        sut.DetectedAt.ShouldBeLessThanOrEqualTo(DateTime.UtcNow);
+        sut.DetectedAt.ShouldBeLessThanOrEqualTo(TestClock.UtcNow);
         sut.WalletId.ShouldBe(Guid.Empty);
         sut.UserId.ShouldBe(Guid.Empty);
         sut.SnapshotBalance.ShouldBe(0m);

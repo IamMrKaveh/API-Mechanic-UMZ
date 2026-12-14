@@ -169,7 +169,7 @@ public class WarehouseRepositoryTests(PostgresContainerFixture fixture) : IAsync
 
         var loaded = await _sut.GetByIdAsync(w.Id);
         loaded.ShouldNotBeNull();
-        loaded!.Deactivate(DateTime.UtcNow);
+        loaded!.Deactivate(TestClock.UtcNow);
         _sut.Update(loaded);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();

@@ -263,10 +263,10 @@ public class InventoryReservationExpiryJobTests(PostgresContainerFixture fixture
         var inventory = new InventoryBuilder().WithVariantId(variantId).WithInitialStock(200).Build();
         Context.Inventories.Add(inventory);
         await Context.SaveChangesAsync();
-        inventory.ReserveStock(StockQuantity.Create(3), "ORDER-BATCH-000", DateTime.UtcNow);
+        inventory.ReserveStock(StockQuantity.Create(3), "ORDER-BATCH-000", TestClock.UtcNow);
         for (var index = 1; index <= 100; index++)
         {
-            inventory.ReserveStock(StockQuantity.Create(1), $"ORDER-BATCH-{index:000}", DateTime.UtcNow);
+            inventory.ReserveStock(StockQuantity.Create(1), $"ORDER-BATCH-{index:000}", TestClock.UtcNow);
         }
         inventory.ReservedQuantity.GetType().GetProperty("Value")!.SetValue(inventory.ReservedQuantity, 0);
         await Context.SaveChangesAsync();

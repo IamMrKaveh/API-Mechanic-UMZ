@@ -33,7 +33,7 @@ public class OrderCancelledWalletReleaseEventHandlerTests : HandlerTestBase
         _queryService.GetOrderPaymentLedgerEntryAsync(userId, orderId, Arg.Any<CancellationToken>())
             .Returns(new WalletLedgerEntryDto(
                 Guid.NewGuid(), Guid.NewGuid(), userId.Value, 250_000m, 250_000m,
-                "Debit", "Order", orderId.Value, null, DateTime.UtcNow, false));
+                "Debit", "Order", orderId.Value, null, TestClock.UtcNow, false));
         _mediator.Send(Arg.Any<CreditWalletCommand>(), Arg.Any<CancellationToken>())
             .Returns(ServiceResult<Unit>.Success(Unit.Value));
 
@@ -79,7 +79,7 @@ public class OrderCancelledWalletReleaseEventHandlerTests : HandlerTestBase
         _queryService.GetOrderPaymentLedgerEntryAsync(userId, orderId, Arg.Any<CancellationToken>())
             .Returns(new WalletLedgerEntryDto(
                 Guid.NewGuid(), Guid.NewGuid(), userId.Value, 10m, 10m,
-                "Debit", "Order", orderId.Value, null, DateTime.UtcNow, false));
+                "Debit", "Order", orderId.Value, null, TestClock.UtcNow, false));
         _mediator.Send(Arg.Any<CreditWalletCommand>(), Arg.Any<CancellationToken>())
             .Returns(ServiceResult<Unit>.Failure(Error.BusinessRule("WALLET_LOCKED", "locked")));
 

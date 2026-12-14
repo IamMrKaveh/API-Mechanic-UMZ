@@ -38,14 +38,14 @@ public class OutboxArchiveJobTests(PostgresContainerFixture fixture) : Integrati
             createdAt, processedAt, null, 0, false, null, null);
 
     private static OutboxMessage PendingMessage() =>
-        OutboxMessage.Create("OrderCreated", "{\"id\":2}", DateTime.UtcNow);
+        OutboxMessage.Create("OrderCreated", "{\"id\":2}", TestClock.UtcNow);
 
     [SkippableFact]
     public async Task ExecuteAsync_WithOldProcessedMessage_ArchivesAndRemovesIt()
     {
-        var oldDate = DateTime.UtcNow.AddDays(-40);
+        var oldDate = TestClock.UtcNow.AddDays(-40);
         var oldProcessed = OldProcessedMessage(oldDate, oldDate.AddHours(1));
-        var recentProcessed = OldProcessedMessage(DateTime.UtcNow.AddDays(-5), DateTime.UtcNow.AddDays(-5).AddHours(1));
+        var recentProcessed = OldProcessedMessage(TestClock.UtcNow.AddDays(-5), TestClock.UtcNow.AddDays(-5).AddHours(1));
         var pending = PendingMessage();
         Context.OutboxMessages.AddRange(oldProcessed, recentProcessed, pending);
         await Context.SaveChangesAsync();
@@ -74,7 +74,7 @@ public class OutboxArchiveJobTests(PostgresContainerFixture fixture) : Integrati
     [SkippableFact]
     public async Task ExecuteAsync_WithPoisonedOldMessage_KeepsIt()
     {
-        var oldDate = DateTime.UtcNow.AddDays(-40);
+        var oldDate = TestClock.UtcNow.AddDays(-40);
         var poisoned = OutboxMessage.Rehydrate(
             OutboxMessageId.NewId(), "OrderCreated", "{\"id\":3}",
             oldDate, oldDate.AddHours(1), "boom", 5, true, null, null);

@@ -62,7 +62,7 @@ public class UnfreezeWalletHandlerTests : HandlerTestBase
     {
         var command = ValidCommand();
         var wallet = new WalletBuilder().WithOwnerId(UserId.From(command.UserId)).Build();
-        wallet.Freeze("prior-freeze", UserId.NewId(), DateTime.UtcNow);
+        wallet.Freeze("prior-freeze", UserId.NewId(), TestClock.UtcNow);
 
         _walletRepository
             .GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())

@@ -77,22 +77,22 @@ public class DiscountCodeTests
     [Fact]
     public void Create_WithOnlyExpiresAtInPast_Succeeds()
     {
-        var pastExpiry = DateTime.UtcNow.AddDays(-1);
+        var pastExpiry = TestClock.UtcNow.AddDays(-1);
 
         var sut = new DiscountCodeBuilder().WithExpiresAt(pastExpiry).Build();
 
         sut.ExpiresAt.ShouldBe(pastExpiry);
-        sut.IsExpired(DateTime.UtcNow).ShouldBeTrue();
+        sut.IsExpired(TestClock.UtcNow).ShouldBeTrue();
     }
 
     [Fact]
     public void Create_SetsCreatedAtAndUpdatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new DiscountCodeBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
         sut.UpdatedAt.ShouldBeGreaterThanOrEqualTo(before);
@@ -138,31 +138,31 @@ public class DiscountCodeTests
     [Fact]
     public void IsExpired_WhenExpiresAtInPast_ReturnsTrue()
     {
-        var sut = new DiscountCodeBuilder().WithExpiresAt(DateTime.UtcNow.AddMinutes(-1)).Build();
+        var sut = new DiscountCodeBuilder().WithExpiresAt(TestClock.UtcNow.AddMinutes(-1)).Build();
 
-        sut.IsExpired(DateTime.UtcNow).ShouldBeTrue();
+        sut.IsExpired(TestClock.UtcNow).ShouldBeTrue();
     }
 
     [Fact]
     public void IsExpired_WhenExpiresAtInFutureOrNull_ReturnsFalse()
     {
-        new DiscountCodeBuilder().Build().IsExpired(DateTime.UtcNow).ShouldBeFalse();
-        new DiscountCodeBuilder().WithExpiresAt(DateTime.UtcNow.AddDays(30)).Build().IsExpired(DateTime.UtcNow).ShouldBeFalse();
+        new DiscountCodeBuilder().Build().IsExpired(TestClock.UtcNow).ShouldBeFalse();
+        new DiscountCodeBuilder().WithExpiresAt(TestClock.UtcNow.AddDays(30)).Build().IsExpired(TestClock.UtcNow).ShouldBeFalse();
     }
 
     [Fact]
     public void HasStarted_WhenStartsAtInFuture_ReturnsFalse()
     {
-        var sut = new DiscountCodeBuilder().WithStartsAt(DateTime.UtcNow.AddDays(1)).Build();
+        var sut = new DiscountCodeBuilder().WithStartsAt(TestClock.UtcNow.AddDays(1)).Build();
 
-        sut.HasStarted(DateTime.UtcNow).ShouldBeFalse();
+        sut.HasStarted(TestClock.UtcNow).ShouldBeFalse();
     }
 
     [Fact]
     public void HasStarted_WhenStartsAtNullOrInPast_ReturnsTrue()
     {
-        new DiscountCodeBuilder().Build().HasStarted(DateTime.UtcNow).ShouldBeTrue();
-        new DiscountCodeBuilder().WithStartsAt(DateTime.UtcNow.AddDays(-1)).Build().HasStarted(DateTime.UtcNow).ShouldBeTrue();
+        new DiscountCodeBuilder().Build().HasStarted(TestClock.UtcNow).ShouldBeTrue();
+        new DiscountCodeBuilder().WithStartsAt(TestClock.UtcNow.AddDays(-1)).Build().HasStarted(TestClock.UtcNow).ShouldBeTrue();
     }
 
     [Fact]
@@ -174,32 +174,32 @@ public class DiscountCodeTests
     [Fact]
     public void IsRedeemable_ForFreshCodeWithoutRestrictions_ReturnsTrue()
     {
-        new DiscountCodeBuilder().Build().IsRedeemable(DateTime.UtcNow).ShouldBeTrue();
+        new DiscountCodeBuilder().Build().IsRedeemable(TestClock.UtcNow).ShouldBeTrue();
     }
 
     [Fact]
     public void IsRedeemable_ForExpiredCode_ReturnsFalse()
     {
-        var sut = new DiscountCodeBuilder().WithExpiresAt(DateTime.UtcNow.AddMinutes(-1)).Build();
+        var sut = new DiscountCodeBuilder().WithExpiresAt(TestClock.UtcNow.AddMinutes(-1)).Build();
 
-        sut.IsRedeemable(DateTime.UtcNow).ShouldBeFalse();
+        sut.IsRedeemable(TestClock.UtcNow).ShouldBeFalse();
     }
 
     [Fact]
     public void IsRedeemable_ForCodeWithFutureStart_ReturnsFalse()
     {
-        var sut = new DiscountCodeBuilder().WithStartsAt(DateTime.UtcNow.AddDays(1)).Build();
+        var sut = new DiscountCodeBuilder().WithStartsAt(TestClock.UtcNow.AddDays(1)).Build();
 
-        sut.IsRedeemable(DateTime.UtcNow).ShouldBeFalse();
+        sut.IsRedeemable(TestClock.UtcNow).ShouldBeFalse();
     }
 
     [Fact]
     public void IsRedeemable_ForInactiveCode_ReturnsFalse()
     {
         var sut = new DiscountCodeBuilder().Build();
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
 
-        sut.IsRedeemable(DateTime.UtcNow).ShouldBeFalse();
+        sut.IsRedeemable(TestClock.UtcNow).ShouldBeFalse();
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public class DiscountCodeTests
         var versionBefore = sut.Version;
         var newValue = DiscountValue.Fixed(500m);
 
-        sut.Update(newValue, Money.Create(1000m, "IRT"), 50, null, DateTime.UtcNow.AddDays(30), DateTime.UtcNow);
+        sut.Update(newValue, Money.Create(1000m, "IRT"), 50, null, TestClock.UtcNow.AddDays(30), TestClock.UtcNow);
 
         sut.Value.ShouldBe(newValue);
         sut.UsageLimit.ShouldBe(50);
@@ -223,7 +223,7 @@ public class DiscountCodeTests
     {
         var sut = new DiscountCodeBuilder().WithCode("SAVE10").Build();
 
-        sut.Update(DiscountValue.Percentage(20m), null, null, null, null, DateTime.UtcNow);
+        sut.Update(DiscountValue.Percentage(20m), null, null, null, null, TestClock.UtcNow);
 
         sut.Code.ShouldBe("SAVE10");
     }
@@ -232,10 +232,10 @@ public class DiscountCodeTests
     public void Update_DoesNotResetUsageCount()
     {
         var sut = new DiscountCodeBuilder().WithUsageLimit(10).Build();
-        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow);
+        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow);
         sut.UsageCount.ShouldBe(1);
 
-        sut.Update(DiscountValue.Percentage(20m), null, 20, null, null, DateTime.UtcNow);
+        sut.Update(DiscountValue.Percentage(20m), null, 20, null, null, TestClock.UtcNow);
 
         sut.UsageCount.ShouldBe(1);
     }
@@ -248,15 +248,15 @@ public class DiscountCodeTests
         var expires = new DateTime(2026, 5, 1);
 
         Should.Throw<InvalidDiscountException>(() =>
-            sut.Update(DiscountValue.Percentage(10m), null, null, starts, expires, DateTime.UtcNow));
+            sut.Update(DiscountValue.Percentage(10m), null, null, starts, expires, TestClock.UtcNow));
     }
 
     [Fact]
     public void ValidateForApplication_OnActiveNotStartedCode_ReturnsInvalid()
     {
-        var sut = new DiscountCodeBuilder().WithStartsAt(DateTime.UtcNow.AddDays(1)).Build();
+        var sut = new DiscountCodeBuilder().WithStartsAt(TestClock.UtcNow.AddDays(1)).Build();
 
-        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), DateTime.UtcNow);
+        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), TestClock.UtcNow);
 
         validation.IsValid.ShouldBeFalse();
         validation.FailureReason!.ShouldContain("فعال");
@@ -265,9 +265,9 @@ public class DiscountCodeTests
     [Fact]
     public void ValidateForApplication_OnExpiredCode_ReturnsInvalid()
     {
-        var sut = new DiscountCodeBuilder().WithExpiresAt(DateTime.UtcNow.AddDays(-1)).Build();
+        var sut = new DiscountCodeBuilder().WithExpiresAt(TestClock.UtcNow.AddDays(-1)).Build();
 
-        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), DateTime.UtcNow);
+        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), TestClock.UtcNow);
 
         validation.IsValid.ShouldBeFalse();
         validation.FailureReason!.ShouldContain("منقضی");
@@ -277,9 +277,9 @@ public class DiscountCodeTests
     public void ValidateForApplication_OnInactiveCode_ReturnsInvalid()
     {
         var sut = new DiscountCodeBuilder().Build();
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
 
-        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), DateTime.UtcNow);
+        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), TestClock.UtcNow);
 
         validation.IsValid.ShouldBeFalse();
         validation.FailureReason!.ShouldContain("غیرفعال");
@@ -289,9 +289,9 @@ public class DiscountCodeTests
     public void ValidateForApplication_OnUsageLimitReached_ReturnsInvalid()
     {
         var sut = new DiscountCodeBuilder().WithUsageLimit(1).Build();
-        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow);
+        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow);
 
-        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), DateTime.UtcNow);
+        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), TestClock.UtcNow);
 
         validation.IsValid.ShouldBeFalse();
         validation.FailureReason!.ShouldContain("سقف");
@@ -302,7 +302,7 @@ public class DiscountCodeTests
     {
         var sut = new DiscountCodeBuilder().Build();
 
-        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), DateTime.UtcNow);
+        var validation = sut.ValidateForApplication(Money.Create(100m, "IRT"), TestClock.UtcNow);
 
         validation.IsValid.ShouldBeTrue();
     }
@@ -375,7 +375,7 @@ public class DiscountCodeTests
         var userId = UserId.NewId();
         var orderId = OrderId.NewId();
 
-        var usage = sut.RecordUsage(userId, orderId, Money.Create(25m, "IRT"), DateTime.UtcNow);
+        var usage = sut.RecordUsage(userId, orderId, Money.Create(25m, "IRT"), TestClock.UtcNow);
 
         sut.UsageCount.ShouldBe(1);
         sut.Usages.Count.ShouldBe(1);
@@ -395,7 +395,7 @@ public class DiscountCodeTests
         var sut = new DiscountCodeBuilder().WithUsageLimit(10).Build();
         var versionBefore = sut.Version;
 
-        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow);
+        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow);
 
         sut.Version.ShouldBe(versionBefore + 2);
     }
@@ -404,49 +404,49 @@ public class DiscountCodeTests
     public void RecordUsage_OnInactiveCode_ThrowsDiscountCodeNotRedeemableException()
     {
         var sut = new DiscountCodeBuilder().Build();
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
 
         Should.Throw<DiscountCodeNotRedeemableException>(() =>
-            sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow));
+            sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow));
     }
 
     [Fact]
     public void RecordUsage_OnExpiredCode_ThrowsDiscountCodeNotRedeemableException()
     {
-        var sut = new DiscountCodeBuilder().WithExpiresAt(DateTime.UtcNow.AddMinutes(-1)).Build();
+        var sut = new DiscountCodeBuilder().WithExpiresAt(TestClock.UtcNow.AddMinutes(-1)).Build();
 
         Should.Throw<DiscountCodeNotRedeemableException>(() =>
-            sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow));
+            sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow));
     }
 
     [Fact]
     public void RecordUsage_OnCodeWithFutureStart_ThrowsDiscountCodeNotRedeemableException()
     {
-        var sut = new DiscountCodeBuilder().WithStartsAt(DateTime.UtcNow.AddDays(1)).Build();
+        var sut = new DiscountCodeBuilder().WithStartsAt(TestClock.UtcNow.AddDays(1)).Build();
 
         Should.Throw<DiscountCodeNotRedeemableException>(() =>
-            sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow));
+            sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow));
     }
 
     [Fact]
     public void RecordUsage_WhenLimitReached_SubsequentCallThrows()
     {
         var sut = new DiscountCodeBuilder().WithUsageLimit(1).Build();
-        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow);
+        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow);
 
         Should.Throw<DiscountCodeNotRedeemableException>(() =>
-            sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow));
+            sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow));
     }
 
     [Fact]
     public void RecordUsage_SetsUsedAtCloseToUtcNow()
     {
         var sut = new DiscountCodeBuilder().Build();
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
-        var usage = sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow);
+        var usage = sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow);
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         usage.UsedAt.ShouldBeGreaterThanOrEqualTo(before);
         usage.UsedAt.ShouldBeLessThanOrEqualTo(after);
     }
@@ -458,7 +458,7 @@ public class DiscountCodeTests
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.Activate(DateTime.UtcNow);
+        sut.Activate(TestClock.UtcNow);
 
         sut.IsActive.ShouldBeTrue();
         sut.Version.ShouldBe(versionBefore);
@@ -469,11 +469,11 @@ public class DiscountCodeTests
     public void Activate_OnDeactivatedCode_SetsFlagAndRaisesEventAndBumpsVersionByTwo()
     {
         var sut = new DiscountCodeBuilder().Build();
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.Activate(DateTime.UtcNow);
+        sut.Activate(TestClock.UtcNow);
 
         sut.IsActive.ShouldBeTrue();
         sut.Version.ShouldBe(versionBefore + 2);
@@ -487,7 +487,7 @@ public class DiscountCodeTests
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
 
         sut.IsActive.ShouldBeFalse();
         sut.Version.ShouldBe(versionBefore + 2);
@@ -498,11 +498,11 @@ public class DiscountCodeTests
     public void Deactivate_WhenAlreadyInactive_IsNoOp()
     {
         var sut = new DiscountCodeBuilder().Build();
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
 
         sut.Version.ShouldBe(versionBefore);
         sut.DomainEvents.ShouldBeEmpty();
@@ -513,9 +513,9 @@ public class DiscountCodeTests
     {
         var sut = new DiscountCodeBuilder().WithUsageLimit(10).Build();
 
-        sut.Deactivate(DateTime.UtcNow);
-        sut.Activate(DateTime.UtcNow);
-        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
+        sut.Activate(TestClock.UtcNow);
+        sut.RecordUsage(UserId.NewId(), OrderId.NewId(), Money.Create(5m, "IRT"), TestClock.UtcNow);
 
         sut.DomainEvents.Count.ShouldBe(4);
         sut.DomainEvents.ElementAt(0).ShouldBeOfType<DiscountCodeCreatedEvent>();

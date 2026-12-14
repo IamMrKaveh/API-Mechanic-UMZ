@@ -54,5 +54,5 @@ public WalletWithdrawalRequestBuilder WithDescription(string? description)
 }
 
 public WalletWithdrawalRequest Build(DateTime? now = null) =>
-    WalletWithdrawalRequest.Create(_userId, _amount, _iban, _accountHolder, _reservationId, now ?? DateTime.UtcNow, _description);
+    WalletWithdrawalRequest.Create(_userId, _amount, _iban, _accountHolder, _reservationId, now ?? TestClock.UtcNow, _description);
 }

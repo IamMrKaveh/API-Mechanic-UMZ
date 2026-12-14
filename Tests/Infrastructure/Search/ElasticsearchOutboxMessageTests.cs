@@ -7,11 +7,11 @@ public class ElasticsearchOutboxMessageTests
     [Fact]
     public void Create_WithValidInputs_InitializesIdentityAndDefaults()
     {
-        var entityId = Guid.NewGuid(); var before = DateTime.UtcNow.AddSeconds(-1);
+        var entityId = Guid.NewGuid(); var before = TestClock.UtcNow.AddSeconds(-1);
 
         var message = ElasticsearchOutboxMessage.Create("Product", entityId, "{}", "Upsert");
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
 
         message.Id.ShouldNotBe(Guid.Empty);
         message.EntityType.ShouldBe("Product");
@@ -70,9 +70,9 @@ public class ElasticsearchOutboxMessageTests
         var message = ElasticsearchOutboxMessage.Create("Product", Guid.NewGuid(), "{}", "Upsert");
         message.MarkFailed("transient failure", TimeSpan.FromSeconds(5));
 
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
         message.MarkProcessed();
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
 
         message.ProcessedAt.ShouldNotBeNull();
         message.ProcessedAt!.Value.ShouldBeGreaterThanOrEqualTo(before);
@@ -99,11 +99,11 @@ public class ElasticsearchOutboxMessageTests
     {
         var message = ElasticsearchOutboxMessage.Create("Product", Guid.NewGuid(), "{}", "Upsert");
         var delay = TimeSpan.FromMinutes(10);
-        var before = DateTime.UtcNow.Add(delay).AddSeconds(-2);
+        var before = TestClock.UtcNow.Add(delay).AddSeconds(-2);
 
         message.MarkFailed("boom", delay);
 
-        var after = DateTime.UtcNow.Add(delay).AddSeconds(2);
+        var after = TestClock.UtcNow.Add(delay).AddSeconds(2);
         message.RetryCount.ShouldBe(1);
         message.Error.ShouldBe("boom");
         message.NextAttemptAt.ShouldNotBeNull();

@@ -28,7 +28,7 @@ public class AuditDtosTests
     {
         var id = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        var createdAt = DateTime.UtcNow;
+        var createdAt = TestClock.UtcNow;
         var dto = new AuditLogDto
         {
             Id = id,

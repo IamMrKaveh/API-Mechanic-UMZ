@@ -20,7 +20,7 @@ public class OtpRepositoryTests(PostgresContainerFixture fixture) : IAsyncLifeti
 
         _context = _fixture.CreateContext();
         var dateTimeProvider = Substitute.For<IDateTimeProvider>();
-        dateTimeProvider.UtcNow.Returns(_ => DateTime.UtcNow);
+        dateTimeProvider.UtcNow.Returns(_ => TestClock.UtcNow);
         _sut = new OtpRepository(_context, dateTimeProvider);
 
         await Task.CompletedTask;
@@ -83,7 +83,6 @@ public class OtpRepositoryTests(PostgresContainerFixture fixture) : IAsyncLifeti
         await _sut.AddAsync(older);
         await _context.SaveChangesAsync();
 
-        await Task.Delay(10);
 
         var newer = new UserOtpBuilder()
             .WithUserId(userId)
@@ -113,7 +112,7 @@ public class OtpRepositoryTests(PostgresContainerFixture fixture) : IAsyncLifeti
             .WithValidity(TimeSpan.FromMinutes(5))
             .Build();
 
-        verified.Verify(OtpCode.Create(codeValue), DateTime.UtcNow);
+        verified.Verify(OtpCode.Create(codeValue), TestClock.UtcNow);
 
         await _sut.AddAsync(verified);
         await _context.SaveChangesAsync();
@@ -139,7 +138,6 @@ public class OtpRepositoryTests(PostgresContainerFixture fixture) : IAsyncLifeti
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        await Task.Delay(50);
 
         var latest = await _sut.GetLatestActiveByUserIdAsync(userId, OtpPurpose.Login);
 
@@ -279,7 +277,7 @@ public class OtpRepositoryTests(PostgresContainerFixture fixture) : IAsyncLifeti
 
         var loaded = await _sut.GetByIdAsync(otp.Id);
         loaded.ShouldNotBeNull();
-        loaded!.Verify(OtpCode.Create(codeValue), DateTime.UtcNow);
+        loaded!.Verify(OtpCode.Create(codeValue), TestClock.UtcNow);
 
         _sut.Update(loaded);
         await _context.SaveChangesAsync();

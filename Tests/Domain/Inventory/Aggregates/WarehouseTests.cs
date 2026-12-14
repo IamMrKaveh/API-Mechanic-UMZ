@@ -35,11 +35,11 @@ public class WarehouseTests
     [Fact]
     public void Create_SetsCreatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new WarehouseBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
     }
@@ -72,7 +72,7 @@ public class WarehouseTests
     {
         var sut = new WarehouseBuilder().Build();
 
-        sut.Update("New", "Shiraz", "Addr 2", "021-22", 42, DateTime.UtcNow);
+        sut.Update("New", "Shiraz", "Addr 2", "021-22", 42, TestClock.UtcNow);
 
         sut.Name.ShouldBe("New");
         sut.City.ShouldBe("Shiraz");
@@ -87,7 +87,7 @@ public class WarehouseTests
     {
         var sut = new WarehouseBuilder().WithCode("wh-01").Build();
 
-        sut.Update("N", "C", null, null, 1, DateTime.UtcNow);
+        sut.Update("N", "C", null, null, 1, TestClock.UtcNow);
 
         sut.Code.Value.ShouldBe("WH-01");
         sut.IsActive.ShouldBeTrue();
@@ -98,7 +98,7 @@ public class WarehouseTests
     {
         var sut = new WarehouseBuilder().Build();
 
-        sut.SetAsDefault(DateTime.UtcNow);
+        sut.SetAsDefault(TestClock.UtcNow);
 
         sut.IsDefault.ShouldBeTrue();
         sut.UpdatedAt.ShouldNotBeNull();
@@ -109,7 +109,7 @@ public class WarehouseTests
     {
         var sut = new WarehouseBuilder().AsDefault().Build();
 
-        sut.ClearDefault(DateTime.UtcNow);
+        sut.ClearDefault(TestClock.UtcNow);
 
         sut.IsDefault.ShouldBeFalse();
         sut.UpdatedAt.ShouldNotBeNull();
@@ -120,7 +120,7 @@ public class WarehouseTests
     {
         var sut = new WarehouseBuilder().Build();
 
-        sut.Activate(DateTime.UtcNow);
+        sut.Activate(TestClock.UtcNow);
 
         sut.IsActive.ShouldBeTrue();
         sut.UpdatedAt.ShouldBeNull();
@@ -131,7 +131,7 @@ public class WarehouseTests
     {
         var sut = new WarehouseBuilder().Build();
 
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
 
         sut.IsActive.ShouldBeFalse();
         sut.UpdatedAt.ShouldNotBeNull();
@@ -141,10 +141,10 @@ public class WarehouseTests
     public void Deactivate_WhenAlreadyInactive_IsNoOp()
     {
         var sut = new WarehouseBuilder().Build();
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
         var updatedAtBefore = sut.UpdatedAt;
 
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
 
         sut.IsActive.ShouldBeFalse();
         sut.UpdatedAt.ShouldBe(updatedAtBefore);
@@ -154,9 +154,9 @@ public class WarehouseTests
     public void Activate_AfterDeactivate_RestoresActiveAndUpdatesTimestamp()
     {
         var sut = new WarehouseBuilder().Build();
-        sut.Deactivate(DateTime.UtcNow);
+        sut.Deactivate(TestClock.UtcNow);
 
-        sut.Activate(DateTime.UtcNow);
+        sut.Activate(TestClock.UtcNow);
 
         sut.IsActive.ShouldBeTrue();
         sut.UpdatedAt.ShouldNotBeNull();

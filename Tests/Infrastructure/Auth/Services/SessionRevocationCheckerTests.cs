@@ -25,7 +25,7 @@ public class SessionRevocationCheckerTests : HandlerTestBase
         var sessionId = SessionId.NewId();
         var session = new UserSessionBuilder()
             .WithId(sessionId)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(1))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(1))
             .Build();
         _sessionRepository.GetByIdAsync(sessionId, Arg.Any<CancellationToken>()).Returns(session);
 
@@ -45,9 +45,9 @@ public class SessionRevocationCheckerTests : HandlerTestBase
         var sessionId = SessionId.NewId();
         var session = new UserSessionBuilder()
             .WithId(sessionId)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(1))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(1))
             .Build();
-        session.Revoke(DateTime.UtcNow);
+        session.Revoke(TestClock.UtcNow);
         _sessionRepository.GetByIdAsync(sessionId, Arg.Any<CancellationToken>()).Returns(session);
 
         var result = await _sut.IsSessionActiveAsync(sessionId.Value);

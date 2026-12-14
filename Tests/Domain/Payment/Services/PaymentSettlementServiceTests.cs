@@ -14,7 +14,7 @@ public class PaymentSettlementServiceTests
         var orderId = OrderId.NewId();
         var order = new FakeOrderPaymentContext { Id = orderId, IsPaid = true, StatusDisplayName = "Paid" };
         var payment = new PaymentTransactionBuilder().WithOrderId(orderId).WithAmount(50_000m).Build();
-        payment.MarkAsSuccess(refId: 12345, DateTime.UtcNow);
+        payment.MarkAsSuccess(refId: 12345, TestClock.UtcNow);
         return (order, payment);
     }
 
@@ -93,7 +93,7 @@ public class PaymentSettlementServiceTests
     public void ValidateRefundEligibility_WhenPaymentAlreadyRefunded_ReturnsFailure()
     {
         var (order, payment) = BuildPaidOrderAndSuccessfulPayment();
-        payment.Refund(DateTime.UtcNow, "prior");
+        payment.Refund(TestClock.UtcNow, "prior");
 
         var result = PaymentSettlementService.ValidateRefundEligibility(order, payment);
 
@@ -106,7 +106,7 @@ public class PaymentSettlementServiceTests
     {
         var order = new FakeOrderPaymentContext { Id = OrderId.NewId(), IsPaid = true };
         var payment = new PaymentTransactionBuilder().WithOrderId(OrderId.NewId()).Build();
-        payment.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        payment.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
         var result = PaymentSettlementService.ValidateRefundEligibility(order, payment);
 
@@ -133,7 +133,7 @@ public class PaymentSettlementServiceTests
     {
         var order = new FakeOrderPaymentContext { IsPaid = false, IsDelivered = false, StatusDisplayName = "Created" };
         var payment = new PaymentTransactionBuilder().WithOrderId(order.Id).Build();
-        payment.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        payment.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
         var result = PaymentSettlementService.ProcessRefund(order, payment, "reason");
 

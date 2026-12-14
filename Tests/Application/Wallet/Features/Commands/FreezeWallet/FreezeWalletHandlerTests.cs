@@ -99,7 +99,7 @@ public class FreezeWalletHandlerTests : HandlerTestBase
         var command = ValidCommand(reason: "compliance-hold");
         var wallet = new WalletBuilder().WithOwnerId(UserId.From(command.UserId)).Build();
         var initialAdmin = UserId.NewId();
-        wallet.Freeze("original-freeze", initialAdmin, DateTime.UtcNow);
+        wallet.Freeze("original-freeze", initialAdmin, TestClock.UtcNow);
 
         _walletRepository
             .GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())

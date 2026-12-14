@@ -44,7 +44,7 @@ public class SessionConfigurationTests(PostgresContainerFixture fixture) : IAsyn
         var refreshToken = RefreshToken.Generate();
         var deviceInfo = DeviceInfo.Create("Mozilla/5.0 iPhone");
         var ipAddress = IpAddress.Create("192.168.1.10");
-        var expiresAt = DateTime.UtcNow.AddDays(7);
+        var expiresAt = TestClock.UtcNow.AddDays(7);
 
         var session = new UserSessionBuilder()
             .WithUserId(userId)
@@ -134,7 +134,7 @@ public class SessionConfigurationTests(PostgresContainerFixture fixture) : IAsyn
         await _context.UserSessions.AddAsync(first);
         await _context.SaveChangesAsync();
 
-        first.Revoke(DateTime.UtcNow, SessionRevocationReason.UserRequested);
+        first.Revoke(TestClock.UtcNow, SessionRevocationReason.UserRequested);
         first.ClearDomainEvents();
         await _context.SaveChangesAsync();
 
@@ -171,7 +171,7 @@ public class SessionConfigurationTests(PostgresContainerFixture fixture) : IAsyn
         await _context.UserSessions.AddAsync(session);
         await _context.SaveChangesAsync();
 
-        session.Revoke(DateTime.UtcNow, reason);
+        session.Revoke(TestClock.UtcNow, reason);
         session.ClearDomainEvents();
         await _context.SaveChangesAsync();
 
@@ -201,7 +201,7 @@ public class SessionConfigurationTests(PostgresContainerFixture fixture) : IAsyn
         var initialRowVersion = _context.Entry(session).Property<byte[]>("RowVersion").CurrentValue;
         initialRowVersion.ShouldNotBeNull();
 
-        session.UpdateActivity(DateTime.UtcNow.AddMinutes(1), DateTime.UtcNow);
+        session.UpdateActivity(TestClock.UtcNow.AddMinutes(1), TestClock.UtcNow);
         await _context.SaveChangesAsync();
 
         var updatedRowVersion = _context.Entry(session).Property<byte[]>("RowVersion").CurrentValue;

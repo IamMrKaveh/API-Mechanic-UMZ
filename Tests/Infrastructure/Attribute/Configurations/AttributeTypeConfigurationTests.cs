@@ -71,7 +71,7 @@ public class AttributeTypeConfigurationTests(PostgresContainerFixture fixture) :
         _context.AttributeTypes.Add(attributeType);
         await _context.SaveChangesAsync();
 
-        attributeType.MarkAsDeleted(null, DateTime.UtcNow);
+        attributeType.MarkAsDeleted(null, TestClock.UtcNow);
         _context.AttributeTypes.Update(attributeType);
         await _context.SaveChangesAsync();
 
@@ -94,7 +94,7 @@ public class AttributeTypeConfigurationTests(PostgresContainerFixture fixture) :
         _context.AttributeTypes.Add(attributeType);
         await _context.SaveChangesAsync();
 
-        attributeType.MarkAsDeleted(null, DateTime.UtcNow);
+        attributeType.MarkAsDeleted(null, TestClock.UtcNow);
         _context.AttributeTypes.Update(attributeType);
         await _context.SaveChangesAsync();
 
@@ -115,7 +115,7 @@ public class AttributeTypeConfigurationTests(PostgresContainerFixture fixture) :
             .WithName("Size")
             .WithDisplayName("Size")
             .BuildAsync();
-        var value = attributeType.AddValue("XL", "XL", DateTime.UtcNow);
+        var value = attributeType.AddValue("XL", "XL", TestClock.UtcNow);
         attributeType.ClearDomainEvents();
 
         _context.AttributeTypes.Add(attributeType);
@@ -155,7 +155,7 @@ public class AttributeTypeConfigurationTests(PostgresContainerFixture fixture) :
 
         var initialRowVersion = _context.Entry(attributeType).Property<byte[]>("RowVersion").CurrentValue!.ToArray();
 
-        attributeType.MarkAsDeleted(Guid.NewGuid(), DateTime.UtcNow);
+        attributeType.MarkAsDeleted(Guid.NewGuid(), TestClock.UtcNow);
         await _context.SaveChangesAsync();
 
         var updatedRowVersion = _context.Entry(attributeType).Property<byte[]>("RowVersion").CurrentValue!;

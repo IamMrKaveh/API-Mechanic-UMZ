@@ -86,7 +86,7 @@ public class AuditableEntityInterceptorTests(PostgresContainerFixture fixture) :
         await using (var updateContext = CreateContextWithProvider(updateProvider))
         {
             stored = (await updateContext.AttributeTypes.FirstAsync())!;
-            stored.MarkAsDeleted(null, DateTime.UtcNow);
+            stored.MarkAsDeleted(null, TestClock.UtcNow);
             updateContext.AttributeTypes.Update(stored);
             await updateContext.SaveChangesAsync();
         }
@@ -104,7 +104,7 @@ public class AuditableEntityInterceptorTests(PostgresContainerFixture fixture) :
         provider.UtcNow.Returns(new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc));
 
         await using var writeContext = CreateContextWithProvider(provider);
-        var message = OutboxMessage.Create("SampleEvent", "{}", DateTime.UtcNow);
+        var message = OutboxMessage.Create("SampleEvent", "{}", TestClock.UtcNow);
         writeContext.OutboxMessages.Add(message);
 
         await writeContext.SaveChangesAsync();

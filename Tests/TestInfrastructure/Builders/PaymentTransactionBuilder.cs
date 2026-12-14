@@ -13,7 +13,7 @@ public sealed class PaymentTransactionBuilder
     private string _authority = $"A{Faker.Random.AlphaNumeric(20)}";
     private decimal _amount = Faker.Random.Decimal(1_000m, 5_000_000m);
     private string _gateway = "Zarinpal";
-    private DateTime _now = DateTime.UtcNow;
+    private DateTime _now = TestClock.UtcNow;
     private string? _description = Faker.Lorem.Sentence();
     private int _expiryMinutes = 20;
 

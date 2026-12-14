@@ -127,7 +127,7 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
 
     private static global::Domain.Cart.Aggregates.Cart NewCheckoutableCart(Guid userId)
     {
-        var cart = global::Domain.Cart.Aggregates.Cart.CreateForUser(global::Domain.User.ValueObjects.UserId.From(userId), DateTime.UtcNow);
+        var cart = global::Domain.Cart.Aggregates.Cart.CreateForUser(global::Domain.User.ValueObjects.UserId.From(userId), TestClock.UtcNow);
         new CartItemParametersBuilder().AddTo(cart);
         cart.ClearDomainEvents();
         return cart;

@@ -76,9 +76,9 @@ public class VerifyAuditIntegrityHandlerTests
 
         var query = new VerifyAuditIntegrityQuery(log.Id.Value);
 
-        var before = DateTime.UtcNow;
+        var before = TestClock.UtcNow;
         var result = await _sut.Handle(query, CancellationToken.None);
-        var after = DateTime.UtcNow;
+        var after = TestClock.UtcNow;
 
         result.ShouldBeSuccess();
         result.Value.Id.ShouldBe(log.Id.Value);
@@ -154,9 +154,9 @@ public class VerifyAuditIntegrityHandlerTests
 
         var query = new VerifyAuditIntegrityQuery(log.Id.Value);
 
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
         var result = await _sut.Handle(query, CancellationToken.None);
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
 
         result.ShouldBeSuccess();
         result.Value.VerifiedAt.ShouldBeGreaterThanOrEqualTo(before);

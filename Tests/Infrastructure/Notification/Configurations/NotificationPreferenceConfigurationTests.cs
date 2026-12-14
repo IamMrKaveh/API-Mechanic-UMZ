@@ -55,7 +55,7 @@ public class NotificationPreferenceConfigurationTests(PostgresContainerFixture f
         await _context.Users.AddAsync(user);
         await _context.SaveChangesAsync();
 
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         var preference = NotificationPreferenceAggregate.Create(NotificationPreferenceId.NewId(), user.Id, now);
         preference.Disable(NotificationType.OrderCreated, now);
         preference.Disable(NotificationType.PriceDropAlert, now);

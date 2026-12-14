@@ -110,7 +110,7 @@ public class PreviewWalletTransferHandlerTests : HandlerTestBase
     {
         var recipient = NewRecipient();
         var recipientWallet = new WalletBuilder().WithOwnerId(recipient.Id).Build();
-        recipientWallet.Freeze("suspicious", UserId.NewId(), DateTime.UtcNow);
+        recipientWallet.Freeze("suspicious", UserId.NewId(), TestClock.UtcNow);
 
         _userRepository
             .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
@@ -248,7 +248,7 @@ public class PreviewWalletTransferHandlerTests : HandlerTestBase
             Money.Create(1_000_000m, "IRT"),
             "seed",
             "seed-ref-" + Guid.NewGuid().ToString("N"),
-            DateTime.UtcNow,
+            TestClock.UtcNow,
             "idem-" + Guid.NewGuid().ToString("N"));
 
         var amount = 100_000m;
@@ -295,7 +295,7 @@ public class PreviewWalletTransferHandlerTests : HandlerTestBase
             new PreviewWalletTransferQuery("09121234567", 20_000m),
             CancellationToken.None);
 
-        capturedDay.ShouldBe(DateTime.UtcNow.Date);
+        capturedDay.ShouldBe(TestClock.UtcNow.Date);
     }
 
     [Fact]

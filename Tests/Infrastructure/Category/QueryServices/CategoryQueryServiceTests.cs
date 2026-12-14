@@ -151,7 +151,7 @@ public class CategoryQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
             .WithSlug("delta-tree")
             .WithSortOrder(0)
             .BuildAsync();
-        inactive.Deactivate(DateTime.UtcNow);
+        inactive.Deactivate(TestClock.UtcNow);
 
         _context.Categories.AddRange(active1, active2, active3, inactive);
         await _context.SaveChangesAsync();
@@ -189,7 +189,7 @@ public class CategoryQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
     {
         var active = await new CategoryBuilder().WithName("Active Paged").WithSlug("active-paged").BuildAsync();
         var inactive = await new CategoryBuilder().WithName("Inactive Paged").WithSlug("inactive-paged").BuildAsync();
-        inactive.Deactivate(DateTime.UtcNow);
+        inactive.Deactivate(TestClock.UtcNow);
 
         _context.Categories.AddRange(active, inactive);
         await _context.SaveChangesAsync();
@@ -293,7 +293,7 @@ public class CategoryQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
             .WithSlug("deleted-brand-wb")
             .WithCategoryId(category.Id)
             .BuildAsync();
-        deletedBrand.RequestDeletion(DateTime.UtcNow);
+        deletedBrand.RequestDeletion(TestClock.UtcNow);
 
         _context.Brands.Add(liveBrand);
         _context.Brands.Add(deletedBrand);
@@ -358,7 +358,6 @@ public class CategoryQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
             .WithCategoryId(targetCategory.Id)
             .Build();
 
-        await Task.Delay(5);
 
         var productB = new ProductBuilder()
             .WithName("Product B")
@@ -438,7 +437,7 @@ public class CategoryQueryServiceTests(PostgresContainerFixture fixture) : IAsyn
         var active1 = await new CategoryBuilder().WithName("Public Alpha").WithSlug("public-alpha").WithSortOrder(2).BuildAsync();
         var active2 = await new CategoryBuilder().WithName("Public Bravo").WithSlug("public-bravo").WithSortOrder(1).BuildAsync();
         var inactive = await new CategoryBuilder().WithName("Public Charlie").WithSlug("public-charlie").WithSortOrder(0).BuildAsync();
-        inactive.Deactivate(DateTime.UtcNow);
+        inactive.Deactivate(TestClock.UtcNow);
 
         _context.Categories.AddRange(active1, active2, inactive);
         await _context.SaveChangesAsync();

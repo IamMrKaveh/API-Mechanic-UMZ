@@ -28,7 +28,7 @@ public class TicketMessageConfigurationTests(PostgresContainerFixture fixture) :
         var ticket = await SeedTicketAsync();
         var senderId = global::Domain.User.ValueObjects.UserId.NewId();
         var messageId = TicketMessageId.NewId();
-        var sentAt = DateTime.UtcNow;
+        var sentAt = TestClock.UtcNow;
 
         var message = ticket.AddMessage(messageId, senderId, TicketMessageSenderType.Customer, "I have a billing question.", sentAt);
         ticket.ClearDomainEvents();
@@ -56,7 +56,7 @@ public class TicketMessageConfigurationTests(PostgresContainerFixture fixture) :
         var agentId = global::Domain.User.ValueObjects.UserId.NewId();
         var messageId = TicketMessageId.NewId();
 
-        var message = ticket.AddMessage(messageId, agentId, TicketMessageSenderType.Agent, "We are looking into it.", DateTime.UtcNow);
+        var message = ticket.AddMessage(messageId, agentId, TicketMessageSenderType.Agent, "We are looking into it.", TestClock.UtcNow);
         ticket.ClearDomainEvents();
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
@@ -72,8 +72,8 @@ public class TicketMessageConfigurationTests(PostgresContainerFixture fixture) :
         var ticket = await SeedTicketAsync();
         var senderId = global::Domain.User.ValueObjects.UserId.NewId();
 
-        ticket.AddMessage(TicketMessageId.NewId(), senderId, TicketMessageSenderType.Customer, "First.", DateTime.UtcNow);
-        ticket.AddMessage(TicketMessageId.NewId(), senderId, TicketMessageSenderType.Customer, "Second.", DateTime.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), senderId, TicketMessageSenderType.Customer, "First.", TestClock.UtcNow);
+        ticket.AddMessage(TicketMessageId.NewId(), senderId, TicketMessageSenderType.Customer, "Second.", TestClock.UtcNow);
         ticket.ClearDomainEvents();
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();

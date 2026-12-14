@@ -91,9 +91,14 @@ public class DistributedLockedBackgroundServiceTests
     {
         var distributedLock = Substitute.For<IDistributedLock>();
         var callCount = 0;
+        var lockAttempted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         distributedLock
             .AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult<ILockHandle?>(null));
+            .Returns(_ =>
+            {
+                lockAttempted.TrySetResult();
+                return Task.FromResult<ILockHandle?>(null);
+            });
 
         var (factory, _, _) = BuildScopeChain(distributedLock);
         var logger = Substitute.For<ILogger>();
@@ -113,7 +118,7 @@ public class DistributedLockedBackgroundServiceTests
 
         _ = Task.Run(async () =>
         {
-            await Task.Delay(50);
+            await lockAttempted.Task;
             cts.Cancel();
         });
 
@@ -128,9 +133,14 @@ public class DistributedLockedBackgroundServiceTests
     {
         var distributedLock = Substitute.For<IDistributedLock>();
         var notAcquiredHandle = NotAcquiredHandle();
+        var lockAttempted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         distributedLock
             .AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
-            .Returns(notAcquiredHandle);
+            .Returns(_ =>
+            {
+                lockAttempted.TrySetResult();
+                return notAcquiredHandle;
+            });
 
         var (factory, _, _) = BuildScopeChain(distributedLock);
         var logger = Substitute.For<ILogger>();
@@ -146,7 +156,7 @@ public class DistributedLockedBackgroundServiceTests
 
         _ = Task.Run(async () =>
         {
-            await Task.Delay(50);
+            await lockAttempted.Task;
             cts.Cancel();
         });
 

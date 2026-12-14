@@ -172,7 +172,7 @@ public class CreditWalletHandlerTests : HandlerTestBase
     {
         var command = ValidCommand(amount: 10_000m);
         var wallet = new WalletBuilder().WithOwnerId(UserId.From(command.UserId)).Build();
-        wallet.Freeze("initial-freeze", UserId.NewId(), DateTime.UtcNow);
+        wallet.Freeze("initial-freeze", UserId.NewId(), TestClock.UtcNow);
 
         CurrentUserService.IsAdmin.Returns(true);
         _walletRepository
@@ -200,7 +200,7 @@ public class CreditWalletHandlerTests : HandlerTestBase
     {
         var command = ValidCommand(amount: 10_000m);
         var wallet = new WalletBuilder().WithOwnerId(UserId.From(command.UserId)).Build();
-        wallet.Freeze("initial-freeze", UserId.NewId(), DateTime.UtcNow);
+        wallet.Freeze("initial-freeze", UserId.NewId(), TestClock.UtcNow);
 
         CurrentUserService.IsAdmin.Returns(false);
         _walletRepository

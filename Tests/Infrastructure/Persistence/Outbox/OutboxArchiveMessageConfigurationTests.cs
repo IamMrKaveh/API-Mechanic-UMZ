@@ -46,9 +46,9 @@ public class OutboxArchiveMessageConfigurationTests(PostgresContainerFixture fix
     [SkippableFact]
     public async Task Persist_FromProcessed_RoundTripsAllMappedProperties()
     {
-        var createdAt = DateTime.UtcNow.AddMinutes(-5);
-        var processedAt = DateTime.UtcNow.AddMinutes(-4);
-        var archivedAt = DateTime.UtcNow;
+        var createdAt = TestClock.UtcNow.AddMinutes(-5);
+        var processedAt = TestClock.UtcNow.AddMinutes(-4);
+        var archivedAt = TestClock.UtcNow;
 
         var source = NewProcessedSource(createdAt, processedAt, "OrderShipped");
         var archive = OutboxArchiveMessage.FromProcessed(source, archivedAt);
@@ -76,8 +76,8 @@ public class OutboxArchiveMessageConfigurationTests(PostgresContainerFixture fix
     [SkippableFact]
     public async Task Persist_FromProcessed_UsesOutboxMessagesArchiveTable()
     {
-        var source = NewProcessedSource(DateTime.UtcNow.AddMinutes(-2), DateTime.UtcNow.AddMinutes(-1));
-        var archive = OutboxArchiveMessage.FromProcessed(source, DateTime.UtcNow);
+        var source = NewProcessedSource(TestClock.UtcNow.AddMinutes(-2), TestClock.UtcNow.AddMinutes(-1));
+        var archive = OutboxArchiveMessage.FromProcessed(source, TestClock.UtcNow);
 
         await _context.OutboxArchiveMessages.AddAsync(archive);
         await _context.SaveChangesAsync();
@@ -92,9 +92,9 @@ public class OutboxArchiveMessageConfigurationTests(PostgresContainerFixture fix
     [SkippableFact]
     public async Task FromProcessed_UnprocessedOutboxMessage_ThrowsInvalidOperationException()
     {
-        var unprocessed = OutboxMessage.Create("Unprocessed", "{}", DateTime.UtcNow);
+        var unprocessed = OutboxMessage.Create("Unprocessed", "{}", TestClock.UtcNow);
 
-        var action = () => OutboxArchiveMessage.FromProcessed(unprocessed, DateTime.UtcNow);
+        var action = () => OutboxArchiveMessage.FromProcessed(unprocessed, TestClock.UtcNow);
 
         action.ShouldThrow<InvalidOperationException>();
     }
@@ -102,7 +102,7 @@ public class OutboxArchiveMessageConfigurationTests(PostgresContainerFixture fix
     [SkippableFact]
     public void FromProcessed_NullSource_ThrowsArgumentNullException()
     {
-        var action = () => OutboxArchiveMessage.FromProcessed(null!, DateTime.UtcNow);
+        var action = () => OutboxArchiveMessage.FromProcessed(null!, TestClock.UtcNow);
 
         action.ShouldThrow<ArgumentNullException>();
     }
@@ -110,7 +110,7 @@ public class OutboxArchiveMessageConfigurationTests(PostgresContainerFixture fix
     [SkippableFact]
     public async Task Persist_ArchivedMessagesOrderedByArchivedAt_ReturnsExpectedOrder()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
 
         var older = OutboxArchiveMessage.FromProcessed(
             NewProcessedSource(now.AddMinutes(-10), now.AddMinutes(-9), "Older"),
@@ -135,12 +135,12 @@ public class OutboxArchiveMessageConfigurationTests(PostgresContainerFixture fix
     [SkippableFact]
     public async Task Persist_ArchivedFailedMessage_PreservesRetryCountAndErrorMessage()
     {
-        var source = OutboxMessage.Create("FailedThenProcessed", "{}", DateTime.UtcNow.AddMinutes(-3));
+        var source = OutboxMessage.Create("FailedThenProcessed", "{}", TestClock.UtcNow.AddMinutes(-3));
         source.MarkFailed("transient failure");
         source.MarkFailed("still failing");
-        source.MarkProcessed(DateTime.UtcNow.AddMinutes(-1));
+        source.MarkProcessed(TestClock.UtcNow.AddMinutes(-1));
 
-        var archive = OutboxArchiveMessage.FromProcessed(source, DateTime.UtcNow);
+        var archive = OutboxArchiveMessage.FromProcessed(source, TestClock.UtcNow);
 
         await _context.OutboxArchiveMessages.AddAsync(archive);
         await _context.SaveChangesAsync();

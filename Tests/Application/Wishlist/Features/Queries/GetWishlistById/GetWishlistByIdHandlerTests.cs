@@ -112,8 +112,8 @@ public class GetWishlistByIdHandlerTests : HandlerTestBase
         var currentUserGuid = Guid.NewGuid();
         var items = new List<WishlistItemDto>
     {
-        new(Guid.NewGuid(), Guid.NewGuid(), "Product-1", 100m, true, null, DateTime.UtcNow),
-        new(Guid.NewGuid(), Guid.NewGuid(), "Product-2", 250m, false, "icon.png", DateTime.UtcNow)
+        new(Guid.NewGuid(), Guid.NewGuid(), "Product-1", 100m, true, null, TestClock.UtcNow),
+        new(Guid.NewGuid(), Guid.NewGuid(), "Product-2", 250m, false, "icon.png", TestClock.UtcNow)
     };
         var page = new PaginatedResult<WishlistItemDto>(items, totalCount: 2, page: 1, pageSize: 10);
 

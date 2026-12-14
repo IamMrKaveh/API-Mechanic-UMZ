@@ -39,7 +39,7 @@ public class ElasticDeadLetterQueueTests(PostgresContainerFixture fixture) : IAs
     [SkippableFact]
     public async Task DequeueAsync_WhenNoPendingRowsExist_ReturnsEmpty()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         _context.FailedElasticOperations.Add(BuildOperation(status: "Processed", createdAt: now.AddMinutes(-5)));
         _context.FailedElasticOperations.Add(BuildOperation(status: "Failed", createdAt: now.AddMinutes(-10)));
         await _context.SaveChangesAsync();
@@ -52,7 +52,7 @@ public class ElasticDeadLetterQueueTests(PostgresContainerFixture fixture) : IAs
     [SkippableFact]
     public async Task DequeueAsync_WithMixedStatuses_ReturnsOnlyPendingRows()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         var pending = BuildOperation(status: "Pending", createdAt: now.AddMinutes(-5));
         var processed = BuildOperation(status: "Processed", createdAt: now.AddMinutes(-10));
         var failed = BuildOperation(status: "Failed", createdAt: now.AddMinutes(-15));
@@ -69,7 +69,7 @@ public class ElasticDeadLetterQueueTests(PostgresContainerFixture fixture) : IAs
     [SkippableFact]
     public async Task DequeueAsync_WithMultiplePendingRows_ReturnsUpToCountOrderedByCreatedAtAscending()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         var newest = BuildOperation(status: "Pending", createdAt: now.AddMinutes(-1), entityId: "newest");
         var middle = BuildOperation(status: "Pending", createdAt: now.AddMinutes(-10), entityId: "middle");
         var oldest = BuildOperation(status: "Pending", createdAt: now.AddMinutes(-30), entityId: "oldest");
@@ -88,7 +88,7 @@ public class ElasticDeadLetterQueueTests(PostgresContainerFixture fixture) : IAs
     [SkippableFact]
     public async Task DequeueAsync_WhenPendingCountLessThanRequested_ReturnsAllPending()
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         var first = BuildOperation(status: "Pending", createdAt: now.AddMinutes(-5), entityId: "a");
         var second = BuildOperation(status: "Pending", createdAt: now.AddMinutes(-3), entityId: "b");
         _context.FailedElasticOperations.AddRange(first, second);
@@ -107,7 +107,7 @@ public class ElasticDeadLetterQueueTests(PostgresContainerFixture fixture) : IAs
     [InlineData(5)]
     public async Task DequeueAsync_RespectsRequestedCount(int count)
     {
-        var now = DateTime.UtcNow;
+        var now = TestClock.UtcNow;
         for (var i = 0; i < 7; i++)
         {
             _context.FailedElasticOperations.Add(BuildOperation(

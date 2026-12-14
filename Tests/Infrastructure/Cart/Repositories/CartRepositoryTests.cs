@@ -99,7 +99,7 @@ public class CartRepositoryTests(PostgresContainerFixture fixture) : IAsyncLifet
             .WithQuantity(1)
             .AddTo(cart);
 
-        cart.Checkout(DateTime.UtcNow);
+        cart.Checkout(TestClock.UtcNow);
         cart.ClearDomainEvents();
 
         _sut.Add(cart);
@@ -148,7 +148,7 @@ public class CartRepositoryTests(PostgresContainerFixture fixture) : IAsyncLifet
             .WithQuantity(1)
             .AddTo(cart);
 
-        cart.Checkout(DateTime.UtcNow);
+        cart.Checkout(TestClock.UtcNow);
         cart.ClearDomainEvents();
 
         _sut.Add(cart);

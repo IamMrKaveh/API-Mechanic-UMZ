@@ -37,7 +37,7 @@ public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixtu
 
     public FakeSmsSender FakeSms { get; } = new();
 
-    public SettableDateTimeProvider Clock { get; } = new(DateTime.UtcNow);
+    public SettableDateTimeProvider Clock { get; } = new(TestClock.UtcNow);
 
     public FakeFileScanningService FileScanner { get; } = new();
 

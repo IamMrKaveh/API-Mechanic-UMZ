@@ -40,7 +40,7 @@ public class GetDiscountInfoHandlerTests
             DiscountType = "Percentage",
             DiscountValue = 10m,
             MaximumDiscountAmount = 50_000m,
-            ExpiresAt = DateTime.UtcNow.AddDays(7),
+            ExpiresAt = TestClock.UtcNow.AddDays(7),
             IsRedeemable = true
         };
 

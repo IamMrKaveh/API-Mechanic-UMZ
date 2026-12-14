@@ -17,7 +17,7 @@ public class HighVelocityRuleTests
             WalletId = WalletId.NewId(),
             UserId = UserId.NewId(),
             RecentLedgerEntries = entries,
-            EvaluatedAt = DateTime.UtcNow
+            EvaluatedAt = TestClock.UtcNow
         };
 
     private static WalletLedgerEntry NewEntry() =>

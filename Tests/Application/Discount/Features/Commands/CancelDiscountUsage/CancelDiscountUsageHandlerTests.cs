@@ -22,7 +22,7 @@ public class CancelDiscountUsageHandlerTests : HandlerTestBase
     {
         var discount = new DiscountCodeBuilder().WithCode("SAVE10").Build();
         codeId = discount.Id;
-        discount.RecordUsage(UserId.NewId(), OrderId.From(orderGuid), Money.Create(10_000m, "IRT"), DateTime.UtcNow);
+        discount.RecordUsage(UserId.NewId(), OrderId.From(orderGuid), Money.Create(10_000m, "IRT"), TestClock.UtcNow);
         return discount;
     }
 

@@ -202,7 +202,7 @@ public class OrderRepositoryTests(PostgresContainerFixture fixture) : IAsyncLife
         typeof(Orders)
             .GetProperty("CreatedAt")!
             .GetSetMethod(nonPublic: true)!
-            .Invoke(tracked, new object[] { DateTime.UtcNow.AddHours(-1) });
+            .Invoke(tracked, new object[] { TestClock.UtcNow.AddHours(-1) });
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 

@@ -13,7 +13,7 @@ public class SecurityEventsTests
     {
         var otpId = OtpId.NewId();
         var userId = UserId.NewId();
-        var expiresAt = DateTime.UtcNow.AddMinutes(5);
+        var expiresAt = TestClock.UtcNow.AddMinutes(5);
 
         var sut = new OtpGeneratedEvent(otpId, userId, OtpPurpose.Login, expiresAt);
 
@@ -71,7 +71,7 @@ public class SecurityEventsTests
         var userId = UserId.NewId();
         var deviceInfo = DeviceInfo.Create("Chrome 120");
         var ip = IpAddress.Create("192.168.1.1");
-        var expiresAt = DateTime.UtcNow.AddDays(7);
+        var expiresAt = TestClock.UtcNow.AddDays(7);
 
         var sut = new SessionCreatedEvent(sessionId, userId, deviceInfo, ip, expiresAt);
 
@@ -142,7 +142,7 @@ public class SecurityEventsTests
     public void UserLockedOutEvent_ExposesConstructorArgumentsAsProperties()
     {
         var userId = UserId.NewId();
-        var lockoutEnd = DateTime.UtcNow.AddMinutes(30);
+        var lockoutEnd = TestClock.UtcNow.AddMinutes(30);
 
         var sut = new UserLockedOutEvent(userId, lockoutEnd, 5);
 

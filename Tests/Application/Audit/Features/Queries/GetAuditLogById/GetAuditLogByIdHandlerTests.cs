@@ -67,7 +67,7 @@ public class GetAuditLogByIdHandlerTests
             UserAgent = "xunit",
             EntityType = "User",
             EntityId = "u-1",
-            CreatedAt = DateTime.UtcNow,
+            CreatedAt = TestClock.UtcNow,
             IsArchived = false,
             ArchivedAt = null,
             IntegrityHash = "hash"

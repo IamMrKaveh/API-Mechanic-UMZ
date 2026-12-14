@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SharedKernel.Abstractions.Interfaces;
 using Testcontainers.PostgreSql;
 using Tests.TestInfrastructure.ContainerEngine;
+using Tests.TestInfrastructure.Stubs;
 
 namespace Tests.TestInfrastructure.Database;
 
@@ -19,7 +20,7 @@ public sealed class PostgresContainerFixture : IAsyncLifetime
 
     private NpgsqlConnection? _respawnConnection;
     private Respawner? _respawner;
-    private static readonly IDateTimeProvider SharedDateTimeProvider = new DateTimeProvider();
+    private static readonly IDateTimeProvider SharedDateTimeProvider = new TestClockDateTimeProvider();
     private static readonly IOutboxEventTypeRegistry SharedOutboxRegistry = new OutboxEventTypeRegistry();
 
     public string ConnectionString { get; private set; } = string.Empty;

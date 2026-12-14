@@ -166,8 +166,8 @@ public class GetWalletLedgerHandlerTests : HandlerTestBase
 
         var entries = new List<WalletLedgerEntryDto>
         {
-            new(Guid.NewGuid(), Guid.NewGuid(), currentUserId, 1_000m, 1_000m, "Credit", "System", Guid.Empty, "desc", DateTime.UtcNow, false),
-            new(Guid.NewGuid(), Guid.NewGuid(), currentUserId, -500m, 500m, "Debit", "System", Guid.Empty, "desc-2", DateTime.UtcNow, false)
+            new(Guid.NewGuid(), Guid.NewGuid(), currentUserId, 1_000m, 1_000m, "Credit", "System", Guid.Empty, "desc", TestClock.UtcNow, false),
+            new(Guid.NewGuid(), Guid.NewGuid(), currentUserId, -500m, 500m, "Debit", "System", Guid.Empty, "desc-2", TestClock.UtcNow, false)
         };
         var page = PaginatedResult<WalletLedgerEntryDto>.Create(entries, 2, 1, 10);
 

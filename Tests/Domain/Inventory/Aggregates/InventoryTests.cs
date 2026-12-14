@@ -36,11 +36,11 @@ public class InventoryTests
     [Fact]
     public void Create_SetsCreatedAtAndUpdatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new InventoryBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
         sut.UpdatedAt.ShouldBeGreaterThanOrEqualTo(before);
@@ -128,14 +128,14 @@ public class InventoryTests
     public void Create_WithNullVariantId_ThrowsArgumentNullException()
     {
         Should.Throw<ArgumentNullException>(
-            () => Inv.Create(null!, DateTime.UtcNow, 0, false, 5, null));
+            () => Inv.Create(null!, TestClock.UtcNow, 0, false, 5, null));
     }
 
     [Fact]
     public void AvailableQuantity_WhenNotUnlimited_ReturnsStockMinusReserved()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(3), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(3), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.AvailableQuantity.ShouldBe(7);
     }
@@ -214,7 +214,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().Build();
 
-        var result = sut.IncreaseStock(quantity, "reason", DateTime.UtcNow);
+        var result = sut.IncreaseStock(quantity, "reason", TestClock.UtcNow);
 
         result.ShouldFailWith("Inventory.InvalidQuantity");
     }
@@ -225,7 +225,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        var result = sut.IncreaseStock(5, "restock", DateTime.UtcNow);
+        var result = sut.IncreaseStock(5, "restock", TestClock.UtcNow);
 
         result.ShouldBeSuccess();
         sut.StockQuantity.Value.ShouldBe(15);
@@ -241,7 +241,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().AsUnlimited().Build();
 
-        sut.IncreaseStock(5, "restock", DateTime.UtcNow).ShouldBeSuccess();
+        sut.IncreaseStock(5, "restock", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.IsUnlimited.ShouldBeFalse();
         sut.StockQuantity.Value.ShouldBe(5);
@@ -253,7 +253,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.IncreaseStock(5, "restock", DateTime.UtcNow).ShouldBeSuccess();
+        sut.IncreaseStock(5, "restock", TestClock.UtcNow).ShouldBeSuccess();
 
         var evt = sut.DomainEvents.OfType<StockIncreasedEvent>().Single();
         evt.InventoryId.ShouldBe(sut.Id);
@@ -270,7 +270,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.DecreaseStock(quantity, "reason", DateTime.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
+        sut.DecreaseStock(quantity, "reason", TestClock.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.DecreaseStock(3, "sold", DateTime.UtcNow).ShouldBeSuccess();
+        sut.DecreaseStock(3, "sold", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(7);
         var last = sut.LedgerEntries.Last();
@@ -292,7 +292,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(5).Build();
 
-        var result = sut.DecreaseStock(10, "sold", DateTime.UtcNow);
+        var result = sut.DecreaseStock(10, "sold", TestClock.UtcNow);
 
         result.ShouldFailWith("StockQuantity.Insufficient");
         result.ShouldFailWithType(ErrorType.Validation);
@@ -305,7 +305,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().AsUnlimited().Build();
         var stockBefore = sut.StockQuantity.Value;
 
-        sut.DecreaseStock(5, "sold", DateTime.UtcNow).ShouldBeSuccess();
+        sut.DecreaseStock(5, "sold", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(stockBefore);
     }
@@ -316,7 +316,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.DecreaseStock(3, "sold", DateTime.UtcNow).ShouldBeSuccess();
+        sut.DecreaseStock(3, "sold", TestClock.UtcNow).ShouldBeSuccess();
 
         var evt = sut.DomainEvents.OfType<StockDecreasedEvent>().Single();
         evt.QuantityRemoved.ShouldBe(3);
@@ -330,7 +330,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().Build();
         sut.ClearDomainEvents();
 
-        sut.SetUnlimited(DateTime.UtcNow);
+        sut.SetUnlimited(TestClock.UtcNow);
 
         sut.IsUnlimited.ShouldBeTrue();
         sut.DomainEvents.OfType<StockSetUnlimitedEvent>().Count().ShouldBe(1);
@@ -341,7 +341,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().Build();
 
-        sut.SetLowStockThreshold(20, DateTime.UtcNow);
+        sut.SetLowStockThreshold(20, TestClock.UtcNow);
 
         sut.LowStockThreshold.ShouldBe(20);
     }
@@ -351,7 +351,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().Build();
 
-        var ex = Should.Throw<DomainException>(() => sut.SetLowStockThreshold(-1, DateTime.UtcNow));
+        var ex = Should.Throw<DomainException>(() => sut.SetLowStockThreshold(-1, TestClock.UtcNow));
 
         ex.Message.ShouldBe("آستانه کمبود موجودی نمی‌تواند منفی باشد.");
     }
@@ -361,7 +361,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.ReserveStock(StockQuantity.Create(0), "REF", DateTime.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
+        sut.ReserveStock(StockQuantity.Create(0), "REF", TestClock.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
     }
 
     [Fact]
@@ -369,7 +369,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.ReserveStock(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.ReservedQuantity.Value.ShouldBe(4);
         sut.AvailableQuantity.ShouldBe(6);
@@ -384,7 +384,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(3).Build();
 
-        var result = sut.ReserveStock(StockQuantity.Create(10), "REF", DateTime.UtcNow);
+        var result = sut.ReserveStock(StockQuantity.Create(10), "REF", TestClock.UtcNow);
 
         result.ShouldFailWith("StockQuantity.Insufficient");
         sut.ReservedQuantity.Value.ShouldBe(0);
@@ -395,7 +395,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().AsUnlimited().Build();
 
-        sut.ReserveStock(StockQuantity.Create(5), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(5), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.ReservedQuantity.Value.ShouldBe(0);
     }
@@ -406,7 +406,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.ReserveStock(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         var evt = sut.DomainEvents.OfType<StockReservedEvent>().Single();
         evt.QuantityReserved.ShouldBe(4);
@@ -418,7 +418,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.ReleaseReservation(StockQuantity.Create(0), "REF", DateTime.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
+        sut.ReleaseReservation(StockQuantity.Create(0), "REF", TestClock.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
     }
 
     [Fact]
@@ -427,7 +427,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().AsUnlimited().Build();
         sut.ClearDomainEvents();
 
-        sut.ReleaseReservation(StockQuantity.Create(5), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(5), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.DomainEvents.ShouldBeEmpty();
         sut.LedgerEntries.ShouldBeEmpty();
@@ -439,7 +439,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.ReleaseReservation(StockQuantity.Create(5), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(5), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.ReservedQuantity.Value.ShouldBe(0);
         sut.DomainEvents.ShouldBeEmpty();
@@ -449,9 +449,9 @@ public class InventoryTests
     public void ReleaseReservation_WithMoreThanReserved_ClampsToReservedAmount()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(3), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(3), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
-        sut.ReleaseReservation(StockQuantity.Create(100), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(100), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.ReservedQuantity.Value.ShouldBe(0);
         sut.AvailableQuantity.ShouldBe(10);
@@ -461,10 +461,10 @@ public class InventoryTests
     public void ReleaseReservation_WithPartialAmount_ReducesReservedByExactAmount()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(5), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(5), "REF", TestClock.UtcNow).ShouldBeSuccess();
         sut.ClearDomainEvents();
 
-        sut.ReleaseReservation(StockQuantity.Create(2), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(2), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.ReservedQuantity.Value.ShouldBe(3);
         sut.DomainEvents.OfType<StockReservationReleasedEvent>().Count().ShouldBe(1);
@@ -474,11 +474,11 @@ public class InventoryTests
     public void ReleaseReservation_OnlyReleasesTheMatchingReferenceAndIsIdempotent()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(4), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
-        sut.ReserveStock(StockQuantity.Create(3), "ORDER-B", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "ORDER-A", TestClock.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(3), "ORDER-B", TestClock.UtcNow).ShouldBeSuccess();
 
-        sut.ReleaseReservation(StockQuantity.Create(4), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
-        sut.ReleaseReservation(StockQuantity.Create(4), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(4), "ORDER-A", TestClock.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(4), "ORDER-A", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.ReservedQuantity.Value.ShouldBe(3);
         sut.GetOutstandingReservationQuantity("ORDER-A").ShouldBe(0);
@@ -490,13 +490,13 @@ public class InventoryTests
     public void ReleaseReservation_SubtractsPreviousReleasesAndCommits()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(5), "REF", DateTime.UtcNow).ShouldBeSuccess();
-        sut.ReleaseReservation(StockQuantity.Create(2), "REF", DateTime.UtcNow).ShouldBeSuccess();
-        sut.ConfirmReservation(StockQuantity.Create(1), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(5), "REF", TestClock.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(2), "REF", TestClock.UtcNow).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(1), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.GetOutstandingReservationQuantity("REF").ShouldBe(2);
 
-        sut.ReleaseReservation(StockQuantity.Create(2), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(2), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.GetOutstandingReservationQuantity("REF").ShouldBe(0);
         sut.ReservedQuantity.Value.ShouldBe(0);
@@ -507,11 +507,11 @@ public class InventoryTests
     public void ConfirmReservation_AfterPartialRelease_CannotConsumeAnotherReferencesReservation()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(5), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
-        sut.ReserveStock(StockQuantity.Create(4), "ORDER-B", DateTime.UtcNow).ShouldBeSuccess();
-        sut.ReleaseReservation(StockQuantity.Create(4), "ORDER-A", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(5), "ORDER-A", TestClock.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "ORDER-B", TestClock.UtcNow).ShouldBeSuccess();
+        sut.ReleaseReservation(StockQuantity.Create(4), "ORDER-A", TestClock.UtcNow).ShouldBeSuccess();
 
-        sut.ConfirmReservation(StockQuantity.Create(2), "ORDER-A", DateTime.UtcNow)
+        sut.ConfirmReservation(StockQuantity.Create(2), "ORDER-A", TestClock.UtcNow)
             .ShouldFailWith("Inventory.InsufficientReservation");
 
         sut.GetOutstandingReservationQuantity("ORDER-A").ShouldBe(1);
@@ -524,18 +524,18 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.ConfirmReservation(StockQuantity.Create(0), "REF", DateTime.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
+        sut.ConfirmReservation(StockQuantity.Create(0), "REF", TestClock.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
     }
 
     [Fact]
     public void ConfirmReservation_WhenUnlimited_AppendsCommitWithoutChangingStockTotals()
     {
         var sut = new InventoryBuilder().AsUnlimited().Build();
-        sut.ReserveStock(StockQuantity.Create(3), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(3), "REF", TestClock.UtcNow).ShouldBeSuccess();
         var stockBefore = sut.StockQuantity.Value;
         sut.ClearDomainEvents();
 
-        sut.ConfirmReservation(StockQuantity.Create(3), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(3), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(stockBefore);
         sut.ReservedQuantity.Value.ShouldBe(0);
@@ -547,9 +547,9 @@ public class InventoryTests
     public void ConfirmReservation_WithGreaterThanReserved_ReturnsInsufficientReservationFailure()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(2), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(2), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
-        sut.ConfirmReservation(StockQuantity.Create(5), "REF", DateTime.UtcNow)
+        sut.ConfirmReservation(StockQuantity.Create(5), "REF", TestClock.UtcNow)
             .ShouldFailWith("Inventory.InsufficientReservation");
     }
 
@@ -557,9 +557,9 @@ public class InventoryTests
     public void ConfirmReservation_WithReservedAmount_ReducesReservedAndStockAndAppendsCommitLedger()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
-        sut.ConfirmReservation(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.ReservedQuantity.Value.ShouldBe(0);
         sut.StockQuantity.Value.ShouldBe(6);
@@ -572,10 +572,10 @@ public class InventoryTests
         // The step is republished whenever the outbox retries it, so committing
         // the same reservation twice must not take the stock out twice.
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
-        sut.ConfirmReservation(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
-        sut.ConfirmReservation(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.ReservedQuantity.Value.ShouldBe(0);
         sut.StockQuantity.Value.ShouldBe(6);
@@ -587,10 +587,10 @@ public class InventoryTests
     {
         var orderItemId = OrderItemId.NewId();
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(4), "REF", DateTime.UtcNow, orderItemId).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "REF", TestClock.UtcNow, orderItemId).ShouldBeSuccess();
 
-        sut.ConfirmReservation(StockQuantity.Create(4), "REF", DateTime.UtcNow, orderItemId).ShouldBeSuccess();
-        sut.ConfirmReservation(StockQuantity.Create(4), "REF", DateTime.UtcNow, orderItemId).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(4), "REF", TestClock.UtcNow, orderItemId).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(4), "REF", TestClock.UtcNow, orderItemId).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(6);
         sut.LedgerEntries.Count(e => e.EventType == StockEventType.ReservationCommit).ShouldBe(1);
@@ -600,10 +600,10 @@ public class InventoryTests
     public void ConfirmReservation_RaisesStockCommittedEvent()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
         sut.ClearDomainEvents();
 
-        sut.ConfirmReservation(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         var evt = sut.DomainEvents.OfType<StockCommittedEvent>().Single();
         evt.InventoryId.ShouldBe(sut.Id);
@@ -616,10 +616,10 @@ public class InventoryTests
     {
         var orderItemId = OrderItemId.NewId();
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
         sut.ClearDomainEvents();
 
-        sut.ConfirmReservation(StockQuantity.Create(4), "REF", DateTime.UtcNow, orderItemId).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(4), "REF", TestClock.UtcNow, orderItemId).ShouldBeSuccess();
 
         var evt = sut.DomainEvents.OfType<StockCommittedEvent>().Single();
         evt.OrderItemId.ShouldBe(orderItemId);
@@ -630,10 +630,10 @@ public class InventoryTests
     public void ConfirmReservation_WithoutOrderItemId_LeavesEventOrderItemIdNull()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
         sut.ClearDomainEvents();
 
-        sut.ConfirmReservation(StockQuantity.Create(4), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ConfirmReservation(StockQuantity.Create(4), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         var evt = sut.DomainEvents.OfType<StockCommittedEvent>().Single();
         evt.OrderItemId.ShouldBeNull();
@@ -644,7 +644,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().AsUnlimited().Build();
 
-        sut.ReverseStockChange("nonexistent-key", "reason", UserId.NewId(), DateTime.UtcNow)
+        sut.ReverseStockChange("nonexistent-key", "reason", UserId.NewId(), TestClock.UtcNow)
             .ShouldFailWith("Inventory.NotApplicable");
     }
 
@@ -653,7 +653,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.ReverseStockChange("no-such-key", "reason", UserId.NewId(), DateTime.UtcNow)
+        sut.ReverseStockChange("no-such-key", "reason", UserId.NewId(), TestClock.UtcNow)
             .ShouldFailWith("Inventory.NotFound");
     }
 
@@ -663,7 +663,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         var originalKey = sut.LedgerEntries.Single().IdempotencyKey;
 
-        var result = sut.ReverseStockChange(originalKey, "return", UserId.NewId(), DateTime.UtcNow);
+        var result = sut.ReverseStockChange(originalKey, "return", UserId.NewId(), TestClock.UtcNow);
 
         result.ShouldBeSuccess();
         sut.StockQuantity.Value.ShouldBe(0);
@@ -675,9 +675,9 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         var originalKey = sut.LedgerEntries.Single().IdempotencyKey;
-        sut.DecreaseStock(8, "sold", DateTime.UtcNow).ShouldBeSuccess();
+        sut.DecreaseStock(8, "sold", TestClock.UtcNow).ShouldBeSuccess();
 
-        var result = sut.ReverseStockChange(originalKey, "return", UserId.NewId(), DateTime.UtcNow);
+        var result = sut.ReverseStockChange(originalKey, "return", UserId.NewId(), TestClock.UtcNow);
 
         result.IsFailure.ShouldBeTrue();
         sut.StockQuantity.Value.ShouldBe(2);
@@ -690,7 +690,7 @@ public class InventoryTests
         var originalKey = sut.LedgerEntries.Single().IdempotencyKey;
         sut.ClearDomainEvents();
 
-        sut.ReverseStockChange(originalKey, "return", UserId.NewId(), DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReverseStockChange(originalKey, "return", UserId.NewId(), TestClock.UtcNow).ShouldBeSuccess();
 
         sut.DomainEvents.OfType<StockAdjustedEvent>().Count().ShouldBe(1);
     }
@@ -700,7 +700,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.ReturnStock(StockQuantity.Create(0), "return", DateTime.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
+        sut.ReturnStock(StockQuantity.Create(0), "return", TestClock.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
     }
 
     [Fact]
@@ -709,7 +709,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().AsUnlimited().Build();
         sut.ClearDomainEvents();
 
-        sut.ReturnStock(StockQuantity.Create(3), "return", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReturnStock(StockQuantity.Create(3), "return", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.DomainEvents.ShouldBeEmpty();
     }
@@ -719,7 +719,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.ReturnStock(StockQuantity.Create(3), "customer return", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReturnStock(StockQuantity.Create(3), "customer return", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(13);
         var last = sut.LedgerEntries.Last();
@@ -733,7 +733,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.ReturnStock(StockQuantity.Create(3), "customer return", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReturnStock(StockQuantity.Create(3), "customer return", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.DomainEvents.OfType<StockRestoredEvent>().Count().ShouldBe(1);
     }
@@ -743,7 +743,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().AsUnlimited().Build();
 
-        sut.AdjustStock(1, UserId.NewId(), "x", DateTime.UtcNow).ShouldFailWith("Inventory.NotApplicable");
+        sut.AdjustStock(1, UserId.NewId(), "x", TestClock.UtcNow).ShouldFailWith("Inventory.NotApplicable");
     }
 
     [Fact]
@@ -751,7 +751,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.AdjustStock(5, UserId.NewId(), "recount", DateTime.UtcNow).ShouldBeSuccess();
+        sut.AdjustStock(5, UserId.NewId(), "recount", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(15);
     }
@@ -761,7 +761,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.AdjustStock(-4, UserId.NewId(), "recount", DateTime.UtcNow).ShouldBeSuccess();
+        sut.AdjustStock(-4, UserId.NewId(), "recount", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(6);
     }
@@ -771,7 +771,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(3).Build();
 
-        var result = sut.AdjustStock(-10, UserId.NewId(), "recount", DateTime.UtcNow);
+        var result = sut.AdjustStock(-10, UserId.NewId(), "recount", TestClock.UtcNow);
 
         result.IsFailure.ShouldBeTrue();
         sut.StockQuantity.Value.ShouldBe(3);
@@ -783,7 +783,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.AdjustStock(-4, UserId.NewId(), "recount", DateTime.UtcNow).ShouldBeSuccess();
+        sut.AdjustStock(-4, UserId.NewId(), "recount", TestClock.UtcNow).ShouldBeSuccess();
 
         var evt = sut.DomainEvents.OfType<StockAdjustedEvent>().Single();
         evt.Adjustment.ShouldBe(-4);
@@ -796,7 +796,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.AdjustStockTo(-1, "correction", DateTime.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
+        sut.AdjustStockTo(-1, "correction", TestClock.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
     }
 
     [Fact]
@@ -805,7 +805,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().AsUnlimited().Build();
         sut.ClearDomainEvents();
 
-        sut.AdjustStockTo(5, "correction", DateTime.UtcNow).ShouldBeSuccess();
+        sut.AdjustStockTo(5, "correction", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.IsUnlimited.ShouldBeTrue();
         sut.DomainEvents.ShouldBeEmpty();
@@ -817,7 +817,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.AdjustStockTo(10, "correction", DateTime.UtcNow).ShouldBeSuccess();
+        sut.AdjustStockTo(10, "correction", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.DomainEvents.ShouldBeEmpty();
     }
@@ -828,7 +828,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(5).Build();
         sut.ClearDomainEvents();
 
-        sut.AdjustStockTo(12, "correction", DateTime.UtcNow).ShouldBeSuccess();
+        sut.AdjustStockTo(12, "correction", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(12);
         sut.DomainEvents.OfType<StockIncreasedEvent>().Count().ShouldBe(1);
@@ -840,7 +840,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.AdjustStockTo(3, "correction", DateTime.UtcNow).ShouldBeSuccess();
+        sut.AdjustStockTo(3, "correction", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(3);
         sut.DomainEvents.OfType<StockDecreasedEvent>().Count().ShouldBe(1);
@@ -853,7 +853,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.RecordDamage(quantity, UserId.NewId(), "damaged", DateTime.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
+        sut.RecordDamage(quantity, UserId.NewId(), "damaged", TestClock.UtcNow).ShouldFailWith("Inventory.InvalidQuantity");
     }
 
     [Fact]
@@ -861,7 +861,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().AsUnlimited().Build();
 
-        sut.RecordDamage(1, UserId.NewId(), "damaged", DateTime.UtcNow).ShouldFailWith("Inventory.NotApplicable");
+        sut.RecordDamage(1, UserId.NewId(), "damaged", TestClock.UtcNow).ShouldFailWith("Inventory.NotApplicable");
     }
 
     [Fact]
@@ -869,7 +869,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(2).Build();
 
-        var result = sut.RecordDamage(5, UserId.NewId(), "damaged", DateTime.UtcNow);
+        var result = sut.RecordDamage(5, UserId.NewId(), "damaged", TestClock.UtcNow);
 
         result.IsFailure.ShouldBeTrue();
         sut.StockQuantity.Value.ShouldBe(2);
@@ -881,7 +881,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.RecordDamage(3, UserId.NewId(), "broken", DateTime.UtcNow).ShouldBeSuccess();
+        sut.RecordDamage(3, UserId.NewId(), "broken", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(7);
         var last = sut.LedgerEntries.Last();
@@ -896,7 +896,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.RecordDamage(3, UserId.NewId(), "broken", DateTime.UtcNow).ShouldBeSuccess();
+        sut.RecordDamage(3, UserId.NewId(), "broken", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.DomainEvents.ShouldBeEmpty();
     }
@@ -907,7 +907,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().AsUnlimited().Build();
         sut.ClearDomainEvents();
 
-        sut.Reconcile(StockQuantity.Create(42), UserId.NewId(), DateTime.UtcNow).ShouldBeSuccess();
+        sut.Reconcile(StockQuantity.Create(42), UserId.NewId(), TestClock.UtcNow).ShouldBeSuccess();
 
         sut.IsUnlimited.ShouldBeTrue();
         sut.DomainEvents.ShouldBeEmpty();
@@ -921,7 +921,7 @@ public class InventoryTests
         var ledgerCountBefore = sut.LedgerEntries.Count;
         sut.ClearDomainEvents();
 
-        sut.Reconcile(StockQuantity.Create(10), UserId.NewId(), DateTime.UtcNow).ShouldBeSuccess();
+        sut.Reconcile(StockQuantity.Create(10), UserId.NewId(), TestClock.UtcNow).ShouldBeSuccess();
 
         sut.LedgerEntries.Count.ShouldBe(ledgerCountBefore);
         sut.DomainEvents.ShouldBeEmpty();
@@ -932,7 +932,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.Reconcile(StockQuantity.Create(15), UserId.NewId(), DateTime.UtcNow).ShouldBeSuccess();
+        sut.Reconcile(StockQuantity.Create(15), UserId.NewId(), TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(15);
         sut.LedgerEntries.Last().EventType.ShouldBe(StockEventType.Adjustment);
@@ -944,7 +944,7 @@ public class InventoryTests
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
 
-        sut.Reconcile(StockQuantity.Create(6), UserId.NewId(), DateTime.UtcNow).ShouldBeSuccess();
+        sut.Reconcile(StockQuantity.Create(6), UserId.NewId(), TestClock.UtcNow).ShouldBeSuccess();
 
         sut.StockQuantity.Value.ShouldBe(6);
         sut.LedgerEntries.Last().QuantityDelta.ShouldBe(-4);
@@ -956,7 +956,7 @@ public class InventoryTests
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
         sut.ClearDomainEvents();
 
-        sut.Reconcile(StockQuantity.Create(15), UserId.NewId(), DateTime.UtcNow).ShouldBeSuccess();
+        sut.Reconcile(StockQuantity.Create(15), UserId.NewId(), TestClock.UtcNow).ShouldBeSuccess();
 
         sut.DomainEvents.ShouldBeEmpty();
     }
@@ -990,7 +990,7 @@ public class InventoryTests
     public void CanFulfill_ConsidersReservedQuantity()
     {
         var sut = new InventoryBuilder().WithInitialStock(10).Build();
-        sut.ReserveStock(StockQuantity.Create(6), "REF", DateTime.UtcNow).ShouldBeSuccess();
+        sut.ReserveStock(StockQuantity.Create(6), "REF", TestClock.UtcNow).ShouldBeSuccess();
 
         sut.CanFulfill(5).ShouldBeFalse();
         sut.CanFulfill(4).ShouldBeTrue();

@@ -87,8 +87,8 @@ public class GetWalletTransfersHandlerTests : HandlerTestBase
     {
         var items = new List<WalletTransferDto>
         {
-            new(Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid(), null, 10m, "IRT", null, "Completed", 0, DateTime.UtcNow, "c1", DateTime.UtcNow, DateTime.UtcNow, null, null),
-            new(Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid(), null, 20m, "IRT", null, "Pending", 0, DateTime.UtcNow, "c2", DateTime.UtcNow, null, null, null)
+            new(Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid(), null, 10m, "IRT", null, "Completed", 0, TestClock.UtcNow, "c1", TestClock.UtcNow, TestClock.UtcNow, null, null),
+            new(Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid(), null, 20m, "IRT", null, "Pending", 0, TestClock.UtcNow, "c2", TestClock.UtcNow, null, null, null)
         };
         var page = PaginatedResult<WalletTransferDto>.Create(items, 2, 1, 20);
 

@@ -72,7 +72,7 @@ public class FailedIndexOperationTests
     [Fact]
     public void Instances_WithIdenticalValues_HaveEqualMembers()
     {
-        var timestamp = DateTime.UtcNow;
+        var timestamp = TestClock.UtcNow;
 
         var first = new FailedIndexOperation { EntityType = "Brand", EntityId = "1", Document = "{}", Error = "e", Timestamp = timestamp, RetryCount = 3 };
         var second = new FailedIndexOperation { EntityType = "Brand", EntityId = "1", Document = "{}", Error = "e", Timestamp = timestamp, RetryCount = 3 };

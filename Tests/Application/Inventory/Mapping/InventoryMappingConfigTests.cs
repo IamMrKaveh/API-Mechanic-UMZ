@@ -54,7 +54,7 @@ public class InventoryMappingConfigTests
     public void Map_StockLedgerEntry_ToDto_MapsAllFields()
     {
         var variantId = VariantId.NewId();
-        var entry = StockLedgerEntry.StockIn(variantId, 5, 15, 1000m, DateTime.UtcNow, "REF-1", "note");
+        var entry = StockLedgerEntry.StockIn(variantId, 5, 15, 1000m, TestClock.UtcNow, "REF-1", "note");
 
         var dto = _mapper.Map<StockLedgerEntryDto>(entry);
 

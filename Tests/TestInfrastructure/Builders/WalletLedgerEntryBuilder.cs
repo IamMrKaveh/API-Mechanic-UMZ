@@ -75,6 +75,6 @@ public WalletLedgerEntryBuilder AsDebit()
 }
 
 public WalletLedgerEntry Build(DateTime? now = null) => _isCredit
-    ? WalletLedgerEntry.NewCredit(_walletId, _ownerId, _amount, _balanceAfter, _description, _referenceId, now ?? DateTime.UtcNow, _idempotencyKey, _correlationId)
-    : WalletLedgerEntry.NewDebit(_walletId, _ownerId, _amount, _balanceAfter, _description, _referenceId, now ?? DateTime.UtcNow, _idempotencyKey, _correlationId);
+    ? WalletLedgerEntry.NewCredit(_walletId, _ownerId, _amount, _balanceAfter, _description, _referenceId, now ?? TestClock.UtcNow, _idempotencyKey, _correlationId)
+    : WalletLedgerEntry.NewDebit(_walletId, _ownerId, _amount, _balanceAfter, _description, _referenceId, now ?? TestClock.UtcNow, _idempotencyKey, _correlationId);
 }

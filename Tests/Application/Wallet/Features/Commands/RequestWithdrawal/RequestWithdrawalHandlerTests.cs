@@ -88,8 +88,8 @@ public sealed class RequestWithdrawalHandlerTests : HandlerTestBase
         var userId = UserId.NewId();
         CurrentUserService.UserId.Returns(userId.Value);
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
-        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow, Guid.NewGuid().ToString("N"));
-        wallet.Freeze("suspicious", UserId.NewId(), DateTime.UtcNow);
+        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
+        wallet.Freeze("suspicious", UserId.NewId(), TestClock.UtcNow);
         _withdrawalRepository
             .CountByUserAndStatusAsync(userId, WalletWithdrawalStatus.Pending, Arg.Any<CancellationToken>())
             .Returns(0);
@@ -107,7 +107,7 @@ public sealed class RequestWithdrawalHandlerTests : HandlerTestBase
         var userId = UserId.NewId();
         CurrentUserService.UserId.Returns(userId.Value);
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
-        wallet.Credit(Money.Create(50_000m), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow, Guid.NewGuid().ToString("N"));
+        wallet.Credit(Money.Create(50_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
         _withdrawalRepository
             .CountByUserAndStatusAsync(userId, WalletWithdrawalStatus.Pending, Arg.Any<CancellationToken>())
             .Returns(0);
@@ -125,7 +125,7 @@ public sealed class RequestWithdrawalHandlerTests : HandlerTestBase
         var userId = UserId.NewId();
         CurrentUserService.UserId.Returns(userId.Value);
         var wallet = new WalletBuilder().WithOwnerId(userId).Build();
-        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), DateTime.UtcNow, Guid.NewGuid().ToString("N"));
+        wallet.Credit(Money.Create(500_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
         _withdrawalRepository
             .CountByUserAndStatusAsync(userId, WalletWithdrawalStatus.Pending, Arg.Any<CancellationToken>())
             .Returns(0);

@@ -17,7 +17,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
 
     public CheckoutDiscountApplicatorServiceTests()
     {
-        DateTimeProvider.UtcNow.Returns(_ => DateTime.UtcNow);
+        DateTimeProvider.UtcNow.Returns(_ => TestClock.UtcNow);
         _sut = new CheckoutDiscountApplicatorService(_discountRepository, AuditService, DateTimeProvider);
     }
 
@@ -54,7 +54,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
         var discount = new DiscountCodeBuilder()
             .WithCode("OLD10")
             .WithValue(DiscountValue.Percentage(10m))
-            .WithExpiresAt(DateTime.UtcNow.AddDays(-1))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(-1))
             .Build();
         _discountRepository
             .GetByCodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -73,7 +73,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
             .WithCode("OFF10")
             .WithValue(DiscountValue.Percentage(10m))
             .Build();
-        discount.Deactivate(DateTime.UtcNow);
+        discount.Deactivate(TestClock.UtcNow);
         _discountRepository
             .GetByCodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(discount);
@@ -117,7 +117,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
             global::Domain.User.ValueObjects.UserId.NewId(),
             global::Domain.Order.ValueObjects.OrderId.NewId(),
             Money.FromDecimal(10_000m),
-            DateTime.UtcNow);
+            TestClock.UtcNow);
         _discountRepository
             .GetByCodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(discount);

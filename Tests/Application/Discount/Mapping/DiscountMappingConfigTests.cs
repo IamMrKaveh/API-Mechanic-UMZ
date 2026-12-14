@@ -25,7 +25,7 @@ public class DiscountMappingConfigTests
             .WithValue(DiscountValue.Percentage(10m))
             .WithMaximumDiscountAmount(50_000m)
             .WithUsageLimit(100)
-            .WithExpiresAt(DateTime.UtcNow.AddDays(10))
+            .WithExpiresAt(TestClock.UtcNow.AddDays(10))
             .Build();
 
         var dto = _mapper.Map<DiscountDto>(discount);

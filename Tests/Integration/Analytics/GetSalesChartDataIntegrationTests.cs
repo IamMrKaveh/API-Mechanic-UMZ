@@ -34,8 +34,8 @@ public class GetSalesChartDataIntegrationTests(PostgresContainerFixture fixture)
     [InlineData("month")]
     public async Task GetSalesChartDataAsync_EmptyDatabase_ReturnsEmptyPaginatedResult(string groupBy)
     {
-        var from = DateTime.UtcNow.AddDays(-30);
-        var to = DateTime.UtcNow;
+        var from = TestClock.UtcNow.AddDays(-30);
+        var to = TestClock.UtcNow;
 
         var result = await _sut.GetSalesChartDataAsync(from, to, groupBy, 1, 10, CancellationToken.None);
 

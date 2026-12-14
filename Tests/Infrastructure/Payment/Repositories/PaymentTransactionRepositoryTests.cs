@@ -155,7 +155,7 @@ public class PaymentTransactionRepositoryTests(PostgresContainerFixture fixture)
             .WithOrderId(order.Id)
             .WithUserId(user.Id)
             .WithAuthority("A" + Guid.NewGuid().ToString("N")[..20])
-            .WithNow(DateTime.UtcNow.AddHours(-2))
+            .WithNow(TestClock.UtcNow.AddHours(-2))
             .WithExpiryMinutes(20)
             .Build();
         pendingExpired.ClearDomainEvents();
@@ -165,7 +165,7 @@ public class PaymentTransactionRepositoryTests(PostgresContainerFixture fixture)
             .WithOrderId(order2.Id)
             .WithUserId(user2.Id)
             .WithAuthority("A" + Guid.NewGuid().ToString("N")[..20])
-            .WithNow(DateTime.UtcNow)
+            .WithNow(TestClock.UtcNow)
             .WithExpiryMinutes(60)
             .Build();
         pendingFresh.ClearDomainEvents();
@@ -175,7 +175,7 @@ public class PaymentTransactionRepositoryTests(PostgresContainerFixture fixture)
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();
 
-        var cutoff = DateTime.UtcNow;
+        var cutoff = TestClock.UtcNow;
         var results = (await _sut.GetPendingExpiredTransactionsAsync(cutoff)).ToList();
 
         results.ShouldContain(t => t.Id == pendingExpired.Id);
@@ -192,7 +192,7 @@ public class PaymentTransactionRepositoryTests(PostgresContainerFixture fixture)
             .WithUserId(user.Id)
             .WithAuthority("A" + Guid.NewGuid().ToString("N")[..20])
             .Build();
-        transaction.MarkAsSuccess(refId: 987654321L, now: DateTime.UtcNow, fee: 1000m);
+        transaction.MarkAsSuccess(refId: 987654321L, now: TestClock.UtcNow, fee: 1000m);
         transaction.ClearDomainEvents();
 
         await _sut.AddAsync(transaction);
@@ -261,7 +261,7 @@ public class PaymentTransactionRepositoryTests(PostgresContainerFixture fixture)
             .WithUserId(user.Id)
             .WithAuthority("A" + Guid.NewGuid().ToString("N")[..20])
             .Build();
-        transaction.MarkAsFailed(DateTime.UtcNow, "gateway timeout");
+        transaction.MarkAsFailed(TestClock.UtcNow, "gateway timeout");
         transaction.ClearDomainEvents();
 
         await _sut.AddAsync(transaction);
@@ -291,7 +291,7 @@ public class PaymentTransactionRepositoryTests(PostgresContainerFixture fixture)
 
         var reloaded = await _sut.GetByAuthorityAsync(transaction.Authority.Value);
         reloaded.ShouldNotBeNull();
-        reloaded!.MarkAsSuccess(refId: 111222333L, now: DateTime.UtcNow, fee: 2500m);
+        reloaded!.MarkAsSuccess(refId: 111222333L, now: TestClock.UtcNow, fee: 2500m);
         reloaded.ClearDomainEvents();
         _sut.Update(reloaded);
         await _context.SaveChangesAsync();

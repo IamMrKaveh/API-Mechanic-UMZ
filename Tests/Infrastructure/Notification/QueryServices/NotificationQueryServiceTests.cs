@@ -98,9 +98,7 @@ public class NotificationQueryServiceTests(PostgresContainerFixture fixture) : I
     {
         var user = await SeedUserAsync();
         var first = new NotificationBuilder().WithUserId(user.Id).WithTitle("First").Build();
-        await Task.Delay(20);
         var second = new NotificationBuilder().WithUserId(user.Id).WithTitle("Second").Build();
-        await Task.Delay(20);
         var third = new NotificationBuilder().WithUserId(user.Id).WithTitle("Third").Build();
 
         Context.Notifications.AddRange(first, second, third);
@@ -129,7 +127,6 @@ public class NotificationQueryServiceTests(PostgresContainerFixture fixture) : I
                     .WithUserId(user.Id)
                     .WithTitle($"Title {i}")
                     .Build());
-            await Task.Delay(10);
         }
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();

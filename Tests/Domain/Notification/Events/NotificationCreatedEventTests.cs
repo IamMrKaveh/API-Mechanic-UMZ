@@ -23,11 +23,11 @@ public class NotificationCreatedEventTests
     [Fact]
     public void Ctor_GeneratesNonEmptyEventIdAndSetsOccurredAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new NotificationCreatedEvent(NotificationId.NewId(), UserId.NewId(), NotificationType.OrderCreated);
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.EventId.ShouldNotBe(Guid.Empty);
         sut.OccurredAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.OccurredAt.ShouldBeLessThanOrEqualTo(after);

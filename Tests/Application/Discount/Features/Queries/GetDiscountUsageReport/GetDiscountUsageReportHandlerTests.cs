@@ -48,7 +48,7 @@ public class GetDiscountUsageReportHandlerTests
                     UserId = Guid.NewGuid(),
                     OrderId = Guid.NewGuid(),
                     DiscountedAmount = 50_000m,
-                    UsedAt = DateTime.UtcNow
+                    UsedAt = TestClock.UtcNow
                 }
             }
         };

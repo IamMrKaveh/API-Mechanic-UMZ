@@ -46,7 +46,7 @@ public class ReviewRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
             new StubCategoryUniquenessChecker(),
             null,
             0,
-            DateTime.UtcNow,
+            TestClock.UtcNow,
             CancellationToken.None);
 
         category.ClearDomainEvents();
@@ -65,7 +65,7 @@ public class ReviewRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
             new StubBrandUniquenessChecker(),
             null,
             null,
-            DateTime.UtcNow,
+            TestClock.UtcNow,
             CancellationToken.None);
 
         brand.ClearDomainEvents();
@@ -286,7 +286,6 @@ public class ReviewRepositoryTests(PostgresContainerFixture fixture) : IAsyncLif
         await _sut.AddAsync(first);
         await _context.SaveChangesAsync();
 
-        await Task.Delay(20);
 
         var second = new ProductReviewBuilder()
             .WithUserId(userA.Id)

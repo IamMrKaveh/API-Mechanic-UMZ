@@ -28,12 +28,12 @@ public class ReviewVoteTests
     [Fact]
     public void AddLike_SetsCreatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
         var review = new ProductReviewBuilder().WithUserId(UserId.NewId()).BuildApproved();
 
         review.AddLike(UserId.NewId());
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         var vote = review.Votes.Single();
         vote.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         vote.CreatedAt.ShouldBeLessThanOrEqualTo(after);

@@ -9,13 +9,13 @@ public class PaymentDomainServiceTests
 {
     private static PaymentTransaction BuildAlreadyExpiredPending() =>
         new PaymentTransactionBuilder()
-            .WithNow(DateTime.UtcNow.AddHours(-2))
+            .WithNow(TestClock.UtcNow.AddHours(-2))
             .WithExpiryMinutes(1)
             .Build();
 
     private static PaymentTransaction BuildFreshPending() =>
         new PaymentTransactionBuilder()
-            .WithNow(DateTime.UtcNow)
+            .WithNow(TestClock.UtcNow)
             .WithExpiryMinutes(20)
             .Build();
 
@@ -62,10 +62,10 @@ public class PaymentDomainServiceTests
     public void ExpireStaleTransactions_IgnoresAlreadyTerminalTransactions()
     {
         var successful = new PaymentTransactionBuilder().Build();
-        successful.MarkAsSuccess(refId: 1, DateTime.UtcNow);
+        successful.MarkAsSuccess(refId: 1, TestClock.UtcNow);
 
         var failed = new PaymentTransactionBuilder().Build();
-        failed.MarkAsFailed(DateTime.UtcNow);
+        failed.MarkAsFailed(TestClock.UtcNow);
 
         var count = PaymentDomainService.ExpireStaleTransactions(new[] { successful, failed });
 

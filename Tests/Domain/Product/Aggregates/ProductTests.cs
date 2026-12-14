@@ -42,11 +42,11 @@ public class ProductTests
     [Fact]
     public void Create_SetsCreatedAtAndUpdatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new ProductBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
         sut.UpdatedAt.ShouldBeGreaterThanOrEqualTo(before);

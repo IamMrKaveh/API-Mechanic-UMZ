@@ -60,7 +60,7 @@ public sealed class MarkFraudAlertReviewedHandlerTests : HandlerTestBase
         var adminId = UserId.NewId();
         CurrentUserService.UserId.Returns(adminId.Value);
         var alert = new WalletFraudAlertBuilder().Build();
-        alert.Dismiss(adminId, null, DateTime.UtcNow);
+        alert.Dismiss(adminId, null, TestClock.UtcNow);
         _repository.GetByIdAsync(Arg.Any<WalletFraudAlertId>(), Arg.Any<CancellationToken>()).Returns(alert);
 
         var result = await _sut.Handle(new MarkFraudAlertReviewedCommand(alert.Id.Value, null), CancellationToken.None);

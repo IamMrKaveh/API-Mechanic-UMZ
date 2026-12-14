@@ -137,9 +137,7 @@ public class TicketQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     public async Task GetAdminTicketsPagedAsync_OrderedByCreatedAtDescending()
     {
         var t1 = await PersistTicketAsync(priority: TicketPriority.Normal);
-        await Task.Delay(5);
         var t2 = await PersistTicketAsync(priority: TicketPriority.Normal);
-        await Task.Delay(5);
         var t3 = await PersistTicketAsync(priority: TicketPriority.Normal);
 
         var result = await _sut.GetAdminTicketsPagedAsync(
@@ -161,9 +159,7 @@ public class TicketQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     public async Task GetAdminTicketsPagedAsync_WithPaging_ReturnsCorrectPage()
     {
         await PersistTicketAsync(priority: TicketPriority.Normal);
-        await Task.Delay(5);
         await PersistTicketAsync(priority: TicketPriority.Normal);
-        await Task.Delay(5);
         await PersistTicketAsync(priority: TicketPriority.Normal);
 
         var page1 = await _sut.GetAdminTicketsPagedAsync(TicketStatus.Open, TicketPriority.Normal, null, page: 1, pageSize: 2, CancellationToken.None);
@@ -201,7 +197,7 @@ public class TicketQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
         var agentId = UserId.NewId();
         var ticket = await PersistTicketAsync(customerId: customerId, subject: "Payment failed", category: "Billing", priority: TicketPriority.Urgent);
 
-        var baseTime = DateTime.UtcNow;
+        var baseTime = TestClock.UtcNow;
         ticket.AddMessage(TicketMessageId.NewId(), customerId, TicketMessageSenderType.Customer, "First message", baseTime);
         ticket.AddMessage(TicketMessageId.NewId(), agentId, TicketMessageSenderType.Agent, "Second message", baseTime.AddMinutes(5));
         await _context.SaveChangesAsync();
@@ -329,9 +325,7 @@ public class TicketQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     {
         var customerId = UserId.NewId();
         var t1 = await PersistTicketAsync(customerId: customerId);
-        await Task.Delay(5);
         var t2 = await PersistTicketAsync(customerId: customerId);
-        await Task.Delay(5);
         var t3 = await PersistTicketAsync(customerId: customerId);
 
         var result = await _sut.GetTicketsPagedAsync(customerId, null, null, page: 1, pageSize: 10, CancellationToken.None);
@@ -348,9 +342,7 @@ public class TicketQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
     {
         var customerId = UserId.NewId();
         await PersistTicketAsync(customerId: customerId);
-        await Task.Delay(5);
         await PersistTicketAsync(customerId: customerId);
-        await Task.Delay(5);
         await PersistTicketAsync(customerId: customerId);
 
         var page1 = await _sut.GetTicketsPagedAsync(customerId, null, null, page: 1, pageSize: 2, CancellationToken.None);

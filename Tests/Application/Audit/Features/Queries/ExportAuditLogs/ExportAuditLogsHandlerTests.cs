@@ -278,9 +278,9 @@ public class ExportAuditLogsHandlerTests
 
         var query = new ExportAuditLogsQuery(null, null, null, null, null, "csv", null);
 
-        var before = DateTime.UtcNow.AddMinutes(-1);
+        var before = TestClock.UtcNow.AddMinutes(-1);
         var result = await _sut.Handle(query, CancellationToken.None);
-        var after = DateTime.UtcNow.AddMinutes(1);
+        var after = TestClock.UtcNow.AddMinutes(1);
 
         result.ShouldBeSuccess();
         var name = result.Value.FileName;

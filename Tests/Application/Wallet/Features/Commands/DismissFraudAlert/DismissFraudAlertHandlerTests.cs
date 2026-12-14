@@ -61,7 +61,7 @@ public sealed class DismissFraudAlertHandlerTests : HandlerTestBase
         var adminId = UserId.NewId();
         CurrentUserService.UserId.Returns(adminId.Value);
         var alert = new WalletFraudAlertBuilder().Build();
-        alert.MarkAsReviewed(adminId, "already handled", DateTime.UtcNow);
+        alert.MarkAsReviewed(adminId, "already handled", TestClock.UtcNow);
         _repository.GetByIdAsync(Arg.Any<WalletFraudAlertId>(), Arg.Any<CancellationToken>()).Returns(alert);
 
         var result = await _sut.Handle(new DismissFraudAlertCommand(alert.Id.Value, null), CancellationToken.None);

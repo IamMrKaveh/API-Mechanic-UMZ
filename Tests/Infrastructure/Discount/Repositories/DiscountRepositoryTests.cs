@@ -151,7 +151,7 @@ public class DiscountRepositoryTests(PostgresContainerFixture fixture) : IAsyncL
             25,
             null,
             new DateTime(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc),
-            DateTime.UtcNow);
+            TestClock.UtcNow);
         _sut.Update(toModify);
         await _context.SaveChangesAsync();
         _context.ChangeTracker.Clear();

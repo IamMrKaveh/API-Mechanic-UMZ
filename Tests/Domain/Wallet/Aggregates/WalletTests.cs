@@ -17,7 +17,7 @@ public class WalletTests
     {
         var wallet = new WalletBuilder().Build();
         if (openingBalance > 0)
-            wallet.Credit(Rial(openingBalance), "seed", "seed-ref", DateTime.UtcNow);
+            wallet.Credit(Rial(openingBalance), "seed", "seed-ref", TestClock.UtcNow);
         return wallet;
     }
 
@@ -43,11 +43,11 @@ public class WalletTests
     [Fact]
     public void Create_SetsCreatedAtAndUpdatedAtCloseToUtcNow()
     {
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         var sut = new WalletBuilder().Build();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
         sut.UpdatedAt.ShouldBeGreaterThanOrEqualTo(before);
@@ -96,7 +96,7 @@ public class WalletTests
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.Credit(Rial(100), "deposit", "ref-1", DateTime.UtcNow);
+        sut.Credit(Rial(100), "deposit", "ref-1", TestClock.UtcNow);
 
         sut.Balance.Amount.ShouldBe(100m);
         sut.Version.ShouldBe(versionBefore + 1);
@@ -107,9 +107,9 @@ public class WalletTests
     public void Credit_DoesNotEnforceActiveGate_WorksOnFrozenWallet()
     {
         var sut = new WalletBuilder().Build();
-        sut.Freeze("audit", UserId.NewId(), DateTime.UtcNow);
+        sut.Freeze("audit", UserId.NewId(), TestClock.UtcNow);
 
-        Should.NotThrow(() => sut.Credit(Rial(50), "refund", "ref-refund", DateTime.UtcNow));
+        Should.NotThrow(() => sut.Credit(Rial(50), "refund", "ref-refund", TestClock.UtcNow));
         sut.Balance.Amount.ShouldBe(50m);
     }
 
@@ -118,7 +118,7 @@ public class WalletTests
     {
         var sut = new WalletBuilder().Build();
 
-        Should.Throw<InvalidWalletAmountException>(() => sut.Credit(Rial(0), "d", "r", DateTime.UtcNow));
+        Should.Throw<InvalidWalletAmountException>(() => sut.Credit(Rial(0), "d", "r", TestClock.UtcNow));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class WalletTests
     {
         var sut = new WalletBuilder().Build();
 
-        Should.Throw<ArgumentException>(() => sut.Credit(null!, "d", "r", DateTime.UtcNow));
+        Should.Throw<ArgumentException>(() => sut.Credit(null!, "d", "r", TestClock.UtcNow));
     }
 
     [Theory]
@@ -137,7 +137,7 @@ public class WalletTests
     {
         var sut = new WalletBuilder().Build();
 
-        Should.Throw<ArgumentException>(() => sut.Credit(Rial(50), description!, "r", DateTime.UtcNow));
+        Should.Throw<ArgumentException>(() => sut.Credit(Rial(50), description!, "r", TestClock.UtcNow));
     }
 
     [Theory]
@@ -148,7 +148,7 @@ public class WalletTests
     {
         var sut = new WalletBuilder().Build();
 
-        Should.Throw<ArgumentException>(() => sut.Credit(Rial(50), "d", referenceId!, DateTime.UtcNow));
+        Should.Throw<ArgumentException>(() => sut.Credit(Rial(50), "d", referenceId!, TestClock.UtcNow));
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class WalletTests
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.Debit(Rial(80), "purchase", "order-1", DateTime.UtcNow);
+        sut.Debit(Rial(80), "purchase", "order-1", TestClock.UtcNow);
 
         sut.Balance.Amount.ShouldBe(120m);
         sut.Version.ShouldBe(versionBefore + 1);
@@ -169,9 +169,9 @@ public class WalletTests
     public void Debit_OnInactiveWallet_ThrowsWalletInactiveException()
     {
         var sut = BuildFunded(200);
-        sut.Freeze("audit", UserId.NewId(), DateTime.UtcNow);
+        sut.Freeze("audit", UserId.NewId(), TestClock.UtcNow);
 
-        Should.Throw<WalletInactiveException>(() => sut.Debit(Rial(50), "d", "r", DateTime.UtcNow));
+        Should.Throw<WalletInactiveException>(() => sut.Debit(Rial(50), "d", "r", TestClock.UtcNow));
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class WalletTests
     {
         var sut = BuildFunded(30);
 
-        Should.Throw<InsufficientWalletBalanceException>(() => sut.Debit(Rial(100), "d", "r", DateTime.UtcNow));
+        Should.Throw<InsufficientWalletBalanceException>(() => sut.Debit(Rial(100), "d", "r", TestClock.UtcNow));
     }
 
     [Fact]
@@ -187,17 +187,17 @@ public class WalletTests
     {
         var sut = BuildFunded(100);
 
-        Should.Throw<InvalidWalletAmountException>(() => sut.Debit(Rial(0), "d", "r", DateTime.UtcNow));
+        Should.Throw<InvalidWalletAmountException>(() => sut.Debit(Rial(0), "d", "r", TestClock.UtcNow));
     }
 
     [Fact]
     public void Debit_RespectsReservedBalance()
     {
         var sut = BuildFunded(200);
-        sut.CreateReservation(WalletReservationId.NewId(), Rial(150), "hold", DateTime.UtcNow);
+        sut.CreateReservation(WalletReservationId.NewId(), Rial(150), "hold", TestClock.UtcNow);
 
-        Should.Throw<InsufficientWalletBalanceException>(() => sut.Debit(Rial(100), "d", "r", DateTime.UtcNow));
-        Should.NotThrow(() => sut.Debit(Rial(50), "d", "r2", DateTime.UtcNow));
+        Should.Throw<InsufficientWalletBalanceException>(() => sut.Debit(Rial(100), "d", "r", TestClock.UtcNow));
+        Should.NotThrow(() => sut.Debit(Rial(50), "d", "r2", TestClock.UtcNow));
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class WalletTests
     {
         var sut = BuildFunded(500);
 
-        sut.CreateReservation(WalletReservationId.NewId(), Rial(200), "hold-1", DateTime.UtcNow);
+        sut.CreateReservation(WalletReservationId.NewId(), Rial(200), "hold-1", TestClock.UtcNow);
 
         sut.Balance.Amount.ShouldBe(500m);
         sut.ReservedBalance.Amount.ShouldBe(200m);
@@ -216,10 +216,10 @@ public class WalletTests
     public void CreateReservation_OnInactiveWallet_ThrowsWalletInactiveException()
     {
         var sut = BuildFunded(500);
-        sut.Freeze("audit", UserId.NewId(), DateTime.UtcNow);
+        sut.Freeze("audit", UserId.NewId(), TestClock.UtcNow);
 
         Should.Throw<WalletInactiveException>(() =>
-            sut.CreateReservation(WalletReservationId.NewId(), Rial(50), "hold", DateTime.UtcNow));
+            sut.CreateReservation(WalletReservationId.NewId(), Rial(50), "hold", TestClock.UtcNow));
     }
 
     [Fact]
@@ -228,7 +228,7 @@ public class WalletTests
         var sut = BuildFunded(50);
 
         Should.Throw<InsufficientWalletBalanceException>(() =>
-            sut.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", DateTime.UtcNow));
+            sut.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold", TestClock.UtcNow));
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public class WalletTests
         sut.ClearDomainEvents();
         var reservationId = WalletReservationId.NewId();
 
-        var reservation = sut.CreateReservation(reservationId, Rial(100), "hold", DateTime.UtcNow);
+        var reservation = sut.CreateReservation(reservationId, Rial(100), "hold", TestClock.UtcNow);
 
         reservation.Id.ShouldBe(reservationId);
         reservation.Status.ShouldBe(WalletReservationStatus.Active);
@@ -252,10 +252,10 @@ public class WalletTests
     {
         var sut = BuildFunded(500);
         var reservationId = WalletReservationId.NewId();
-        sut.CreateReservation(reservationId, Rial(100), "hold", DateTime.UtcNow);
+        sut.CreateReservation(reservationId, Rial(100), "hold", TestClock.UtcNow);
         sut.ClearDomainEvents();
 
-        sut.ReleaseReservation(reservationId, DateTime.UtcNow);
+        sut.ReleaseReservation(reservationId, TestClock.UtcNow);
 
         sut.ReservedBalance.Amount.ShouldBe(0m);
         sut.AvailableBalance.Amount.ShouldBe(500m);
@@ -271,7 +271,7 @@ public class WalletTests
         var versionBefore = sut.Version;
 
         Should.Throw<WalletReservationNotFoundException>(() =>
-            sut.ReleaseReservation(WalletReservationId.NewId(), DateTime.UtcNow));
+            sut.ReleaseReservation(WalletReservationId.NewId(), TestClock.UtcNow));
 
         sut.Version.ShouldBe(versionBefore);
         sut.DomainEvents.ShouldBeEmpty();
@@ -282,11 +282,11 @@ public class WalletTests
     {
         var sut = BuildFunded(500);
         var reservationId = WalletReservationId.NewId();
-        sut.CreateReservation(reservationId, Rial(100), "hold", DateTime.UtcNow);
-        sut.ReleaseReservation(reservationId, DateTime.UtcNow);
+        sut.CreateReservation(reservationId, Rial(100), "hold", TestClock.UtcNow);
+        sut.ReleaseReservation(reservationId, TestClock.UtcNow);
         sut.ClearDomainEvents();
 
-        Should.NotThrow(() => sut.ReleaseReservation(reservationId, DateTime.UtcNow));
+        Should.NotThrow(() => sut.ReleaseReservation(reservationId, TestClock.UtcNow));
         sut.DomainEvents.ShouldBeEmpty();
     }
 
@@ -298,7 +298,7 @@ public class WalletTests
         var requestId = WalletDebitRequestId.NewId();
 
         var request = sut.CreateDebitRequest(
-            requestId, Rial(100), "reason", "desc", UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
+            requestId, Rial(100), "reason", "desc", UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
 
         request.Id.ShouldBe(requestId);
         request.Status.ShouldBe(WalletDebitRequestStatus.Pending);
@@ -314,26 +314,26 @@ public class WalletTests
     public void CreateDebitRequest_StampsLinkedReservationWithMatchingExpiry()
     {
         var sut = BuildFunded(500);
-        var before = DateTime.UtcNow;
+        var before = TestClock.UtcNow;
 
         var request = sut.CreateDebitRequest(
-            WalletDebitRequestId.NewId(), Rial(100), "reason", "desc", UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
+            WalletDebitRequestId.NewId(), Rial(100), "reason", "desc", UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
 
         var reservation = sut.Reservations.Single(r => r.Id == request.ReservationId);
         reservation.Status.ShouldBe(WalletReservationStatus.Active);
         reservation.ExpiresAt.ShouldNotBeNull();
         reservation.ExpiresAt!.Value.ShouldBeGreaterThanOrEqualTo(before.AddHours(1));
-        reservation.ExpiresAt!.Value.ShouldBeLessThanOrEqualTo(DateTime.UtcNow.AddHours(1));
+        reservation.ExpiresAt!.Value.ShouldBeLessThanOrEqualTo(TestClock.UtcNow.AddHours(1));
     }
 
     [Fact]
     public void CreateDebitRequest_OnInactiveWallet_ThrowsWalletInactiveException()
     {
         var sut = BuildFunded(500);
-        sut.Freeze("audit", UserId.NewId(), DateTime.UtcNow);
+        sut.Freeze("audit", UserId.NewId(), TestClock.UtcNow);
 
         Should.Throw<WalletInactiveException>(() =>
-            sut.CreateDebitRequest(WalletDebitRequestId.NewId(), Rial(10), "r", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow));
+            sut.CreateDebitRequest(WalletDebitRequestId.NewId(), Rial(10), "r", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow));
     }
 
     [Fact]
@@ -342,7 +342,7 @@ public class WalletTests
         var sut = BuildFunded(50);
 
         Should.Throw<InsufficientWalletBalanceException>(() =>
-            sut.CreateDebitRequest(WalletDebitRequestId.NewId(), Rial(100), "r", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow));
+            sut.CreateDebitRequest(WalletDebitRequestId.NewId(), Rial(100), "r", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow));
     }
 
     [Fact]
@@ -350,13 +350,13 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.ApproveDebitRequest(requestId, ownerId, DateTime.UtcNow);
+        sut.ApproveDebitRequest(requestId, ownerId, TestClock.UtcNow);
 
         sut.Balance.Amount.ShouldBe(400m);
         sut.ReservedBalance.Amount.ShouldBe(0m);
@@ -374,12 +374,12 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
 
         Should.Throw<UnauthorizedWalletDebitApprovalException>(() =>
-            sut.ApproveDebitRequest(requestId, UserId.NewId(), DateTime.UtcNow));
+            sut.ApproveDebitRequest(requestId, UserId.NewId(), TestClock.UtcNow));
     }
 
     [Fact]
@@ -389,7 +389,7 @@ public class WalletTests
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
 
         Should.Throw<WalletDebitRequestNotFoundException>(() =>
-            sut.ApproveDebitRequest(WalletDebitRequestId.NewId(), ownerId, DateTime.UtcNow));
+            sut.ApproveDebitRequest(WalletDebitRequestId.NewId(), ownerId, TestClock.UtcNow));
     }
 
     [Fact]
@@ -397,12 +397,12 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
-        sut.ApproveDebitRequest(requestId, ownerId, DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
+        sut.ApproveDebitRequest(requestId, ownerId, TestClock.UtcNow);
 
-        Should.Throw<InvalidWalletDebitRequestStatusException>(() => sut.ApproveDebitRequest(requestId, ownerId, DateTime.UtcNow));
+        Should.Throw<InvalidWalletDebitRequestStatusException>(() => sut.ApproveDebitRequest(requestId, ownerId, TestClock.UtcNow));
     }
 
     [Fact]
@@ -410,13 +410,13 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), TestClock.UtcNow);
         sut.ClearDomainEvents();
         var updatedAt = sut.UpdatedAt;
 
-        Should.Throw<WalletDebitRequestExpiredException>(() => sut.ApproveDebitRequest(requestId, ownerId, DateTime.UtcNow));
+        Should.Throw<WalletDebitRequestExpiredException>(() => sut.ApproveDebitRequest(requestId, ownerId, TestClock.UtcNow));
 
         sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Pending);
         sut.ReservedBalance.Amount.ShouldBe(100m);
@@ -431,13 +431,13 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), TestClock.UtcNow);
         sut.ClearDomainEvents();
 
-        sut.ExpireDebitRequest(requestId, DateTime.UtcNow);
-        sut.ExpireDebitRequest(requestId, DateTime.UtcNow);
+        sut.ExpireDebitRequest(requestId, TestClock.UtcNow);
+        sut.ExpireDebitRequest(requestId, TestClock.UtcNow);
 
         sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Expired);
         sut.ReservedBalance.Amount.ShouldBe(0m);
@@ -446,7 +446,7 @@ public class WalletTests
         sut.DomainEvents.Single().ShouldBeOfType<WalletReservationReleasedEvent>();
 
         Should.Throw<WalletDebitRequestExpiredException>(() =>
-            sut.ApproveDebitRequest(requestId, ownerId, DateTime.UtcNow));
+            sut.ApproveDebitRequest(requestId, ownerId, TestClock.UtcNow));
         sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Expired);
     }
 
@@ -455,12 +455,12 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
         sut.ClearDomainEvents();
 
-        Should.Throw<global::SharedKernel.Exceptions.DomainException>(() => sut.ExpireDebitRequest(requestId, DateTime.UtcNow));
+        Should.Throw<global::SharedKernel.Exceptions.DomainException>(() => sut.ExpireDebitRequest(requestId, TestClock.UtcNow));
 
         sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Pending);
         sut.ReservedBalance.Amount.ShouldBe(100m);
@@ -472,12 +472,12 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), TestClock.UtcNow);
         sut.ClearDomainEvents();
 
-        sut.RejectDebitRequest(requestId, ownerId, "expired response", DateTime.UtcNow);
+        sut.RejectDebitRequest(requestId, ownerId, "expired response", TestClock.UtcNow);
 
         sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Rejected);
         sut.ReservedBalance.Amount.ShouldBe(0m);
@@ -489,12 +489,12 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromSeconds(-1), TestClock.UtcNow);
         sut.ClearDomainEvents();
 
-        sut.CancelDebitRequest(requestId, UserId.NewId(), DateTime.UtcNow);
+        sut.CancelDebitRequest(requestId, UserId.NewId(), TestClock.UtcNow);
 
         sut.DebitRequests.Single().Status.ShouldBe(WalletDebitRequestStatus.Cancelled);
         sut.ReservedBalance.Amount.ShouldBe(0m);
@@ -506,13 +506,13 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.RejectDebitRequest(requestId, ownerId, "not authorized", DateTime.UtcNow);
+        sut.RejectDebitRequest(requestId, ownerId, "not authorized", TestClock.UtcNow);
 
         sut.Balance.Amount.ShouldBe(500m);
         sut.ReservedBalance.Amount.ShouldBe(0m);
@@ -529,12 +529,12 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
 
         Should.Throw<UnauthorizedWalletDebitApprovalException>(() =>
-            sut.RejectDebitRequest(requestId, UserId.NewId(), "no", DateTime.UtcNow));
+            sut.RejectDebitRequest(requestId, UserId.NewId(), "no", TestClock.UtcNow));
     }
 
     [Fact]
@@ -542,13 +542,13 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.CancelDebitRequest(requestId, UserId.NewId(), DateTime.UtcNow);
+        sut.CancelDebitRequest(requestId, UserId.NewId(), TestClock.UtcNow);
 
         sut.Balance.Amount.ShouldBe(500m);
         sut.ReservedBalance.Amount.ShouldBe(0m);
@@ -565,7 +565,7 @@ public class WalletTests
         var sut = new WalletBuilder().Build();
 
         Should.Throw<WalletDebitRequestNotFoundException>(() =>
-            sut.CancelDebitRequest(WalletDebitRequestId.NewId(), UserId.NewId(), DateTime.UtcNow));
+            sut.CancelDebitRequest(WalletDebitRequestId.NewId(), UserId.NewId(), TestClock.UtcNow));
     }
 
     [Fact]
@@ -573,13 +573,13 @@ public class WalletTests
     {
         var ownerId = UserId.NewId();
         var sut = new WalletBuilder().WithOwnerId(ownerId).Build();
-        sut.Credit(Rial(500), "seed", "seed", DateTime.UtcNow);
+        sut.Credit(Rial(500), "seed", "seed", TestClock.UtcNow);
         var requestId = WalletDebitRequestId.NewId();
-        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), DateTime.UtcNow);
-        sut.CancelDebitRequest(requestId, UserId.NewId(), DateTime.UtcNow);
+        sut.CreateDebitRequest(requestId, Rial(100), "reason", null, UserId.NewId(), TimeSpan.FromHours(1), TestClock.UtcNow);
+        sut.CancelDebitRequest(requestId, UserId.NewId(), TestClock.UtcNow);
 
         Should.Throw<InvalidWalletDebitRequestStatusException>(() =>
-            sut.CancelDebitRequest(requestId, UserId.NewId(), DateTime.UtcNow));
+            sut.CancelDebitRequest(requestId, UserId.NewId(), TestClock.UtcNow));
     }
 
     [Fact]
@@ -589,7 +589,7 @@ public class WalletTests
         sut.ClearDomainEvents();
         var adminId = UserId.NewId();
 
-        sut.Freeze("suspicious", adminId, DateTime.UtcNow);
+        sut.Freeze("suspicious", adminId, TestClock.UtcNow);
 
         sut.IsActive.ShouldBeFalse();
         sut.FreezeReason.ShouldBe("suspicious");
@@ -602,12 +602,12 @@ public class WalletTests
     public void Freeze_WhenAlreadyFrozen_IsNoOp()
     {
         var sut = new WalletBuilder().Build();
-        sut.Freeze("first", UserId.NewId(), DateTime.UtcNow);
+        sut.Freeze("first", UserId.NewId(), TestClock.UtcNow);
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
         var reasonBefore = sut.FreezeReason;
 
-        sut.Freeze("second", UserId.NewId(), DateTime.UtcNow);
+        sut.Freeze("second", UserId.NewId(), TestClock.UtcNow);
 
         sut.FreezeReason.ShouldBe(reasonBefore);
         sut.Version.ShouldBe(versionBefore);
@@ -622,7 +622,7 @@ public class WalletTests
     {
         var sut = new WalletBuilder().Build();
 
-        Should.Throw<ArgumentException>(() => sut.Freeze(reason!, UserId.NewId(), DateTime.UtcNow));
+        Should.Throw<ArgumentException>(() => sut.Freeze(reason!, UserId.NewId(), TestClock.UtcNow));
     }
 
     [Fact]
@@ -630,17 +630,17 @@ public class WalletTests
     {
         var sut = new WalletBuilder().Build();
 
-        Should.Throw<ArgumentException>(() => sut.Freeze("reason", null!, DateTime.UtcNow));
+        Should.Throw<ArgumentException>(() => sut.Freeze("reason", null!, TestClock.UtcNow));
     }
 
     [Fact]
     public void Unfreeze_OnFrozenWallet_RestoresActiveAndClearsFreezeStateAndRaisesEvent()
     {
         var sut = new WalletBuilder().Build();
-        sut.Freeze("audit", UserId.NewId(), DateTime.UtcNow);
+        sut.Freeze("audit", UserId.NewId(), TestClock.UtcNow);
         sut.ClearDomainEvents();
 
-        sut.Unfreeze(UserId.NewId(), "cleared", DateTime.UtcNow);
+        sut.Unfreeze(UserId.NewId(), "cleared", TestClock.UtcNow);
 
         sut.IsActive.ShouldBeTrue();
         sut.FreezeReason.ShouldBeNull();
@@ -656,7 +656,7 @@ public class WalletTests
         sut.ClearDomainEvents();
         var versionBefore = sut.Version;
 
-        sut.Unfreeze(UserId.NewId(), "reason", DateTime.UtcNow);
+        sut.Unfreeze(UserId.NewId(), "reason", TestClock.UtcNow);
 
         sut.IsActive.ShouldBeTrue();
         sut.Version.ShouldBe(versionBefore);
@@ -667,11 +667,11 @@ public class WalletTests
     public void ReservedBalance_SumsOnlyActiveReservations()
     {
         var sut = BuildFunded(500);
-        sut.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold-1", DateTime.UtcNow);
+        sut.CreateReservation(WalletReservationId.NewId(), Rial(100), "hold-1", TestClock.UtcNow);
         var second = WalletReservationId.NewId();
-        sut.CreateReservation(second, Rial(150), "hold-2", DateTime.UtcNow);
-        sut.CreateReservation(WalletReservationId.NewId(), Rial(50), "hold-3", DateTime.UtcNow);
-        sut.ReleaseReservation(second, DateTime.UtcNow);
+        sut.CreateReservation(second, Rial(150), "hold-2", TestClock.UtcNow);
+        sut.CreateReservation(WalletReservationId.NewId(), Rial(50), "hold-3", TestClock.UtcNow);
+        sut.ReleaseReservation(second, TestClock.UtcNow);
 
         sut.ReservedBalance.Amount.ShouldBe(150m);
         sut.AvailableBalance.Amount.ShouldBe(350m);
@@ -682,10 +682,10 @@ public class WalletTests
     {
         var sut = new WalletBuilder().Build();
 
-        sut.Credit(Rial(1000), "seed", "seed", DateTime.UtcNow);
-        sut.CreateReservation(WalletReservationId.NewId(), Rial(300), "hold", DateTime.UtcNow);
-        sut.Debit(Rial(200), "purchase", "order", DateTime.UtcNow);
-        sut.Freeze("audit", UserId.NewId(), DateTime.UtcNow);
+        sut.Credit(Rial(1000), "seed", "seed", TestClock.UtcNow);
+        sut.CreateReservation(WalletReservationId.NewId(), Rial(300), "hold", TestClock.UtcNow);
+        sut.Debit(Rial(200), "purchase", "order", TestClock.UtcNow);
+        sut.Freeze("audit", UserId.NewId(), TestClock.UtcNow);
 
         sut.Balance.Amount.ShouldBe(800m);
         sut.ReservedBalance.Amount.ShouldBe(300m);
@@ -699,15 +699,15 @@ public class WalletTests
         var sut = new WalletBuilder().Build();
 
         sut.Version.ShouldBe(1);
-        sut.Credit(Rial(100), "d", "r", DateTime.UtcNow);
+        sut.Credit(Rial(100), "d", "r", TestClock.UtcNow);
         sut.Version.ShouldBe(2);
-        sut.CreateReservation(WalletReservationId.NewId(), Rial(30), "h", DateTime.UtcNow);
+        sut.CreateReservation(WalletReservationId.NewId(), Rial(30), "h", TestClock.UtcNow);
         sut.Version.ShouldBe(3);
-        sut.Debit(Rial(50), "d", "r", DateTime.UtcNow);
+        sut.Debit(Rial(50), "d", "r", TestClock.UtcNow);
         sut.Version.ShouldBe(4);
-        sut.Freeze("reason", UserId.NewId(), DateTime.UtcNow);
+        sut.Freeze("reason", UserId.NewId(), TestClock.UtcNow);
         sut.Version.ShouldBe(5);
-        sut.Unfreeze(UserId.NewId(), "clear", DateTime.UtcNow);
+        sut.Unfreeze(UserId.NewId(), "clear", TestClock.UtcNow);
         sut.Version.ShouldBe(6);
     }
 

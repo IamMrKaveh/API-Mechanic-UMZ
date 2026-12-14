@@ -105,7 +105,7 @@ public sealed class RejectWalletDebitHandlerTests : HandlerTestBase
         CurrentUserService.UserId.Returns(ownerId.Value);
         var (wallet, request) = new WalletDebitRequestBuilder()
             .WithOwner(ownerId).WithInitialBalance(500_000m).WithAmount(100_000m).Build();
-        wallet.RejectDebitRequest(request.Id, ownerId, "first rejection", DateTime.UtcNow);
+        wallet.RejectDebitRequest(request.Id, ownerId, "first rejection", TestClock.UtcNow);
 
         _debitRequestRepository.GetByIdAsync(Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(request);
         _walletRepository.GetWithDebitRequestAsync(Arg.Any<UserId>(), Arg.Any<WalletDebitRequestId>(), Arg.Any<CancellationToken>()).Returns(wallet);

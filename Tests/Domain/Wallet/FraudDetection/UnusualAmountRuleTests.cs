@@ -18,7 +18,7 @@ public class UnusualAmountRuleTests
             UserId = UserId.NewId(),
             UserAverageAmount = average,
             RecentLedgerEntries = entries,
-            EvaluatedAt = DateTime.UtcNow
+            EvaluatedAt = TestClock.UtcNow
         };
 
     private static WalletLedgerEntry EntryWithAmount(decimal amount) =>

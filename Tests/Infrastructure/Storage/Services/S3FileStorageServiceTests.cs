@@ -378,7 +378,7 @@ public class S3FileStorageServiceTests : HandlerTestBase
     {
         _s3.GetPreSignedURL(Arg.Any<GetPreSignedUrlRequest>()).Returns("https://signed.example.com/x");
         var sut = CreateSut();
-        var before = DateTime.UtcNow;
+        var before = TestClock.UtcNow;
 
         var url = await sut.GetPresignedUrlAsync("folder/file.png", TimeSpan.Zero);
 
@@ -388,7 +388,7 @@ public class S3FileStorageServiceTests : HandlerTestBase
             r!.Key == "folder/file.png" &&
             r!.Verb == HttpVerb.GET &&
             r!.Expires >= before.AddMinutes(15).AddSeconds(-5) &&
-            r!.Expires <= DateTime.UtcNow.AddMinutes(15).AddSeconds(5)));
+            r!.Expires <= TestClock.UtcNow.AddMinutes(15).AddSeconds(5)));
     }
 
     [Fact]
@@ -397,7 +397,7 @@ public class S3FileStorageServiceTests : HandlerTestBase
         _s3.GetPreSignedURL(Arg.Any<GetPreSignedUrlRequest>()).Returns("https://signed.example.com/y");
         var sut = CreateSut();
         var expiry = TimeSpan.FromMinutes(30);
-        var before = DateTime.UtcNow;
+        var before = TestClock.UtcNow;
 
         var url = await sut.GetPresignedUrlAsync("/folder/file.png", expiry);
 
@@ -407,6 +407,6 @@ public class S3FileStorageServiceTests : HandlerTestBase
             r!.Key == "folder/file.png" &&
             r!.Verb == HttpVerb.GET &&
             r!.Expires >= before.Add(expiry).AddSeconds(-5) &&
-            r!.Expires <= DateTime.UtcNow.Add(expiry).AddSeconds(5)));
+            r!.Expires <= TestClock.UtcNow.Add(expiry).AddSeconds(5)));
     }
 }

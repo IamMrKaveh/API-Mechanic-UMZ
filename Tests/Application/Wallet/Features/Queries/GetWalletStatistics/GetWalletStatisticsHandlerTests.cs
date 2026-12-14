@@ -30,7 +30,7 @@ public class GetWalletStatisticsHandlerTests
             Last7DaysTransactionCount: 400,
             PendingWithdrawalsCount: 8,
             OpenFraudAlertsCount: 2,
-            GeneratedAt: DateTime.UtcNow);
+            GeneratedAt: TestClock.UtcNow);
 
         _walletQueryService.GetStatisticsAsync(Arg.Any<CancellationToken>()).Returns(stats);
 
@@ -45,7 +45,7 @@ public class GetWalletStatisticsHandlerTests
     {
         _walletQueryService
             .GetStatisticsAsync(Arg.Any<CancellationToken>())
-            .Returns(new WalletStatisticsDto(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, DateTime.UtcNow));
+            .Returns(new WalletStatisticsDto(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, TestClock.UtcNow));
 
         var result = await _sut.Handle(new GetWalletStatisticsQuery(), CancellationToken.None);
 
@@ -60,7 +60,7 @@ public class GetWalletStatisticsHandlerTests
         CancellationToken capturedToken = default;
         _walletQueryService
             .GetStatisticsAsync(Arg.Do<CancellationToken>(t => capturedToken = t))
-            .Returns(new WalletStatisticsDto(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, DateTime.UtcNow));
+            .Returns(new WalletStatisticsDto(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, TestClock.UtcNow));
 
         var result = await _sut.Handle(new GetWalletStatisticsQuery(), cts.Token);
 

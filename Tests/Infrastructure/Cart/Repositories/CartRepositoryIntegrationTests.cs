@@ -77,7 +77,7 @@ public class CartRepositoryIntegrationTests(PostgresContainerFixture fixture) : 
         var user = await SeedUserAsync();
         var cart = new CartBuilder().ForUser(user.Id).Build();
         new CartItemParametersBuilder().AddTo(cart);
-        cart.Checkout(DateTime.UtcNow);
+        cart.Checkout(TestClock.UtcNow);
 
         _sut.Add(cart);
         await Context.SaveChangesAsync();

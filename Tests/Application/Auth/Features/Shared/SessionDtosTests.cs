@@ -27,7 +27,7 @@ public class SessionDtosTests
     public void UserSessionDto_InitProperties_RoundTrip()
     {
         var id = Guid.NewGuid();
-        var createdAt = DateTime.UtcNow.AddHours(-1);
+        var createdAt = TestClock.UtcNow.AddHours(-1);
         var dto = new UserSessionDto
         {
             Id = id,

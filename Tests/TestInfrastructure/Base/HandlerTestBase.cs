@@ -21,8 +21,8 @@ public abstract class HandlerTestBase
     {
         // Sensible neutral defaults. Individual tests override per-test as before;
         // NSubstitute keeps the last Returns configuration, so overrides win.
-        DateTimeProvider.UtcNow.Returns(_ => DateTime.UtcNow);
-        DateTimeProvider.Today.Returns(_ => DateOnly.FromDateTime(DateTime.UtcNow));
+        DateTimeProvider.UtcNow.Returns(_ => TestClock.UtcNow);
+        DateTimeProvider.Today.Returns(_ => DateOnly.FromDateTime(TestClock.UtcNow));
 
         CurrentUserService.UserId.Returns((Guid?)null);
         CurrentUserService.SessionId.Returns((Guid?)null);
@@ -49,8 +49,8 @@ public abstract class HandlerTestBase
     /// <summary>Restores a live clock (each access returns current time).</summary>
     protected void UseLiveUtcNow()
     {
-        DateTimeProvider.UtcNow.Returns(_ => DateTime.UtcNow);
-        DateTimeProvider.Today.Returns(_ => DateOnly.FromDateTime(DateTime.UtcNow));
+        DateTimeProvider.UtcNow.Returns(_ => TestClock.UtcNow);
+        DateTimeProvider.Today.Returns(_ => DateOnly.FromDateTime(TestClock.UtcNow));
     }
 
     /// <summary>Stubs an authenticated user with optional session/ip context.</summary>

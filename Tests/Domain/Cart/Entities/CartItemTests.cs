@@ -38,12 +38,12 @@ public class CartItemTests
     public void AddItem_SetsAddedAtCloseToUtcNow()
     {
         var cart = new CartBuilder().Build();
-        var before = DateTime.UtcNow.AddSeconds(-1);
+        var before = TestClock.UtcNow.AddSeconds(-1);
 
         new CartItemParametersBuilder().AddTo(cart);
         var sut = cart.CartItems.Single();
 
-        var after = DateTime.UtcNow.AddSeconds(1);
+        var after = TestClock.UtcNow.AddSeconds(1);
         sut.AddedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.AddedAt.ShouldBeLessThanOrEqualTo(after);
     }
@@ -127,7 +127,7 @@ public class CartItemTests
         var variantId = VariantId.NewId();
         new CartItemParametersBuilder().WithVariantId(variantId).WithQuantity(1).AddTo(cart);
 
-        cart.UpdateItemQuantity(variantId, 10, DateTime.UtcNow);
+        cart.UpdateItemQuantity(variantId, 10, TestClock.UtcNow);
 
         cart.CartItems.Single().Quantity.ShouldBe(10);
     }
@@ -141,7 +141,7 @@ public class CartItemTests
         var variantId = VariantId.NewId();
         new CartItemParametersBuilder().WithVariantId(variantId).AddTo(cart);
 
-        Should.Throw<InvalidCartQuantityException>(() => cart.UpdateItemQuantity(variantId, newQuantity, DateTime.UtcNow));
+        Should.Throw<InvalidCartQuantityException>(() => cart.UpdateItemQuantity(variantId, newQuantity, TestClock.UtcNow));
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class CartItemTests
         var newUnit = Money.Create(90m, "IRT");
         var newOriginal = Money.Create(110m, "IRT");
 
-        cart.RefreshItemPrice(variantId, newUnit, newOriginal, DateTime.UtcNow);
+        cart.RefreshItemPrice(variantId, newUnit, newOriginal, TestClock.UtcNow);
         var sut = cart.CartItems.Single();
 
         sut.SellingPrice.Amount.ShouldBe(90m);
@@ -169,7 +169,7 @@ public class CartItemTests
         var newUnit = Money.Create(90m, "IRT");
         var newOriginal = Money.Create(110m, "IRT");
 
-        cart.RefreshItemPrice(variantId, newUnit, newOriginal, DateTime.UtcNow);
+        cart.RefreshItemPrice(variantId, newUnit, newOriginal, TestClock.UtcNow);
         var sut = cart.CartItems.Single();
 
         sut.SellingPrice.ShouldNotBeSameAs(newUnit);
@@ -183,7 +183,7 @@ public class CartItemTests
         var variantId = VariantId.NewId();
         new CartItemParametersBuilder().WithVariantId(variantId).WithUnitPrice(50m).WithQuantity(1).AddTo(cart);
 
-        cart.UpdateItemQuantity(variantId, 6, DateTime.UtcNow);
+        cart.UpdateItemQuantity(variantId, 6, TestClock.UtcNow);
         var sut = cart.CartItems.Single();
 
         sut.TotalPrice.Amount.ShouldBe(300m);
@@ -207,7 +207,7 @@ public class CartItemTests
         var variantId = VariantId.NewId();
         new CartItemParametersBuilder().WithVariantId(variantId).AddTo(cart);
 
-        cart.RemoveItem(variantId, DateTime.UtcNow);
+        cart.RemoveItem(variantId, TestClock.UtcNow);
 
         cart.CartItems.ShouldBeEmpty();
     }

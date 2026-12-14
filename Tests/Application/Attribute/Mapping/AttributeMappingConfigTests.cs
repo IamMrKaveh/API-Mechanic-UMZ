@@ -20,8 +20,8 @@ public class AttributeMappingConfigTests
     private static async Task<AttributeType> CreateTypeWithValuesAsync()
     {
         var type = await new AttributeTypeBuilder().WithName("color").WithDisplayName("Color").WithSortOrder(3).BuildAsync();
-        type.AddValue("red", "Red", DateTime.UtcNow, "#FF0000", 1);
-        type.AddValue("blue", "Blue", DateTime.UtcNow, null, 2);
+        type.AddValue("red", "Red", TestClock.UtcNow, "#FF0000", 1);
+        type.AddValue("blue", "Blue", TestClock.UtcNow, null, 2);
         return type;
     }
 

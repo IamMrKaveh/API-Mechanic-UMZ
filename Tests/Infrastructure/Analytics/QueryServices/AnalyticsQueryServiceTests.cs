@@ -84,10 +84,10 @@ public class AnalyticsQueryServiceTests(PostgresContainerFixture fixture) : Inte
         Context.ProductVariants.AddRange(v1, v2, v3, v4);
         await Context.SaveChangesAsync();
 
-        var inStock = Inventories.Create(v1.Id, DateTime.UtcNow, initialStock: 50);
-        var outOfStock = Inventories.Create(v2.Id, DateTime.UtcNow, initialStock: 0);
-        var lowStock = Inventories.Create(v3.Id, DateTime.UtcNow, initialStock: 3);
-        var unlimited = Inventories.Create(v4.Id, DateTime.UtcNow, initialStock: 0, isUnlimited: true);
+        var inStock = Inventories.Create(v1.Id, TestClock.UtcNow, initialStock: 50);
+        var outOfStock = Inventories.Create(v2.Id, TestClock.UtcNow, initialStock: 0);
+        var lowStock = Inventories.Create(v3.Id, TestClock.UtcNow, initialStock: 3);
+        var unlimited = Inventories.Create(v4.Id, TestClock.UtcNow, initialStock: 0, isUnlimited: true);
 
         Context.Inventories.AddRange(inStock, outOfStock, lowStock, unlimited);
         await Context.SaveChangesAsync();
@@ -105,8 +105,8 @@ public class AnalyticsQueryServiceTests(PostgresContainerFixture fixture) : Inte
     public async Task GetRevenueReportAsync_NoOrdersInRange_ReturnsZeros()
     {
         var result = await _sut.GetRevenueReportAsync(
-            DateTime.UtcNow.AddDays(-30),
-            DateTime.UtcNow);
+            TestClock.UtcNow.AddDays(-30),
+            TestClock.UtcNow);
 
         result.ShouldNotBeNull();
         result.GrossRevenue.ShouldBe(0m);
@@ -165,8 +165,8 @@ public class AnalyticsQueryServiceTests(PostgresContainerFixture fixture) : Inte
     public async Task GetSalesChartDataAsync_EmptyDatabase_ReturnsEmptyForAllGroupings(string groupBy)
     {
         var result = await _sut.GetSalesChartDataAsync(
-            fromDate: DateTime.UtcNow.AddDays(-30),
-            toDate: DateTime.UtcNow,
+            fromDate: TestClock.UtcNow.AddDays(-30),
+            toDate: TestClock.UtcNow,
             groupBy: groupBy,
             page: 1,
             pageSize: 10);

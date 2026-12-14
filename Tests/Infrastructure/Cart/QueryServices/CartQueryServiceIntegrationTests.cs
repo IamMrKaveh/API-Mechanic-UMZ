@@ -131,7 +131,7 @@ public class CartQueryServiceIntegrationTests(PostgresContainerFixture fixture) 
         var user = await SeedUserAsync();
         var cart = new CartBuilder().ForUser(user.Id).Build();
         new CartItemParametersBuilder().AddTo(cart);
-        cart.Checkout(DateTime.UtcNow);
+        cart.Checkout(TestClock.UtcNow);
 
         await SeedCartAsync(cart);
 

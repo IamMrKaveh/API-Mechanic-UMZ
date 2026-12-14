@@ -63,7 +63,7 @@ public sealed class WalletDebitRequestBuilder
 
     public (Wallet wallet, WalletDebitRequest request) Build(DateTime? now = null)
     {
-        var effectiveNow = now ?? DateTime.UtcNow;
+        var effectiveNow = now ?? TestClock.UtcNow;
         var wallet = _existingWallet ?? new WalletBuilder().WithOwnerId(_ownerId).Build(effectiveNow);
 
         if (_existingWallet is null)

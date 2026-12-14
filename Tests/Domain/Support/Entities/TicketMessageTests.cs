@@ -36,7 +36,7 @@ public class TicketMessageTests
             UserId.NewId(),
             TicketMessageSenderType.Customer,
             "Hi",
-            DateTime.UtcNow);
+            TestClock.UtcNow);
 
         var message = ticket.Messages.ShouldHaveSingleItem();
         message.IsEdited.ShouldBeFalse();
@@ -53,7 +53,7 @@ public class TicketMessageTests
             UserId.NewId(),
             TicketMessageSenderType.Customer,
             "   Body with spaces   ",
-            DateTime.UtcNow);
+            TestClock.UtcNow);
 
         ticket.Messages.ShouldHaveSingleItem().Content.ShouldBe("Body with spaces");
     }
@@ -68,7 +68,7 @@ public class TicketMessageTests
             UserId.NewId(),
             TicketMessageSenderType.Agent,
             "Hi",
-            DateTime.UtcNow);
+            TestClock.UtcNow);
 
         ticket.Messages.ShouldHaveSingleItem().IsFromAgent().ShouldBeTrue();
     }
@@ -83,7 +83,7 @@ public class TicketMessageTests
             UserId.NewId(),
             TicketMessageSenderType.Customer,
             "Hi",
-            DateTime.UtcNow);
+            TestClock.UtcNow);
 
         ticket.Messages.ShouldHaveSingleItem().IsFromAgent().ShouldBeFalse();
     }
