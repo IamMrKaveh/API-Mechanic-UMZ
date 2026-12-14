@@ -52,6 +52,8 @@ public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixtu
 
     private static Dictionary<string, string?> CaptureAndSetTestEnvironment(PostgresContainerFixture fixture)
     {
+        LocalPostgresConnectionGuard.ThrowIfNotLocal(fixture.ConnectionString);
+
         var jwtKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
         var storagePath = Path.Combine(Path.GetTempPath(), "ledka-factory-storage");
         var values = new Dictionary<string, string?>

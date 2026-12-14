@@ -33,6 +33,8 @@ public class MigrationApplicationTests : IAsyncLifetime
                 .Build();
 
             await _container.StartAsync();
+            Tests.TestInfrastructure.Database.LocalPostgresConnectionGuard.ThrowIfNotLocal(
+                _container.GetConnectionString());
         }
         catch (Exception ex) when (
             ex is DockerUnavailableException

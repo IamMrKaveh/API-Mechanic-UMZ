@@ -66,6 +66,7 @@ public sealed class PostgresContainerFixture : IAsyncLifetime
         try
         {
             ConnectionString = container.GetConnectionString();
+            LocalPostgresConnectionGuard.ThrowIfNotLocal(ConnectionString);
 
             // EnsureCreatedAsync builds the schema from the model, so the
             // migrations that create pg_trgm never run. Every gin_trgm_ops index
