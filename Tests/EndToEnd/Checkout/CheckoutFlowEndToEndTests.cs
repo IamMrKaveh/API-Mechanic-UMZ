@@ -75,6 +75,47 @@ public sealed class CheckoutFlowEndToEndTests(PostgresContainerFixture fixture)
     }
 
     [Fact]
+    public async Task Checkout_DifferentIdempotencyKeys_CreatesTwoOrders()
+    {
+        var (variantId, shippingId) = await SeedCatalogAsync();
+        var firstPrepared = await PrepareCheckoutAsync("09121310005", variantId);
+        var first = await PostCheckoutAsync(firstPrepared, shippingId, Guid.NewGuid());
+
+        var secondPrepared = await PrepareCheckoutAsync("09121310005", variantId);
+        var second = await PostCheckoutAsync(secondPrepared, shippingId, Guid.NewGuid());
+
+        second.OrderId.ShouldNotBe(first.OrderId);
+
+        Context.ChangeTracker.Clear();
+        var orderCount = await Context.Orders.CountAsync(o => o.UserId == UserId.From(firstPrepared.Login.UserId));
+        orderCount.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Checkout_EmptyIdempotencyKey_ReturnsBadRequest()
+    {
+        var (variantId, shippingId) = await SeedCatalogAsync();
+        var prepared = await PrepareCheckoutAsync("09121310006", variantId);
+
+        using var request = FactoryAuthHelper.CreateAuthedRequest(
+            HttpMethod.Post,
+            "/api/v1/orders",
+            prepared.Login.AccessToken,
+            body: new
+            {
+                cartId = prepared.CartId,
+                shippingId,
+                addressId = prepared.AddressId,
+                discountCode = (string?)null,
+                paymentGateway = "ZarinPal",
+                idempotencyKey = Guid.Empty,
+            });
+        var response = await _client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Checkout_WithDiscountCode_AppliesDiscountToOrder()
     {
         var (variantId, shippingId) = await SeedCatalogAsync();
