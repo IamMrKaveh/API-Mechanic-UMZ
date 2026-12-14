@@ -46,12 +46,14 @@ public class ReviewVoteTests
         var voter = UserId.NewId();
         var review = new ProductReviewBuilder().WithUserId(UserId.NewId()).BuildApproved();
         review.AddLike(voter);
+        var vote = review.Votes.ShouldHaveSingleItem();
+        var switchedBefore = TestClock.UtcNow;
 
         review.AddDislike(voter);
 
-        var vote = review.Votes.ShouldHaveSingleItem();
         vote.Type.ShouldBe(VoteType.Dislike);
-        vote.UpdatedAt.ShouldNotBeNull();
+        vote.UpdatedAt!.Value.ShouldBeGreaterThanOrEqualTo(switchedBefore.AddSeconds(-1));
+        vote.UpdatedAt!.Value.ShouldBeLessThanOrEqualTo(TestClock.UtcNow.AddSeconds(1));
     }
 
     [Fact]

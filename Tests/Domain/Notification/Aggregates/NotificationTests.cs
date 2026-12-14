@@ -168,7 +168,7 @@ public class NotificationTests
         sut.MarkAsRead();
 
         var after = TestClock.UtcNow.AddSeconds(1);
-        sut.UpdatedAt.ShouldNotBeNull();
+        sut.UpdatedAt!.Value.ShouldBeGreaterThan(before!);
         sut.UpdatedAt!.Value.ShouldBeGreaterThanOrEqualTo(before);
         sut.UpdatedAt!.Value.ShouldBeLessThanOrEqualTo(after);
     }

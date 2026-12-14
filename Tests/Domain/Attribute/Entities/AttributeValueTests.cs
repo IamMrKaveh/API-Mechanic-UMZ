@@ -113,17 +113,16 @@ public class AttributeValueTests
     {
         var parent = await new AttributeTypeBuilder().BuildAsync();
         var sut = parent.AddValue("red", "Red", TestClock.UtcNow, "#FF0000", 1);
-        var updatedAtBefore = sut.UpdatedAt;
 
-        parent.UpdateValue(sut.Id, "  crimson  ", "  Crimson  ", "  #DC143C  ", 5, false, TestClock.UtcNow);
+        var updateTime = TestClock.UtcNow;
+        parent.UpdateValue(sut.Id, "  crimson  ", "  Crimson  ", "  #DC143C  ", 5, false, updateTime);
 
         sut.Value.ShouldBe("crimson");
         sut.DisplayValue.ShouldBe("Crimson");
         sut.HexCode.ShouldBe("#DC143C");
         sut.SortOrder.ShouldBe(5);
         sut.IsActive.ShouldBeFalse();
-        sut.UpdatedAt.ShouldNotBeNull();
-        sut.UpdatedAt.ShouldNotBe(updatedAtBefore);
+        sut.UpdatedAt.ShouldBe(updateTime);
     }
 
     [Theory]

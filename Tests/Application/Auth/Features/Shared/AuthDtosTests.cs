@@ -83,7 +83,6 @@ public class AuthDtosTests
         var response = AuthResultResponse.FromAuthResult(result);
 
         response.AccessToken.ShouldBe("a");
-        response.ShouldNotBeNull();
     }
 
     [Fact]

@@ -23,6 +23,7 @@ public class ReviewDtosTests
     [Fact]
     public void ProductReviewDto_RoundTrip()
     {
+        var orderId = Guid.NewGuid();
         var dto = new ProductReviewDto
         {
             Id = Guid.NewGuid(), ProductId = Guid.NewGuid(), UserId = Guid.NewGuid(),
@@ -30,12 +31,12 @@ public class ReviewDtosTests
             Comment = "Excellent pads", Status = "Approved",
             IsVerifiedPurchase = true, LikeCount = 10, DislikeCount = 1,
             UserVote = "Like", AdminReply = "Thanks", RepliedAt = new DateTime(2026, 1, 5),
-            CreatedAt = new DateTime(2026, 1, 1), OrderId = Guid.NewGuid()
+            CreatedAt = new DateTime(2026, 1, 1), OrderId = orderId
         };
 
         dto.Rating.ShouldBe(5);
         dto.UserVote.ShouldBe("Like");
-        dto.OrderId.ShouldNotBeNull();
+        dto.OrderId.ShouldBe(orderId);
     }
 
     [Fact]
@@ -44,7 +45,6 @@ public class ReviewDtosTests
         var dto = new ReviewSummaryDto();
 
         dto.AverageRating.ShouldBe(0);
-        dto.RatingDistribution.ShouldNotBeNull();
         dto.RatingDistribution.ShouldBeEmpty();
     }
 

@@ -313,11 +313,13 @@ public class MediaTests
     public void RemovePrimary_WhenPrimary_ClearsPrimaryAndSetsUpdatedAt()
     {
         var media = new MediaBuilder().WithIsPrimary(true).Build();
+        var removedBefore = TestClock.UtcNow;
 
         media.RemovePrimary();
 
         media.IsPrimary.ShouldBeFalse();
-        media.UpdatedAt.ShouldNotBeNull();
+        media.UpdatedAt!.Value.ShouldBeGreaterThanOrEqualTo(removedBefore.AddSeconds(-1));
+        media.UpdatedAt!.Value.ShouldBeLessThanOrEqualTo(TestClock.UtcNow.AddSeconds(1));
     }
 
     [Fact]

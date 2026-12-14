@@ -155,10 +155,11 @@ public class WarehouseTests
     {
         var sut = new WarehouseBuilder().Build();
         sut.Deactivate(TestClock.UtcNow);
+        var updatedAtBefore = sut.UpdatedAt;
 
         sut.Activate(TestClock.UtcNow);
 
         sut.IsActive.ShouldBeTrue();
-        sut.UpdatedAt.ShouldNotBeNull();
+        sut.UpdatedAt!.Value.ShouldBeGreaterThan(updatedAtBefore!.Value);
     }
 }

@@ -60,11 +60,13 @@ public sealed class CancelWalletTransferHandlerTests : HandlerTestBase
         _transferRepository.GetByIdForUpdateAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>())
             .Returns(transfer);
 
+        var cancelledBefore = TestClock.UtcNow;
         var result = await _sut.Handle(new CancelWalletTransferCommand(transfer.Id.Value), CancellationToken.None);
 
         result.ShouldBeSuccess();
         transfer.Status.ShouldBe(WalletTransferStatus.Cancelled);
-        transfer.CancelledAt.ShouldNotBeNull();
+        transfer.CancelledAt!.Value.ShouldBeGreaterThanOrEqualTo(cancelledBefore);
+        transfer.CancelledAt!.Value.ShouldBeLessThanOrEqualTo(TestClock.UtcNow);
         _transferRepository.Received(1).Update(transfer);
     }
 

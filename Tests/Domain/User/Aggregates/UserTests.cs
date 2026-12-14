@@ -52,7 +52,7 @@ public class UserTests
         var after = TestClock.UtcNow.AddSeconds(1);
         sut.CreatedAt.ShouldBeGreaterThanOrEqualTo(before);
         sut.CreatedAt.ShouldBeLessThanOrEqualTo(after);
-        sut.UpdatedAt.ShouldNotBeNull();
+        sut.UpdatedAt!.Value.ShouldBeGreaterThan(before!);
         sut.UpdatedAt.Value.ShouldBeGreaterThanOrEqualTo(before);
     }
 

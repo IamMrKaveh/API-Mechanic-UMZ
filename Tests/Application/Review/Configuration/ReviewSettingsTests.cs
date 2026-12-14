@@ -20,13 +20,21 @@ public class ReviewSettingsTests
         settings.MaxTitleLength.ShouldBe(100);
         settings.MaxRejectionReasonLength.ShouldBe(500);
         settings.EnableLikeDislike.ShouldBeFalse();
-        settings.RateLimit.ShouldNotBeNull();
+        settings.RateLimit.CreateReviewPerMinute.ShouldBe(5);
+        settings.RateLimit.PublicReadsPerMinute.ShouldBe(60);
+        settings.RateLimit.AdminActionsPerMinute.ShouldBe(30);
+        settings.RateLimit.VotePerMinute.ShouldBe(20);
     }
 
     [Fact]
-    public void RateLimit_DefaultInstance_IsNotNull()
+    public void RateLimit_DefaultInstance_HasExpectedDefaults()
     {
-        new ReviewSettings().RateLimit.ShouldNotBeNull();
+        var rateLimit = new ReviewSettings().RateLimit;
+
+        rateLimit.CreateReviewPerMinute.ShouldBe(5);
+        rateLimit.PublicReadsPerMinute.ShouldBe(60);
+        rateLimit.AdminActionsPerMinute.ShouldBe(30);
+        rateLimit.VotePerMinute.ShouldBe(20);
     }
 
     [Fact]

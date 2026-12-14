@@ -107,11 +107,13 @@ public class ConfirmDeliveryHandlerTests : HandlerTestBase
         CurrentUserService.UserId.Returns((Guid?)callerGuid);
         _orderRepository.FindByIdAsync(Arg.Any<OrderId>(), Arg.Any<CancellationToken>()).Returns(order);
 
+        var before = TestClock.UtcNow;
         var result = await _sut.Handle(new ConfirmDeliveryCommand(order.Id.Value, null), CancellationToken.None);
 
         result.ShouldBeSuccess();
         order.IsDelivered.ShouldBeTrue();
-        order.DeliveredAt.ShouldNotBeNull();
+        order.DeliveredAt!.Value.ShouldBeGreaterThanOrEqualTo(before.AddSeconds(-1));
+        order.DeliveredAt!.Value.ShouldBeLessThanOrEqualTo(TestClock.UtcNow.AddSeconds(1));
         _orderRepository.Received(1).Update(order, null);
     }
 

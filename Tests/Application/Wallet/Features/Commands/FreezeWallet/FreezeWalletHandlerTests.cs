@@ -16,7 +16,7 @@ namespace Tests.Application.Wallet.Features.Commands.FreezeWallet;
 
 public class FreezeWalletHandlerTests : HandlerTestBase
 {
-    private readonly IWalletRepository _walletRepository = Substitute.For<IWalletRepository>(); private readonly IDistributedLock _distributedLock = Substitute.For<IDistributedLock>(); private readonly ILockHandle _lockHandle = Substitute.For<ILockHandle>(); private readonly FreezeWalletHandler _sut;
+    private readonly IWalletRepository _walletRepository = Substitute.For<IWalletRepository>(); private readonly IDistributedLock _distributedLock = Substitute.For<IDistributedLock>(); private readonly ILockHandle _lockHandle = Substitute.For<ILockHandle>(); private readonly Guid _adminId = Guid.NewGuid(); private readonly FreezeWalletHandler _sut;
 
     public FreezeWalletHandlerTests()
     {
@@ -26,7 +26,7 @@ public class FreezeWalletHandlerTests : HandlerTestBase
             .AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
             .Returns(_lockHandle);
 
-        CurrentUserService.UserId.Returns((Guid?)Guid.NewGuid());
+        CurrentUserService.UserId.Returns((Guid?)_adminId);
 
         _sut = new FreezeWalletHandler(
             _walletRepository,
@@ -78,13 +78,15 @@ public class FreezeWalletHandlerTests : HandlerTestBase
             .GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
             .Returns(wallet);
 
+        var frozenBefore = TestClock.UtcNow;
         var result = await _sut.Handle(command, CancellationToken.None);
 
         result.ShouldBeSuccess();
         wallet.IsActive.ShouldBeFalse();
         wallet.FreezeReason.ShouldBe("suspicious-activity");
-        wallet.FrozenAt.ShouldNotBeNull();
-        wallet.FrozenBy.ShouldNotBeNull();
+        wallet.FrozenAt!.Value.ShouldBeGreaterThanOrEqualTo(frozenBefore);
+        wallet.FrozenAt!.Value.ShouldBeLessThanOrEqualTo(TestClock.UtcNow);
+        wallet.FrozenBy.ShouldBe(UserId.From(_adminId));
         _walletRepository.Received(1).Update(wallet);
         await UnitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
         await AuditService.Received(1).LogSystemEventAsync(

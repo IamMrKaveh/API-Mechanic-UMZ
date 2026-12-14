@@ -61,22 +61,27 @@ public class OrderStatusTransitionResolverTests
     }
 
     [Theory]
-    [InlineData("Created")]
-    [InlineData("Reserved")]
-    [InlineData("Pending")]
-    [InlineData("Failed")]
-    [InlineData("Paid")]
-    [InlineData("Processing")]
-    [InlineData("Shipped")]
-    [InlineData("Delivered")]
-    [InlineData("Cancelled")]
-    [InlineData("Returned")]
-    [InlineData("Refunded")]
-    [InlineData("Expired")]
-    public void GetAllowedTransitions_ForEveryCanonicalStatus_DoesNotThrow(string status)
+    [InlineData("Created", "Pending")]
+    [InlineData("Reserved", "Pending")]
+    [InlineData("Pending", "")]
+    [InlineData("Failed", "Pending")]
+    [InlineData("Paid", "Processing,Refunded")]
+    [InlineData("Processing", "Shipped")]
+    [InlineData("Shipped", "Delivered,Returned")]
+    [InlineData("Delivered", "Returned,Refunded")]
+    [InlineData("Cancelled", "")]
+    [InlineData("Returned", "Refunded")]
+    [InlineData("Refunded", "")]
+    [InlineData("Expired", "")]
+    public void GetAllowedTransitions_ForEveryCanonicalStatus_ReturnsAdminAllowedTransitions(
+        string status,
+        string expectedCsv)
     {
         var result = OrderStatusTransitionResolver.GetAllowedTransitions(OrderStatusValue.From(status));
 
-        result.ShouldNotBeNull();
+        if (expectedCsv.Length == 0)
+            result.ShouldBeEmpty();
+        else
+            result.ShouldBe(expectedCsv.Split(','));
     }
 }
