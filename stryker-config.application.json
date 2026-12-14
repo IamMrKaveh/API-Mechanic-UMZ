@@ -1,0 +1,31 @@
+{
+  "stryker-config":
+    {
+      "solution": "API.sln",
+      "project": "Application/Application.csproj",
+      "reporters":
+        [
+          "html",
+          "progress",
+          "json"
+        ],
+      "coverage-analysis": "perTest",
+      "mutate":
+        [
+          "Auth/**/*.cs",
+          "Cart/**/*.cs",
+          "Order/**/*.cs",
+          "Payment/**/*.cs",
+          "Wallet/**/*.cs",
+          "User/**/*.cs"
+        ],
+      "thresholds":
+        {
+          "high": 80,
+          "low": 70,
+          "break": 70
+        },
+      "concurrency": 4,
+      "timeout-ratio": 6
+    }
+}
