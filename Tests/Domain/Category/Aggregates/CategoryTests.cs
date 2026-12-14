@@ -114,9 +114,8 @@ public class CategoryTests
         var updatedAtBefore = category.UpdatedAt;
         var newName = CategoryName.Create("Renamed");
         var newSlug = CategorySlug.Create("renamed");
-        await Task.Delay(2);
 
-        await category.UpdateDetails(newName, newSlug, checker, "new desc", 42, DateTime.UtcNow, CancellationToken.None);
+        await category.UpdateDetails(newName, newSlug, checker, "new desc", 42, updatedAtBefore.AddMinutes(1), CancellationToken.None);
 
         category.Name.ShouldBe(newName);
         category.Slug.ShouldBe(newSlug);
@@ -221,9 +220,8 @@ public class CategoryTests
         category.ClearDomainEvents();
         var versionBefore = category.Version;
         var updatedAtBefore = category.UpdatedAt;
-        await Task.Delay(2);
 
-        category.Activate(DateTime.UtcNow);
+        category.Activate(updatedAtBefore.AddMinutes(1));
 
         category.IsActive.ShouldBeTrue();
         category.Version.ShouldBe(versionBefore + 2);
@@ -239,9 +237,8 @@ public class CategoryTests
         category.ClearDomainEvents();
         var versionBefore = category.Version;
         var updatedAtBefore = category.UpdatedAt;
-        await Task.Delay(2);
 
-        category.Deactivate(DateTime.UtcNow);
+        category.Deactivate(updatedAtBefore.AddMinutes(1));
 
         category.IsActive.ShouldBeFalse();
         category.Version.ShouldBe(versionBefore + 2);

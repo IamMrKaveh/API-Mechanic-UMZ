@@ -62,11 +62,14 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
     }
 
     public void UpdateDetails(ProductName name, ProductSlug slug, string description)
+        => UpdateDetails(name, slug, description, DateTime.UtcNow);
+
+    public void UpdateDetails(ProductName name, ProductSlug slug, string description, DateTime now)
     {
         Name = name;
         Slug = slug;
         Description = description;
-        UpdatedAt = DateTime.UtcNow;
+        UpdatedAt = now;
         RaiseDomainEvent(new ProductUpdatedEvent(Id, name, slug, description));
     }
 

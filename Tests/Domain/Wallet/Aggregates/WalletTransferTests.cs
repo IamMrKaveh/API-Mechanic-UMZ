@@ -241,10 +241,9 @@ public class WalletTransferTests
     public void VerifyOtp_OnExpiredOtp_TransitionsToExpiredAndThrows()
     {
         var sut = BuildPending(ttl: TimeSpan.FromMilliseconds(1));
-        Thread.Sleep(50);
         sut.ClearDomainEvents();
 
-        Should.Throw<InvalidWalletTransferException>(() => sut.VerifyOtp(ValidOtpHash, DateTime.UtcNow));
+        Should.Throw<InvalidWalletTransferException>(() => sut.VerifyOtp(ValidOtpHash, DateTime.UtcNow.AddMinutes(5)));
 
         sut.Status.ShouldBe(WalletTransferStatus.Expired);
         sut.FailureReason.ShouldNotBeNullOrWhiteSpace();

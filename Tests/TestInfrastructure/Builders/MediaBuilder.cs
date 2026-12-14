@@ -16,6 +16,7 @@ public sealed class MediaBuilder
     private int _sortOrder = 0;
     private bool _isPrimary = false;
     private string? _altText = null;
+    private DateTime? _createdAt = null;
 
     public MediaBuilder()
     {
@@ -80,6 +81,12 @@ public sealed class MediaBuilder
         return this;
     }
 
+    public MediaBuilder WithCreatedAt(DateTime createdAt)
+    {
+        _createdAt = createdAt;
+        return this;
+    }
+
     public Media Build() =>
         Media.Create(
             _filePath,
@@ -90,7 +97,8 @@ public sealed class MediaBuilder
             _entityId,
             _sortOrder,
             _isPrimary,
-            _altText);
+            _altText,
+            _createdAt);
 
     public Media BuildDeleted(UserId? deletedBy = null)
     {

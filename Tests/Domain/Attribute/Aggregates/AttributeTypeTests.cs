@@ -388,9 +388,8 @@ public class AttributeTypeTests
         var sut = await new AttributeTypeBuilder().BuildAsync();
         var added = sut.AddValue("red", "Red", DateTime.UtcNow);
         var updatedAtBefore = sut.UpdatedAt;
-        await Task.Delay(2);
 
-        sut.UpdateValue(added.Id, "crimson", "Crimson", null, 0, true, DateTime.UtcNow);
+        sut.UpdateValue(added.Id, "crimson", "Crimson", null, 0, true, updatedAtBefore!.Value.AddMinutes(1));
 
         sut.UpdatedAt.ShouldNotBeNull();
         sut.UpdatedAt.Value.ShouldBeGreaterThan(updatedAtBefore!.Value);

@@ -41,7 +41,8 @@ public class Media : AggregateRoot<MediaId>, IAuditable, IActivatable, ISoftDele
         Guid entityId,
         int sortOrder,
         bool isPrimary,
-        string? altText) : base(id)
+        string? altText,
+        DateTime? createdAt = null) : base(id)
     {
         Path = path;
         Size = size;
@@ -52,7 +53,7 @@ public class Media : AggregateRoot<MediaId>, IAuditable, IActivatable, ISoftDele
         IsPrimary = isPrimary;
         AltText = altText;
         IsActive = true;
-        CreatedAt = DateTime.UtcNow;
+        CreatedAt = createdAt ?? DateTime.UtcNow;
 
         RaiseDomainEvent(new MediaCreatedEvent(id, entityType, entityId));
     }
@@ -66,7 +67,8 @@ public class Media : AggregateRoot<MediaId>, IAuditable, IActivatable, ISoftDele
         Guid entityId,
         int sortOrder = 0,
         bool isPrimary = false,
-        string? altText = null)
+        string? altText = null,
+        DateTime? createdAt = null)
     {
         Guard.Against.NullOrWhiteSpace(fileType, nameof(fileType));
         Guard.Against.NullOrWhiteSpace(entityType, nameof(entityType));
@@ -92,7 +94,8 @@ public class Media : AggregateRoot<MediaId>, IAuditable, IActivatable, ISoftDele
             entityId,
             sortOrder,
             isPrimary,
-            altText?.Trim());
+            altText?.Trim(),
+            createdAt);
     }
 
     public void UpdateSortOrder(int sortOrder)

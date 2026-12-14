@@ -131,9 +131,9 @@ public class MediaDomainServiceTests
     [Fact]
     public void SelectNewPrimaryAfterDeletion_OnSortOrderTie_PicksEarliestCreatedAt()
     {
-        var first = new MediaBuilder().WithSortOrder(1).Build();
-        Thread.Sleep(15);
-        var second = new MediaBuilder().WithSortOrder(1).Build();
+        var createdAt = DateTime.UtcNow;
+        var first = new MediaBuilder().WithSortOrder(1).WithCreatedAt(createdAt).Build();
+        var second = new MediaBuilder().WithSortOrder(1).WithCreatedAt(createdAt.AddMinutes(1)).Build();
 
         MediaDomainService.SelectNewPrimaryAfterDeletion(new[] { second, first }).ShouldBe(first);
     }

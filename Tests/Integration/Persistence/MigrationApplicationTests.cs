@@ -5,6 +5,7 @@ using AuditableEntityInterceptor = Infrastructure.Persistence.Interceptors.Audit
 using DateTimeProvider = Infrastructure.Common.Services.DateTimeProvider;
 using DomainEventInterceptor = Infrastructure.Persistence.Interceptors.DomainEventInterceptor;
 using OutboxEventTypeRegistry = Infrastructure.Persistence.Outbox.OutboxEventTypeRegistry;
+using ContainerTestGuard = Tests.TestInfrastructure.Database.ContainerTestGuard;
 
 namespace Tests.Integration.Persistence;
 
@@ -44,6 +45,7 @@ public class MigrationApplicationTests : IAsyncLifetime
                          || inner is TimeoutException
                          || inner is HttpRequestException)))
         {
+            ContainerTestGuard.ThrowIfUnavailable(false, $"No container engine reachable: {ex.GetBaseException().Message}");
             Skip.If(true, $"No container engine reachable: {ex.GetBaseException().Message}");
         }
     }

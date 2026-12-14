@@ -104,9 +104,7 @@ public class ProductTests
         var updatedAtBefore = sut.UpdatedAt;
         var newName = ProductName.Create("Renamed");
         var newSlug = ProductSlug.Create("renamed");
-        System.Threading.Thread.Sleep(2);
-
-        sut.UpdateDetails(newName, newSlug, "new desc");
+        sut.UpdateDetails(newName, newSlug, "new desc", updatedAtBefore.AddMinutes(1));
 
         sut.Name.ShouldBe(newName);
         sut.Slug.ShouldBe(newSlug);
