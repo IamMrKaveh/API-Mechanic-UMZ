@@ -12,7 +12,7 @@ public static class TestClock
             {
                 var nowTicks = DateTime.UtcNow.Ticks;
                 var previous = Volatile.Read(ref _lastTicks);
-                var next = Math.Max(nowTicks, previous + TimeSpan.TicksPerMillisecond);
+                var next = Math.Max(nowTicks, previous + 1);
                 if (Interlocked.CompareExchange(ref _lastTicks, next, previous) == previous)
                 {
                     return new DateTime(next, DateTimeKind.Utc);
