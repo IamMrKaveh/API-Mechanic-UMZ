@@ -326,4 +326,241 @@ public class PreviewWalletTransferHandlerTests : HandlerTestBase
         capturedUserId.ShouldNotBeNull();
         capturedUserId!.Value.ShouldBe(senderId);
     }
+
+    private Wallets FundedSenderWallet(Guid senderId, decimal balance)
+    {
+        var wallet = new WalletBuilder().WithOwnerId(UserId.From(senderId)).Build();
+        wallet.Credit(
+            Money.Create(balance, "IRT"),
+            "seed",
+            "seed-ref-" + Guid.NewGuid().ToString("N"),
+            TestClock.UtcNow,
+            "idem-" + Guid.NewGuid().ToString("N"));
+        return wallet;
+    }
+
+    [Fact]
+    public async Task Handle_WhenAmountEqualsMinimum_CanProceedWithNoWarning()
+    {
+        var recipient = NewRecipient();
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(recipient);
+        var senderWallet = FundedSenderWallet(CurrentUserService.UserId!.Value, 1_000_000m);
+        _walletRepository
+            .GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(senderWallet, (Wallets?)null);
+        _transferRepository
+            .SumCompletedAmountForDayAsync(Arg.Any<UserId>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(0m);
+
+        var result = await _sut.Handle(
+            new PreviewWalletTransferQuery("09121234567", _options.MinimumAmount),
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.CanProceed.ShouldBeTrue();
+        result.Value.Warning.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Handle_WhenAmountEqualsSenderAvailable_CanProceedWithNoWarning()
+    {
+        var recipient = NewRecipient();
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(recipient);
+        var senderWallet = FundedSenderWallet(CurrentUserService.UserId!.Value, 50_000m);
+        _walletRepository
+            .GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(senderWallet, (Wallets?)null);
+        _transferRepository
+            .SumCompletedAmountForDayAsync(Arg.Any<UserId>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(0m);
+
+        var result = await _sut.Handle(
+            new PreviewWalletTransferQuery("09121234567", 50_000m),
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.CanProceed.ShouldBeTrue();
+        result.Value.Warning.ShouldBeNull();
+        result.Value.SenderAvailableBalance.ShouldBe(50_000m);
+    }
+
+    [Fact]
+    public async Task Handle_WhenAmountEqualsRemainingDailyLimit_CanProceedWithNoWarning()
+    {
+        var recipient = NewRecipient();
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(recipient);
+        var senderWallet = FundedSenderWallet(CurrentUserService.UserId!.Value, 1_000_000m);
+        _walletRepository
+            .GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(senderWallet, (Wallets?)null);
+        _transferRepository
+            .SumCompletedAmountForDayAsync(Arg.Any<UserId>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(_options.DailyLimit - 50_000m);
+
+        var result = await _sut.Handle(
+            new PreviewWalletTransferQuery("09121234567", 50_000m),
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.CanProceed.ShouldBeTrue();
+        result.Value.Warning.ShouldBeNull();
+        result.Value.RemainingDailyLimit.ShouldBe(50_000m);
+    }
+
+    [Fact]
+    public async Task Handle_WhenAmountBelowMinimum_ReturnsExactMinimumWarning()
+    {
+        var recipient = NewRecipient();
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(recipient);
+        var senderWallet = FundedSenderWallet(CurrentUserService.UserId!.Value, 1_000_000m);
+        _walletRepository
+            .GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(senderWallet, (Wallets?)null);
+        _transferRepository
+            .SumCompletedAmountForDayAsync(Arg.Any<UserId>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(0m);
+
+        var result = await _sut.Handle(
+            new PreviewWalletTransferQuery("09121234567", _options.MinimumAmount - 1m),
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.CanProceed.ShouldBeFalse();
+        result.Value.Warning.ShouldBe("حداقل مبلغ انتقال 10,000 تومان است.");
+    }
+
+    [Fact]
+    public async Task Handle_WhenAmountExceedsRemaining_ReturnsExactDailyWarning()
+    {
+        var recipient = NewRecipient();
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(recipient);
+        var senderWallet = FundedSenderWallet(CurrentUserService.UserId!.Value, 1_000_000m);
+        _walletRepository
+            .GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(senderWallet, (Wallets?)null);
+        _transferRepository
+            .SumCompletedAmountForDayAsync(Arg.Any<UserId>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(_options.DailyLimit - 10_000m);
+
+        var result = await _sut.Handle(
+            new PreviewWalletTransferQuery("09121234567", 20_000m),
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.CanProceed.ShouldBeFalse();
+        result.Value.Warning.ShouldBe("مبلغ درخواستی از سقف روزانه انتقال بیشتر است.");
+        result.Value.RemainingDailyLimit.ShouldBe(10_000m);
+    }
+
+    [Fact]
+    public async Task Handle_WhenAmountExceedsBalance_ReturnsExactBalanceWarning()
+    {
+        var recipient = NewRecipient();
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(recipient);
+        var senderWallet = FundedSenderWallet(CurrentUserService.UserId!.Value, 10_000m);
+        _walletRepository
+            .GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(senderWallet, (Wallets?)null);
+        _transferRepository
+            .SumCompletedAmountForDayAsync(Arg.Any<UserId>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(0m);
+
+        var result = await _sut.Handle(
+            new PreviewWalletTransferQuery("09121234567", 20_000m),
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.CanProceed.ShouldBeFalse();
+        result.Value.Warning.ShouldBe("موجودی قابل برداشت کافی نیست.");
+    }
+
+    [Fact]
+    public async Task Handle_WhenSenderWalletMissing_TreatsAvailableBalanceAsZero()
+    {
+        var recipient = NewRecipient();
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(recipient);
+        _walletRepository
+            .GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns((Wallets?)null, (Wallets?)null);
+        _transferRepository
+            .SumCompletedAmountForDayAsync(Arg.Any<UserId>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(0m);
+
+        var result = await _sut.Handle(
+            new PreviewWalletTransferQuery("09121234567", 20_000m),
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.SenderAvailableBalance.ShouldBe(0m);
+        result.Value.CanProceed.ShouldBeFalse();
+        result.Value.Warning.ShouldBe("موجودی قابل برداشت کافی نیست.");
+    }
+
+    [Fact]
+    public async Task Handle_WhenRecipientHasFullName_DisplayNameIsFullName()
+    {
+        var recipient = new UserBuilder()
+            .WithPhoneNumber(PhoneNumber.Create("09121234567"))
+            .WithFullName(FullName.Create("علی", "رضایی"))
+            .Build();
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(recipient);
+        var senderWallet = FundedSenderWallet(CurrentUserService.UserId!.Value, 1_000_000m);
+        _walletRepository
+            .GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(senderWallet, (Wallets?)null);
+        _transferRepository
+            .SumCompletedAmountForDayAsync(Arg.Any<UserId>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(0m);
+
+        var result = await _sut.Handle(
+            new PreviewWalletTransferQuery("09121234567", 20_000m),
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.RecipientDisplayName.ShouldBe("علی رضایی");
+        result.Value.RecipientPhoneMasked.ShouldBe("0912****567");
+    }
+
+    [Fact]
+    public async Task Handle_WhenRecipientHasNoNameOrPhone_DisplayNameIsGenericAndMasksRequestPhone()
+    {
+        var recipient = new UserBuilder()
+            .WithPhoneNumber(null)
+            .WithFullName(FullName.Empty())
+            .Build();
+        _userRepository
+            .GetByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<CancellationToken>())
+            .Returns(recipient);
+        var senderWallet = FundedSenderWallet(CurrentUserService.UserId!.Value, 1_000_000m);
+        _walletRepository
+            .GetByUserIdAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(senderWallet, (Wallets?)null);
+        _transferRepository
+            .SumCompletedAmountForDayAsync(Arg.Any<UserId>(), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(0m);
+
+        var result = await _sut.Handle(
+            new PreviewWalletTransferQuery("09121234567", 20_000m),
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        result.Value.RecipientDisplayName.ShouldBe("کاربر");
+        result.Value.RecipientPhoneMasked.ShouldBe("0912****567");
+    }
 }

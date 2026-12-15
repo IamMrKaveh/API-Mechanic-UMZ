@@ -47,4 +47,6 @@ public sealed class FullName : ValueObject
         yield return FirstName.ToLowerInvariant();
         yield return LastName.ToLowerInvariant();
     }
+
+    public override string ToString() => $"{FirstName} {LastName}".Trim();
 }

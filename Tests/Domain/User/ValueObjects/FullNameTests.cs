@@ -107,4 +107,11 @@ public class FullNameTests
     {
         FullName.Create("John", "Doe").ShouldBeAssignableTo<ValueObject>();
     }
+
+    [Fact]
+    public void ToString_JoinsFirstAndLastName()
+    {
+        FullName.Create("John", "Doe").ToString().ShouldBe("John Doe");
+        FullName.Empty().ToString().ShouldBe(string.Empty);
+    }
 }
