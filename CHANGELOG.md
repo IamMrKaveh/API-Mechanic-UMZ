@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.0] - 2026-12-15
+
+Paired with frontend 5.2.0. Test-and-bugfix release: the full backend
+suite ran three times in a row with zero failures and zero skips
+(12,246 passed each run, Podman Postgres only), line coverage Domain
+97.50% / Application 93.33%, and scoped mutation testing Domain 79.53% /
+Application 70.48% (threshold 70%).
+
+### Fixed
+
+- **Empty order idempotency key created orders instead of failing**
+  (`40a4d754`): `OrdersController` generated a server-side key when the
+  body key was empty, bypassing the validator. Empty keys now reach the
+  validator and return 400.
+- **Wallet transfer credited before debiting** (`6515428f`): when the
+  recipient wallet id sorted first, the recipient was credited before
+  the sender debit was attempted, minting money when the sender had
+  insufficient balance. The handler now always debits before crediting.
+- **`FullName.ToString()` returned the type name** (`aa4cf0b7`):
+  recipient display names in wallet transfer preview/confirm showed
+  "Domain.User.ValueObjects.FullName". It now returns the actual name,
+  so the empty-name fallback works again.
+- **Mapster global config race** (`ecd3c837`): concurrent
+  `Scan`/`Compile` on `TypeAdapterConfig.GlobalSettings` from parallel
+  container builds intermittently threw "Collection was modified".
+  Scan/Compile are now serialized, with a concurrent regression test.
+- **Test payment factory bypassed in-suite fakes** (`b3c2962d`): the
+  Testing-environment replacement factory (random authorities) shadowed
+  the E2E host's fake gateways, breaking payment-callback verification
+  tests with 404s. The test host re-registers the real factory.
+
+### Added
+
+- **Local-only test database guard** (`a4297e26`): `LocalPostgresConnectionGuard`
+  fails fast when a test connection string points at any non-loopback
+  host, so test runs can never touch a cloud or shared database.
+- **Testing-environment doubles for live stacks** (`b33f720b`):
+  `TestingFileSmsService` writes OTP codes to a local directory and
+  `TestingPaymentGatewayFactory` serves the mock gateway, enabling
+  reproducible local Playwright runs.
+- **Strengthened wallet handler tests**: exact messages, lock ordering,
+  persistence calls and ledger descriptions for confirm/initiate
+  transfer, credit, export and fraud force-freeze flows.
+
 ## [5.1.0] - 2026-12-11
 
 Final integration release paired with frontend 5.1.0. The full backend
