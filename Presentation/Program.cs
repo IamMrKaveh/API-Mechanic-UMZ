@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Application.Common.DependencyInjection;
 using Infrastructure.Common.DependencyInjection;
 using Presentation.Common.Configuration;
@@ -91,6 +92,14 @@ try
     builder.Services.AddWalletTransferOptions(builder.Configuration);
     builder.Services.AddReviewSettings(builder.Configuration);
     builder.Services.AddInfrastructure(builder.Configuration);
+
+    if (builder.Environment.IsEnvironment("Testing"))
+    {
+        builder.Services.RemoveAll<Application.Communication.Contracts.ISmsService>();
+        builder.Services.AddScoped<Application.Communication.Contracts.ISmsService, Infrastructure.Communication.Services.TestingFileSmsService>();
+        builder.Services.RemoveAll<Application.Payment.Contracts.IPaymentGatewayFactory>();
+        builder.Services.AddScoped<Application.Payment.Contracts.IPaymentGatewayFactory, Infrastructure.Payment.Mock.TestingPaymentGatewayFactory>();
+    }
 
     builder.ValidateRequiredConfiguration();
 
