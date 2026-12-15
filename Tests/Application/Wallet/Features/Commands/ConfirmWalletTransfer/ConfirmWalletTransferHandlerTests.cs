@@ -388,4 +388,149 @@ public sealed class ConfirmWalletTransferHandlerTests : HandlerTestBase
             Arg.Is<string>(s => s.Contains(transfer.Id.Value.ToString())),
             Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task Handle_WhenFromUserGuidIsSmaller_LocksSenderFirst()
+    {
+        var fromGuid = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        var toGuid = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        var fromUser = UserId.From(fromGuid);
+        var toUser = UserId.From(toGuid);
+        CurrentUserService.UserId.Returns(fromGuid);
+        var hash = "matching-hash";
+        var transfer = new WalletTransferBuilder()
+            .FromUser(fromUser).ToUser(toUser).WithAmount(50_000m).WithOtpHash(hash).Build();
+        var senderWallet = new WalletBuilder().WithOwnerId(fromUser).Build();
+        senderWallet.Credit(Money.Create(200_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
+        var recipientWallet = new WalletBuilder().WithOwnerId(toUser).Build();
+        var recipient = new UserBuilder().WithPhoneNumber(PhoneNumber.Create("09121234567")).Build();
+
+        _transferRepository.GetByIdAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+        _transferRepository.GetByIdForUpdateAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+        _otpService.HashOtp(Arg.Any<OtpCode>()).Returns(hash);
+        _walletRepository.GetByUserIdForUpdateAsync(fromUser, Arg.Any<CancellationToken>()).Returns(senderWallet);
+        _walletRepository.GetByUserIdForUpdateAsync(toUser, Arg.Any<CancellationToken>()).Returns(recipientWallet);
+        _userRepository.GetByIdAsync(toUser, Arg.Any<CancellationToken>()).Returns(recipient);
+
+        var result = await _sut.Handle(new ConfirmWalletTransferCommand(transfer.Id.Value, "123456"), CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        var lockKeys = _distributedLock.ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name == "AcquireAsync")
+            .Select(c => c.GetArguments()[0] as string)
+            .ToArray();
+        lockKeys.ShouldBe([$"wallet:user:{fromGuid:N}", $"wallet:user:{toGuid:N}"]);
+    }
+
+    [Fact]
+    public async Task Handle_WhenTransferNotFound_ReturnsExactNotFoundMessage()
+    {
+        CurrentUserService.UserId.Returns(Guid.NewGuid());
+        _transferRepository.GetByIdAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>())
+            .Returns((WalletTransfer?)null);
+
+        var result = await _sut.Handle(new ConfirmWalletTransferCommand(Guid.NewGuid(), "123456"), CancellationToken.None);
+
+        result.ShouldFailWithType(ErrorType.NotFound);
+        result.Error.Message.ShouldBe("درخواست انتقال یافت نشد.");
+    }
+
+    [Fact]
+    public async Task Handle_WhenCallerIsNotSender_ReturnsExactForbiddenMessage()
+    {
+        CurrentUserService.UserId.Returns(UserId.NewId().Value);
+        var transfer = new WalletTransferBuilder().FromUser(UserId.NewId()).ToUser(UserId.NewId()).WithAmount(50_000m).Build();
+        _transferRepository.GetByIdAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+
+        var result = await _sut.Handle(new ConfirmWalletTransferCommand(transfer.Id.Value, "123456"), CancellationToken.None);
+
+        result.ShouldFailWithType(ErrorType.Forbidden);
+        result.Error.Message.ShouldBe("دسترسی به این درخواست انتقال مجاز نیست.");
+    }
+
+    [Fact]
+    public async Task Handle_WhenFirstLockNotAcquired_ReturnsExactConflictMessage()
+    {
+        var fromUser = UserId.NewId();
+        CurrentUserService.UserId.Returns(fromUser.Value);
+        var transfer = new WalletTransferBuilder().FromUser(fromUser).ToUser(UserId.NewId()).WithAmount(50_000m).Build();
+        _transferRepository.GetByIdAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+        _distributedLock.AcquireAsync(Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
+            .Returns((ILockHandle?)null);
+
+        var result = await _sut.Handle(new ConfirmWalletTransferCommand(transfer.Id.Value, "123456"), CancellationToken.None);
+
+        result.ShouldFailWithType(ErrorType.Conflict);
+        result.Error.Message.ShouldBe("عملیات دیگری روی این کیف پول در حال انجام است. لطفاً چند لحظه بعد تلاش کنید.");
+    }
+
+    [Fact]
+    public async Task Handle_WhenOtpMismatch_PersistsAttemptViaUpdateAndSave()
+    {
+        var fromUser = UserId.NewId();
+        CurrentUserService.UserId.Returns(fromUser.Value);
+        var transfer = new WalletTransferBuilder()
+            .FromUser(fromUser).ToUser(UserId.NewId()).WithAmount(50_000m).WithOtpHash("expected-hash").Build();
+        _transferRepository.GetByIdAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+        _transferRepository.GetByIdForUpdateAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+        _otpService.HashOtp(Arg.Any<OtpCode>()).Returns("wrong-hash");
+
+        var result = await _sut.Handle(new ConfirmWalletTransferCommand(transfer.Id.Value, "123456"), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        _transferRepository.Received(1).Update(transfer);
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenValid_UpdatesBothWalletsAndTransfer()
+    {
+        var fromUser = UserId.NewId();
+        var toUser = UserId.NewId();
+        CurrentUserService.UserId.Returns(fromUser.Value);
+        var hash = "matching-hash";
+        var transfer = new WalletTransferBuilder()
+            .FromUser(fromUser).ToUser(toUser).WithAmount(50_000m).WithOtpHash(hash).Build();
+        var senderWallet = new WalletBuilder().WithOwnerId(fromUser).Build();
+        senderWallet.Credit(Money.Create(200_000m), "seed", Guid.NewGuid().ToString(), TestClock.UtcNow, Guid.NewGuid().ToString("N"));
+        var recipientWallet = new WalletBuilder().WithOwnerId(toUser).Build();
+
+        _transferRepository.GetByIdAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+        _transferRepository.GetByIdForUpdateAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+        _otpService.HashOtp(Arg.Any<OtpCode>()).Returns(hash);
+        _walletRepository.GetByUserIdForUpdateAsync(fromUser, Arg.Any<CancellationToken>()).Returns(senderWallet);
+        _walletRepository.GetByUserIdForUpdateAsync(toUser, Arg.Any<CancellationToken>()).Returns(recipientWallet);
+        _userRepository.GetByIdAsync(toUser, Arg.Any<CancellationToken>()).Returns((UserAggregate?)null);
+
+        var result = await _sut.Handle(new ConfirmWalletTransferCommand(transfer.Id.Value, "123456"), CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        _walletRepository.Received(1).Update(senderWallet);
+        _walletRepository.Received(1).Update(recipientWallet);
+        _transferRepository.Received(1).Update(transfer);
+        result.Value.RecipientDisplayName.ShouldBe("کاربر");
+    }
+
+    [Fact]
+    public async Task Handle_WhenSenderWalletNotFound_ReturnsExactNotFoundMessage()
+    {
+        var fromUser = UserId.NewId();
+        CurrentUserService.UserId.Returns(fromUser.Value);
+        var hash = "matching-hash";
+        var transfer = new WalletTransferBuilder()
+            .FromUser(fromUser).ToUser(UserId.NewId()).WithAmount(50_000m).WithOtpHash(hash).Build();
+
+        _transferRepository.GetByIdAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+        _transferRepository.GetByIdForUpdateAsync(Arg.Any<WalletTransferId>(), Arg.Any<CancellationToken>()).Returns(transfer);
+        _otpService.HashOtp(Arg.Any<OtpCode>()).Returns(hash);
+        _walletRepository.GetByUserIdForUpdateAsync(fromUser, Arg.Any<CancellationToken>())
+            .Returns((Wallets?)null);
+
+        var result = await _sut.Handle(new ConfirmWalletTransferCommand(transfer.Id.Value, "123456"), CancellationToken.None);
+
+        result.ShouldFailWithType(ErrorType.NotFound);
+        result.Error.Message.ShouldBe("کیف پول فرستنده یافت نشد.");
+        _transferRepository.Received(1).Update(transfer);
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
 }
