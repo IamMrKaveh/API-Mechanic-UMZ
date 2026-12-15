@@ -116,6 +116,9 @@ public sealed class MechanicWebApplicationFactory(PostgresContainerFixture fixtu
             services.AddScoped<IPaymentGateway>(_ => PaymentGateway);
             services.AddScoped<IPaymentGateway>(_ => PaymentGatewaySandbox);
 
+            services.RemoveAll<IPaymentGatewayFactory>();
+            services.AddScoped<IPaymentGatewayFactory, global::Infrastructure.Payment.Factory.PaymentGatewayFactory>();
+
             services.RemoveAll<ElasticsearchService>();
             services.AddScoped(sp => new ElasticsearchService(
                 Elasticsearch.CreateClient(),
