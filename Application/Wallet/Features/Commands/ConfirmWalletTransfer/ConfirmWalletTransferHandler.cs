@@ -129,16 +129,8 @@ public sealed class ConfirmWalletTransferHandler(
 
             try
             {
-                if (senderWallet.Id.Value.CompareTo(recipientWallet.Id.Value) < 0)
-                {
-                    senderWallet.Debit(transfer.Amount, BuildDebitDescription(transfer), transfer.CorrelationId, now);
-                    recipientWallet.Credit(transfer.Amount, BuildCreditDescription(transfer), transfer.CorrelationId, now);
-                }
-                else
-                {
-                    recipientWallet.Credit(transfer.Amount, BuildCreditDescription(transfer), transfer.CorrelationId, now);
-                    senderWallet.Debit(transfer.Amount, BuildDebitDescription(transfer), transfer.CorrelationId, now);
-                }
+                senderWallet.Debit(transfer.Amount, BuildDebitDescription(transfer), transfer.CorrelationId, now);
+                recipientWallet.Credit(transfer.Amount, BuildCreditDescription(transfer), transfer.CorrelationId, now);
             }
             catch (InsufficientWalletBalanceException ex)
             {
