@@ -347,4 +347,106 @@ public sealed class ExportWalletLedgerHandlerTests : HandlerTestBase
         result.Value.FileName.ShouldStartWith("wallet_ledger_");
         result.Value.FileName.ShouldContain(userId.ToString("N"));
     }
+
+    [Fact]
+    public async Task Handle_WhenSingleEntry_ReturnsExactCsvHeaderAndRow()
+    {
+        var userId = Guid.NewGuid();
+        var entryId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var walletId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        var referenceId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        var entries = new List<WalletLedgerEntryDto>
+        {
+            CreateEntry(
+                id: entryId,
+                walletId: walletId,
+                userId: userId,
+                amountDelta: 100_000m,
+                balanceAfter: 500_000m,
+                transactionType: "Credit",
+                referenceType: "TopUp",
+                referenceId: referenceId,
+                description: "seed",
+                createdAt: new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc),
+                isAdminAdjustment: false)
+        };
+        _walletQueryService
+            .ExportLedgerAsync(Arg.Any<UserId>(), Arg.Any<WalletLedgerFilter>(), false, Arg.Any<CancellationToken>())
+            .Returns(entries);
+
+        var result = await _sut.Handle(new ExportWalletLedgerQuery(userId), CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        var csv = Encoding.UTF8.GetString(result.Value.FileContent);
+        var lines = csv.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+        lines.Length.ShouldBe(2);
+        lines[0].ShouldBe("Id,WalletId,UserId,AmountDelta,BalanceAfter,TransactionType,ReferenceType,ReferenceId,Description,CreatedAt,IsAdminAdjustment");
+        lines[1].ShouldBe($"{entryId},{walletId},{userId},100000,500000,Credit,TopUp,{referenceId},seed,2026-01-01 12:00:00,false");
+    }
+
+    [Fact]
+    public async Task Handle_WhenDescriptionContainsOnlyQuote_EscapesCsvFieldCorrectly()
+    {
+        var userId = Guid.NewGuid();
+        var entries = new List<WalletLedgerEntryDto>
+        {
+            CreateEntry(userId: userId, description: "say \"hi\"")
+        };
+        _walletQueryService
+            .ExportLedgerAsync(Arg.Any<UserId>(), Arg.Any<WalletLedgerFilter>(), false, Arg.Any<CancellationToken>())
+            .Returns(entries);
+
+        var result = await _sut.Handle(new ExportWalletLedgerQuery(userId), CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        var csv = Encoding.UTF8.GetString(result.Value.FileContent);
+        csv.ShouldContain("\"say \"\"hi\"\"\"");
+    }
+
+    [Fact]
+    public async Task Handle_WhenDescriptionContainsNewline_EscapesCsvFieldCorrectly()
+    {
+        var userId = Guid.NewGuid();
+        var entries = new List<WalletLedgerEntryDto>
+        {
+            CreateEntry(userId: userId, description: "line1\nline2")
+        };
+        _walletQueryService
+            .ExportLedgerAsync(Arg.Any<UserId>(), Arg.Any<WalletLedgerFilter>(), false, Arg.Any<CancellationToken>())
+            .Returns(entries);
+
+        var result = await _sut.Handle(new ExportWalletLedgerQuery(userId), CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        var csv = Encoding.UTF8.GetString(result.Value.FileContent);
+        csv.ShouldContain("\"line1\nline2\"");
+    }
+
+    [Fact]
+    public async Task Handle_WhenFormatIsJson_WritesIndentedJson()
+    {
+        var userId = Guid.NewGuid();
+        var entries = new List<WalletLedgerEntryDto> { CreateEntry(userId: userId) };
+        _walletQueryService
+            .ExportLedgerAsync(Arg.Any<UserId>(), Arg.Any<WalletLedgerFilter>(), false, Arg.Any<CancellationToken>())
+            .Returns(entries);
+
+        var result = await _sut.Handle(new ExportWalletLedgerQuery(userId, Format: "json"), CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        var json = Encoding.UTF8.GetString(result.Value.FileContent);
+        json.ShouldContain("\n  {");
+        result.Value.FileName.ShouldEndWith(".json");
+        result.Value.ContentType.ShouldBe("application/json");
+    }
+
+    [Fact]
+    public async Task Handle_WhenNoUserCanBeResolved_ReturnsExactUnauthorizedMessage()
+    {
+        var result = await _sut.Handle(new ExportWalletLedgerQuery(Guid.Empty), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Type.ShouldBe(ErrorType.Unauthorized);
+        result.Error.Message.ShouldBe("کاربر احراز هویت نشده است.");
+    }
 }

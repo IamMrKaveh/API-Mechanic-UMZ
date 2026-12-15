@@ -6,6 +6,7 @@ using Application.Wallet.Features.Commands.CreditWallet;
 using Application.Wallet.Features.Shared;
 using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
+using Domain.Wallet.Entities;
 using Domain.Wallet.Enums;
 using Domain.Wallet.Interfaces;
 using SharedKernel.Abstractions.Interfaces;
@@ -310,5 +311,93 @@ public class CreditWalletHandlerTests : HandlerTestBase
             .HasIdempotencyKeyAsync(Arg.Any<UserId>(), command.IdempotencyKey, Arg.Any<CancellationToken>());
         await _walletRepository.DidNotReceiveWithAnyArgs()
             .GetByUserIdForUpdateAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Handle_WhenAutoUnfreezing_LogsExactAuditDetails()
+    {
+        var adminId = Guid.NewGuid();
+        CurrentUserService.UserId.Returns(adminId);
+        CurrentUserService.IsAdmin.Returns(true);
+        var command = ValidCommand(amount: 10_000m);
+        var wallet = new WalletBuilder().WithOwnerId(UserId.From(command.UserId)).Build();
+        wallet.Freeze("initial-freeze", UserId.NewId(), TestClock.UtcNow);
+
+        _walletRepository
+            .HasIdempotencyKeyAsync(Arg.Any<UserId>(), command.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns(false);
+        _walletRepository
+            .GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(wallet);
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        await AuditService.Received(1).LogSystemEventAsync(
+            "WalletAutoUnfrozenOnAdminCredit",
+            $"کیف پول کاربر {command.UserId} در حین شارژ ادمینی به‌صورت خودکار رفع مسدودی شد. ادمین: {adminId}. علت: [ADMIN-CREDIT-AUTO-UNFREEZE].",
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WithWhitespaceDescriptionAndAdjustmentType_UsesTransactionTypeInPersistedDescription()
+    {
+        var userId = Guid.NewGuid();
+        var command = new CreditWalletCommand(
+            userId,
+            5_000m,
+            WalletTransactionType.Credit,
+            WalletReferenceType.System,
+            "ref-ws",
+            "idem-ws",
+            null,
+            "   ",
+            AdminWalletAdjustmentType.Compensation);
+        var wallet = new WalletBuilder().WithOwnerId(UserId.From(userId)).Build();
+
+        _walletRepository
+            .HasIdempotencyKeyAsync(Arg.Any<UserId>(), command.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns(false);
+        _walletRepository
+            .GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(wallet);
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        await _ledgerRepository.Received(1).AddAsync(
+            Arg.Is<WalletLedgerEntry>(e => e.Description == "Credit | [ADJUSTMENT-TYPE:Compensation]"),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WithMarkerAlreadyInDescription_DoesNotDuplicateAdjustmentMarker()
+    {
+        var userId = Guid.NewGuid();
+        var command = new CreditWalletCommand(
+            userId,
+            5_000m,
+            WalletTransactionType.Credit,
+            WalletReferenceType.System,
+            "ref-marker",
+            "idem-marker",
+            null,
+            "fix | [ADJUSTMENT-TYPE:Compensation]",
+            AdminWalletAdjustmentType.Compensation);
+        var wallet = new WalletBuilder().WithOwnerId(UserId.From(userId)).Build();
+
+        _walletRepository
+            .HasIdempotencyKeyAsync(Arg.Any<UserId>(), command.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns(false);
+        _walletRepository
+            .GetByUserIdForUpdateAsync(Arg.Any<UserId>(), Arg.Any<CancellationToken>())
+            .Returns(wallet);
+
+        var result = await _sut.Handle(command, CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        await _ledgerRepository.Received(1).AddAsync(
+            Arg.Is<WalletLedgerEntry>(e => e.Description == "fix | [ADJUSTMENT-TYPE:Compensation]"),
+            Arg.Any<CancellationToken>());
     }
 }
