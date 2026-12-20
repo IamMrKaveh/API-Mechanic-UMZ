@@ -1,4 +1,4 @@
-﻿using Application.Cache.Contracts;
+using Application.Cache.Contracts;
 using Application.Inventory.Contracts;
 using Domain.Inventory.Enums;
 using Domain.Inventory.ValueObjects;
@@ -57,7 +57,7 @@ public class InventoryReservationExpiryJobTests(PostgresContainerFixture fixture
     private IInventoryService BuildRealInventoryService()
     {
         var repository = new InventoryRepository(Context);
-        var unitOfWork = new UnitOfWork(Context, Substitute.For<ILogger<UnitOfWork>>());
+        var unitOfWork = new UnitOfWork(Context, new PostCommitActions(), Substitute.For<ILogger<UnitOfWork>>());
         return new InventoryService(
             repository,
             Substitute.For<IOrderRepository>(),

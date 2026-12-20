@@ -2,6 +2,8 @@
 
 public interface IUnitOfWork : IDisposable, IAsyncDisposable
 {
+    bool IsInTransaction { get; }
+
     Task SaveChangesAsync(CancellationToken ct = default);
 
     Task<T> ExecuteStrategyAsync<T>(

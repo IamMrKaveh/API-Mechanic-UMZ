@@ -44,6 +44,7 @@ public class PaymentReconciliationJobTests(PostgresContainerFixture fixture) : I
         provider.GetService(typeof(IUnitOfWork)).Returns(
             new UnitOfWork(
                 Context,
+                new PostCommitActions(),
                 Substitute.For<ILogger<UnitOfWork>>()));
 
         provider.GetService(typeof(IAuditService)).Returns(AuditService);

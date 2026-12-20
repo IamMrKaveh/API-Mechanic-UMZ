@@ -5,9 +5,12 @@ namespace Infrastructure.Persistence;
 
 public sealed class UnitOfWork(
     DBContext context,
+    IPostCommitActions postCommitActions,
     ILogger<UnitOfWork> logger) : IUnitOfWork
 {
     private bool disposed;
+
+    public bool IsInTransaction => context.Database.CurrentTransaction is not null;
 
     public async Task SaveChangesAsync(CancellationToken ct = default)
     {
@@ -38,6 +41,8 @@ public sealed class UnitOfWork(
 
         return await strategy.ExecuteAsync(async () =>
         {
+            postCommitActions.Clear();
+
             await using IDbContextTransaction efTransaction = await context.Database.BeginTransactionAsync(ct);
             try
             {
@@ -49,6 +54,7 @@ public sealed class UnitOfWork(
                         "Transaction rolled back because the operation reported a rejected result.");
                     await efTransaction.RollbackAsync(CancellationToken.None);
                     context.ChangeTracker.Clear();
+                    postCommitActions.Clear();
                     return result;
                 }
 
@@ -69,6 +75,8 @@ public sealed class UnitOfWork(
         Func<CancellationToken, Task<T>> operation,
         CancellationToken ct)
     {
+        var queuedBeforeOperation = postCommitActions.Count;
+
         if (!context.Database.SupportsSavepoints())
         {
             logger.LogWarning(
@@ -90,6 +98,7 @@ public sealed class UnitOfWork(
                 "Operation failed inside an ambient transaction; rolling back to savepoint {Savepoint}.",
                 savepoint);
 
+            postCommitActions.TruncateTo(queuedBeforeOperation);
             await context.Database.RollbackToSavepointAsync(savepoint, ct);
             throw;
         }

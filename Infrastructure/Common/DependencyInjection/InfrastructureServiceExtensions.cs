@@ -253,6 +253,7 @@ public static class InfrastructureServiceExtensions
             options.UseResponseCacheAutoEvict(sp);
         });
 
+        services.AddScoped<IPostCommitActions, PostCommitActions>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDatabaseConstraintClassifier, PostgresDatabaseConstraintClassifier>();
         services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();

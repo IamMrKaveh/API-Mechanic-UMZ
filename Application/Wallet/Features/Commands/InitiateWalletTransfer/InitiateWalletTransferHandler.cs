@@ -17,8 +17,8 @@ public sealed class InitiateWalletTransferHandler(
     IUserRepository userRepository,
     IWalletRepository walletRepository,
     IWalletTransferRepository transferRepository,
+    IPostCommitActions postCommitActions,
     IOtpService otpService,
-    IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider,
     IOptions<WalletTransferOptions> options,
     ICurrentUserService currentUserService)
@@ -101,25 +101,25 @@ public sealed class InitiateWalletTransferHandler(
 
             await transferRepository.AddAsync(transfer, ct);
 
-            var sendResult = await otpService.SendOtpAsync(
-                sender.PhoneNumber,
-                otpCode,
-                OtpPurpose.Login,
-                ct);
+            var senderPhone = sender.PhoneNumber;
 
-            if (sendResult.IsFailure)
+            postCommitActions.Enqueue(async token =>
             {
-                var errorMessage = sendResult.Error?.Message ?? "ارسال کد تأیید ناموفق بود.";
-                transfer.MarkFailed(errorMessage, now);
-                transferRepository.Update(transfer);
-                await unitOfWork.SaveChangesAsync(ct);
-                return ServiceResult<InitiateWalletTransferResultDto>.Failure(errorMessage);
-            }
+                var sendResult = await otpService.SendOtpAsync(
+                    senderPhone,
+                    otpCode,
+                    OtpPurpose.Login,
+                    token);
+
+                return sendResult.IsFailure
+                    ? ServiceResult.Failure(sendResult.Error)
+                    : ServiceResult.Success();
+            });
 
             return ServiceResult<InitiateWalletTransferResultDto>.Success(new InitiateWalletTransferResultDto
             {
                 TransferId = transfer.Id.Value,
-                SenderPhoneMasked = MaskPhone(sender.PhoneNumber.Value),
+                SenderPhoneMasked = MaskPhone(senderPhone.Value),
                 OtpExpiresAt = transfer.OtpExpiresAt,
                 OtpTtlSeconds = _options.OtpTtlSeconds,
                 OtpLength = _options.OtpLength

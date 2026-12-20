@@ -44,7 +44,7 @@ public sealed class WalletInactiveOwnerIntegrationTests(PostgresContainerFixture
         await Context.SaveChangesAsync();
         Context.ChangeTracker.Clear();
         DateTimeProvider.UtcNow.Returns(FixedNow);
-        var unitOfWork = new UnitOfWork(Context, Substitute.For<ILogger<UnitOfWork>>());
+        var unitOfWork = new UnitOfWork(Context, new PostCommitActions(), Substitute.For<ILogger<UnitOfWork>>());
         var currentUser = BuildCurrentUser(user.Id.Value);
         var distributedLock = BuildLock();
 

@@ -1,3 +1,4 @@
+using Infrastructure.Persistence;
 using Application.Auth.Contracts;
 using Application.Wallet.Features.Commands.InitiateWalletTransfer;
 using Application.Wallet.Features.Shared;
@@ -21,6 +22,7 @@ public sealed class InitiateWalletTransferHandlerTests : HandlerTestBase
     private readonly IWalletRepository _walletRepository = Substitute.For<IWalletRepository>();
     private readonly IWalletTransferRepository _transferRepository = Substitute.For<IWalletTransferRepository>();
     private readonly IOtpService _otpService = Substitute.For<IOtpService>();
+    private readonly IPostCommitActions _postCommitActions = new PostCommitActions();
     private readonly IOptions<WalletTransferOptions> _options = Options.Create(new WalletTransferOptions());
 
     private readonly InitiateWalletTransferHandler _sut;
@@ -33,8 +35,8 @@ public sealed class InitiateWalletTransferHandlerTests : HandlerTestBase
             .Returns(ServiceResult<bool>.Success(true));
 
         _sut = new InitiateWalletTransferHandler(
-            _userRepository, _walletRepository, _transferRepository, _otpService,
-            UnitOfWork, DateTimeProvider, _options, CurrentUserService);
+            _userRepository, _walletRepository, _transferRepository, _postCommitActions, _otpService,
+            DateTimeProvider, _options, CurrentUserService);
     }
 
     private Users BuildUser(PhoneNumber phone) =>
@@ -159,7 +161,7 @@ public sealed class InitiateWalletTransferHandlerTests : HandlerTestBase
     }
 
     [Fact]
-    public async Task Handle_WhenValidAndOtpSent_ReturnsSuccessWithTransferId()
+    public async Task Handle_WhenValid_EnqueuesOtpSendWithoutSendingBeforeCommit()
     {
         var senderId = UserId.NewId();
         CurrentUserService.UserId.Returns(senderId.Value);
@@ -182,10 +184,12 @@ public sealed class InitiateWalletTransferHandlerTests : HandlerTestBase
         result.Value.TransferId.ShouldNotBe(Guid.Empty);
         result.Value.OtpLength.ShouldBe(new WalletTransferOptions().OtpLength);
         await _transferRepository.Received(1).AddAsync(Arg.Any<WalletTransfer>(), Arg.Any<CancellationToken>());
+        _postCommitActions.Count.ShouldBe(1);
+        await _otpService.DidNotReceiveWithAnyArgs().SendOtpAsync(default!, default!, default, default);
     }
 
     [Fact]
-    public async Task Handle_WhenOtpSendFails_MarksTransferFailedAndReturnsFailure()
+    public async Task Handle_WhenOtpSendFails_KeepsTransferPendingAndSurfacesFailureOnlyAfterCommit()
     {
         var senderId = UserId.NewId();
         CurrentUserService.UserId.Returns(senderId.Value);
@@ -204,7 +208,14 @@ public sealed class InitiateWalletTransferHandlerTests : HandlerTestBase
         var result = await _sut.Handle(
             new InitiateWalletTransferCommand("09121111111", 50_000m, null), CancellationToken.None);
 
-        result.IsFailure.ShouldBeTrue();
+        result.ShouldBeSuccess();
+        _postCommitActions.Count.ShouldBe(1);
+
+        var drained = await _postCommitActions.DrainAsync();
+
+        drained.Count.ShouldBe(1);
+        drained[0].IsFailure.ShouldBeTrue();
+        drained[0].Error.Message.ShouldBe("sms provider down");
     }
 
     [Fact]

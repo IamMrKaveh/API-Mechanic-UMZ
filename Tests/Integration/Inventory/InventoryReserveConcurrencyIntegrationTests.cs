@@ -36,7 +36,7 @@ public sealed class InventoryReserveConcurrencyIntegrationTests(PostgresContaine
             var service = new InventoryService(
                 new InventoryRepository(context),
                 new OrderRepository(context),
-                new UnitOfWork(context, Substitute.For<ILogger<UnitOfWork>>()),
+                new UnitOfWork(context, new PostCommitActions(), Substitute.For<ILogger<UnitOfWork>>()),
                 AuditService,
                 DateTimeProvider);
 

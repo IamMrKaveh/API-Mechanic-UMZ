@@ -57,7 +57,7 @@ public sealed class WalletDebitConcurrencyIntegrationTests(PostgresContainerFixt
                 distributedLock,
                 DateTimeProvider,
                 currentUser);
-            var unitOfWork = new UnitOfWork(context, Substitute.For<ILogger<UnitOfWork>>());
+            var unitOfWork = new UnitOfWork(context, new PostCommitActions(), Substitute.For<ILogger<UnitOfWork>>());
 
             if (Interlocked.Increment(ref ready) == 2)
                 start.SetResult();

@@ -18,6 +18,7 @@ namespace Application.User.Features.Commands.RequestPhoneChangeOtp;
 public class RequestPhoneChangeOtpHandler(
     ICurrentUserService currentUser,
     IUserRepository userRepository,
+    IPostCommitActions postCommitActions,
     IOtpService otpService,
     IOtpRepository otpRepository,
     IUnitOfWork unitOfWork,
@@ -59,9 +60,13 @@ public class RequestPhoneChangeOtpHandler(
 
         await otpRepository.AddAsync(otp, ct);
 
-        var sendResult = await otpService.SendOtpAsync(phone, otpCode, OtpPurpose.PhoneVerification, ct);
-        if (sendResult.IsFailure)
-            return ServiceResult.Failure(sendResult.Error);
+        postCommitActions.Enqueue(async token =>
+        {
+            var sendResult = await otpService.SendOtpAsync(phone, otpCode, OtpPurpose.PhoneVerification, token);
+            return sendResult.IsFailure
+                ? ServiceResult.Failure(sendResult.Error)
+                : ServiceResult.Success();
+        });
 
         await unitOfWork.SaveChangesAsync(ct);
 

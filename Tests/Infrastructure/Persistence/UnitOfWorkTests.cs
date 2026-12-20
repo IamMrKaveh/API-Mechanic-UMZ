@@ -1,4 +1,4 @@
-﻿using Infrastructure.Persistence;
+using Infrastructure.Persistence;
 using Infrastructure.Persistence.Context;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
@@ -50,7 +50,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
         var message = OutboxMessage.Create("SampleEvent", "{}", TestClock.UtcNow);
         _context.OutboxMessages.Add(message);
 
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
 
         await sut.SaveChangesAsync();
 
@@ -63,7 +63,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task ExecuteStrategyAsync_WhenOperationSucceeds_CommitsChanges()
     {
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
         var message = OutboxMessage.Create("SampleEvent", "{}", TestClock.UtcNow);
 
         var result = await sut.ExecuteStrategyAsync(async ct =>
@@ -83,7 +83,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task ExecuteStrategyAsync_WhenOperationThrows_RollsBackChangesAndRethrows()
     {
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
         var message = OutboxMessage.Create("SampleEvent", "{}", TestClock.UtcNow);
 
         await Should.ThrowAsync<InvalidOperationException>(async () =>
@@ -102,7 +102,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task ExecuteStrategyAsync_WithActiveTransaction_JoinsTheAmbientTransaction()
     {
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
 
         await using var outer = await _context.Database.BeginTransactionAsync();
 
@@ -123,7 +123,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task ExecuteStrategyAsync_WithActiveTransactionAndFailingOperation_RollsBackToTheSavepoint()
     {
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
         var message = OutboxMessage.Create("SavepointEvent", "{}", TestClock.UtcNow);
 
         await using var outer = await _context.Database.BeginTransactionAsync();
@@ -148,7 +148,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task ExecuteTransactionAsync_WhenTheResultIsRejected_RollsBackTheChanges()
     {
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
         var message = OutboxMessage.Create("RejectedEvent", "{}", TestClock.UtcNow);
 
         var result = await sut.ExecuteTransactionAsync<string>(
@@ -170,7 +170,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task ExecuteTransactionAsync_WhenTheResultIsAccepted_CommitsTheChanges()
     {
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
         var message = OutboxMessage.Create("AcceptedEvent", "{}", TestClock.UtcNow);
 
         var result = await sut.ExecuteTransactionAsync<string>(
@@ -192,7 +192,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task SaveChangesAsync_AfterDispose_ThrowsObjectDisposedException()
     {
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
         sut.Dispose();
 
         await Should.ThrowAsync<ObjectDisposedException>(async () => await sut.SaveChangesAsync());
@@ -201,7 +201,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task ExecuteStrategyAsync_AfterDispose_ThrowsObjectDisposedException()
     {
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
         sut.Dispose();
 
         await Should.ThrowAsync<ObjectDisposedException>(async () =>
@@ -211,11 +211,104 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     [SkippableFact]
     public async Task DisposeAsync_IsIdempotent()
     {
-        var sut = new UnitOfWork(_context, _logger);
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
 
         await sut.DisposeAsync();
         await sut.DisposeAsync();
 
         await Should.ThrowAsync<ObjectDisposedException>(async () => await sut.SaveChangesAsync());
+    }
+
+    [SkippableFact]
+    public async Task IsInTransaction_ReflectsTheAmbientTransaction()
+    {
+        var sut = new UnitOfWork(_context, new PostCommitActions(), _logger);
+
+        sut.IsInTransaction.ShouldBeFalse();
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        sut.IsInTransaction.ShouldBeTrue();
+
+        await transaction.RollbackAsync();
+    }
+
+    [SkippableFact]
+    public async Task ExecuteTransactionAsync_ClearsActionsLeftOverFromAPreviousAttempt()
+    {
+        var postCommitActions = new PostCommitActions();
+        var sut = new UnitOfWork(_context, postCommitActions, _logger);
+        var stale = 0;
+
+        postCommitActions.Enqueue(_ => { stale++; return Task.FromResult(ServiceResult.Success()); });
+
+        await sut.ExecuteTransactionAsync<int>(
+            _ => Task.FromResult(1),
+            _ => true);
+
+        postCommitActions.Count.ShouldBe(0);
+        stale.ShouldBe(0);
+    }
+
+    [SkippableFact]
+    public async Task ExecuteTransactionAsync_WhenTheResultIsRejected_ClearsTheQueuedActions()
+    {
+        var postCommitActions = new PostCommitActions();
+        var sut = new UnitOfWork(_context, postCommitActions, _logger);
+        var invoked = 0;
+
+        var result = await sut.ExecuteTransactionAsync<string>(
+            _ =>
+            {
+                postCommitActions.Enqueue(_ => { invoked++; return Task.FromResult(ServiceResult.Success()); });
+                return Task.FromResult("rejected");
+            },
+            _ => false);
+
+        result.ShouldBe("rejected");
+        postCommitActions.Count.ShouldBe(0);
+        invoked.ShouldBe(0);
+    }
+
+    [SkippableFact]
+    public async Task ExecuteTransactionAsync_WhenTheResultIsAccepted_KeepsTheQueuedActionsForTheDrain()
+    {
+        var postCommitActions = new PostCommitActions();
+        var sut = new UnitOfWork(_context, postCommitActions, _logger);
+
+        await sut.ExecuteTransactionAsync<string>(
+            _ =>
+            {
+                postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+                return Task.FromResult("accepted");
+            },
+            _ => true);
+
+        postCommitActions.Count.ShouldBe(1);
+    }
+
+    [SkippableFact]
+    public async Task ExecuteTransactionAsync_InsideAmbientTransaction_DropsOnlyTheActionsOfTheRolledBackOperation()
+    {
+        var postCommitActions = new PostCommitActions();
+        var sut = new UnitOfWork(_context, postCommitActions, _logger);
+
+        await using var outer = await _context.Database.BeginTransactionAsync();
+
+        postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+        var outerCount = postCommitActions.Count;
+
+        await Should.ThrowAsync<InvalidOperationException>(async () =>
+            await sut.ExecuteTransactionAsync<int>(
+                _ =>
+                {
+                    postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+                    throw new InvalidOperationException("intentional");
+                },
+                _ => true));
+
+        postCommitActions.Count.ShouldBe(outerCount);
+
+        await outer.RollbackAsync();
     }
 }

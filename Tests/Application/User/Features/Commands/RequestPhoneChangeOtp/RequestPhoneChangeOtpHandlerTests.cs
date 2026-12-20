@@ -1,3 +1,4 @@
+using Infrastructure.Persistence;
 using Application.Auth.Contracts;
 using Application.Auth.Features.Shared;
 using Application.User.Features.Commands.RequestPhoneChangeOtp;
@@ -16,6 +17,7 @@ public class RequestPhoneChangeOtpHandlerTests : HandlerTestBase
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IOtpRepository _otpRepository = Substitute.For<IOtpRepository>();
     private readonly IOtpService _otpService = Substitute.For<IOtpService>();
+    private readonly IPostCommitActions _postCommitActions = new PostCommitActions();
     private readonly RequestPhoneChangeOtpHandler _sut;
     private readonly Guid _userGuid = Guid.NewGuid();
 
@@ -24,6 +26,7 @@ public class RequestPhoneChangeOtpHandlerTests : HandlerTestBase
         _sut = new RequestPhoneChangeOtpHandler(
             CurrentUserService,
             _userRepository,
+            _postCommitActions,
             _otpService,
             _otpRepository,
             UnitOfWork,
@@ -85,7 +88,7 @@ public class RequestPhoneChangeOtpHandlerTests : HandlerTestBase
     }
 
     [Fact]
-    public async Task Handle_WhenValid_StoresTargetBoundOtpAndSendsToTheNewNumber()
+    public async Task Handle_WhenValid_StoresTargetBoundOtpAndEnqueuesSendWithoutSendingBeforeCommit()
     {
         _userRepository.ExistsByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<UserId?>(), Arg.Any<CancellationToken>())
             .Returns(false);
@@ -98,6 +101,13 @@ public class RequestPhoneChangeOtpHandlerTests : HandlerTestBase
             Arg.Is<UserOtpAggregate>(o => IsTargetOtp(o, _userGuid)),
             Arg.Any<CancellationToken>());
 
+        _postCommitActions.Count.ShouldBe(1);
+        await _otpService.DidNotReceiveWithAnyArgs().SendOtpAsync(default!, default!, default, default);
+
+        var drained = await _postCommitActions.DrainAsync();
+
+        drained.Count.ShouldBe(1);
+        drained[0].IsSuccess.ShouldBeTrue();
         await _otpService.Received(1).SendOtpAsync(
             Arg.Is<PhoneNumber>(p => IsTargetPhoneNumber(p)),
             Arg.Any<OtpCode>(),
@@ -115,7 +125,7 @@ public class RequestPhoneChangeOtpHandlerTests : HandlerTestBase
         => phoneNumber is { Value: "09123456789" };
 
     [Fact]
-    public async Task Handle_WhenSendingFails_ReturnsFailureAndDoesNotSave()
+    public async Task Handle_WhenSendingFails_PersistsOtpAndSurfacesFailureOnlyAfterCommit()
     {
         _userRepository.ExistsByPhoneNumberAsync(Arg.Any<PhoneNumber>(), Arg.Any<UserId?>(), Arg.Any<CancellationToken>())
             .Returns(false);
@@ -124,7 +134,13 @@ public class RequestPhoneChangeOtpHandlerTests : HandlerTestBase
 
         var result = await _sut.Handle(new RequestPhoneChangeOtpCommand("09123456789"), CancellationToken.None);
 
-        result.IsSuccess.ShouldBeFalse();
-        await UnitOfWork.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+        result.ShouldBeSuccess();
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+
+        var drained = await _postCommitActions.DrainAsync();
+
+        drained.Count.ShouldBe(1);
+        drained[0].IsFailure.ShouldBeTrue();
+        drained[0].Error.Message.ShouldBe("ارسال پیامک ناموفق بود.");
     }
 }

@@ -11,6 +11,7 @@ namespace Application.Auth.Features.Commands.SendOtp;
 
 public class SendOtpHandler(
     IUnitOfWork unitOfWork,
+    IPostCommitActions postCommitActions,
     IOtpService otpService,
     IOtpRepository otpRepository,
     IUserRepository userRepository,
@@ -55,9 +56,13 @@ public class SendOtpHandler(
         var otp = UserOtp.Create(user.Id, otpCode, request.Purpose, TimeSpan.FromMinutes(options.OtpExpirationMinutes), now);
         await otpRepository.AddAsync(otp, ct);
 
-        var sendResult = await otpService.SendOtpAsync(phoneNumber, otpCode, request.Purpose, ct);
-        if (sendResult.IsFailure)
-            return ServiceResult.Failure(sendResult.Error);
+        postCommitActions.Enqueue(async token =>
+        {
+            var sendResult = await otpService.SendOtpAsync(phoneNumber, otpCode, request.Purpose, token);
+            return sendResult.IsFailure
+                ? ServiceResult.Failure(sendResult.Error)
+                : ServiceResult.Success();
+        });
 
         await unitOfWork.SaveChangesAsync(ct);
 

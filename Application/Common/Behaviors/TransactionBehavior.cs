@@ -2,6 +2,7 @@ namespace Application.Common.Behaviors;
 
 public sealed class TransactionBehavior<TRequest, TResponse>(
     IUnitOfWork unitOfWork,
+    IPostCommitActions postCommitActions,
     IAuditService auditService,
     IDatabaseConstraintClassifier databaseConstraintClassifier) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -11,25 +12,32 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
         RequestHandlerDelegate<TResponse> next,
         CancellationToken ct)
     {
+        var wasOutermost = !unitOfWork.IsInTransaction;
+
         if (request is IQuery || request is IBypassTransactionBehavior || request is IManualTransactionRequest)
-            return await next(ct);
+        {
+            var bypassResponse = await next(ct);
+            return await DrainPostCommitActionsAsync(bypassResponse, wasOutermost, ct);
+        }
 
         try
         {
-            return await unitOfWork.ExecuteTransactionAsync(async cancellationToken =>
+            var response = await unitOfWork.ExecuteTransactionAsync(async cancellationToken =>
             {
-                var response = await next(cancellationToken);
+                var result = await next(cancellationToken);
 
-                if (response is ServiceResult serviceResult && serviceResult.IsFailure)
-                    return response;
+                if (result is ServiceResult serviceResult && serviceResult.IsFailure)
+                    return result;
 
                 await unitOfWork.SaveChangesAsync(cancellationToken);
-                return response;
+                return result;
             },
             // A rejected result must not leave the writes it produced behind: the
             // transaction is rolled back so a failed command changes nothing.
             response => response is not ServiceResult failure || !failure.IsFailure,
             ct);
+
+            return await DrainPostCommitActionsAsync(response, wasOutermost, ct);
         }
 
         catch (Exception ex)
@@ -71,6 +79,34 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
                 ct);
             throw;
         }
+    }
+
+    private async Task<TResponse> DrainPostCommitActionsAsync(
+        TResponse response,
+        bool wasOutermost,
+        CancellationToken ct)
+    {
+        if (!wasOutermost)
+            return response;
+
+        if (response is ServiceResult rejected && rejected.IsFailure)
+            return response;
+
+        if (postCommitActions.Count == 0)
+            return response;
+
+        var results = await postCommitActions.DrainAsync(ct);
+
+        var failed = results.FirstOrDefault(result => result.IsFailure);
+        if (failed is null)
+            return response;
+
+        await auditService.LogSystemEventAsync(
+            "PostCommitActionFailed",
+            $"A post-commit action failed for {typeof(TRequest).Name}: {failed.Error.Message}",
+            ct);
+
+        return BuildFailure(failed.Error);
     }
 
     private static TResponse BuildFailure(Error error)

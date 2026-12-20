@@ -147,7 +147,7 @@ public sealed class CheckoutPaymentPersistenceIntegrationTests(PostgresContainer
         return new CheckoutOrderCreationService(
             new OrderRepository(context),
             new DiscountRepository(context),
-            new UnitOfWork(context, Substitute.For<ILogger<UnitOfWork>>()),
+            new UnitOfWork(context, new PostCommitActions(), Substitute.For<ILogger<UnitOfWork>>()),
             DateTimeProvider);
     }
 
@@ -160,7 +160,7 @@ public sealed class CheckoutPaymentPersistenceIntegrationTests(PostgresContainer
         var currentUser = Substitute.For<ICurrentUserService>();
         currentUser.FrontendBaseUrl.Returns("https://shop.example.com");
         DateTimeProvider.UtcNow.Returns(new DateTime(2026, 12, 6, 10, 0, 0, DateTimeKind.Utc));
-        unitOfWork = new UnitOfWork(context, Substitute.For<ILogger<UnitOfWork>>());
+        unitOfWork = new UnitOfWork(context, new PostCommitActions(), Substitute.For<ILogger<UnitOfWork>>());
 
         return new PaymentService(
             new PaymentRepository(context),

@@ -119,7 +119,7 @@ public sealed class WalletDebitRequestExpiryJobTests(PostgresContainerFixture fi
             new ReleaseWalletReservationCommand(user.Id.Value, request.ReservationId.Value),
             CancellationToken.None);
         released.IsSuccess.ShouldBeTrue();
-        await new UnitOfWork(Context, Substitute.For<ILogger<UnitOfWork>>()).SaveChangesAsync();
+        await new UnitOfWork(Context, new PostCommitActions(), Substitute.For<ILogger<UnitOfWork>>()).SaveChangesAsync();
         Context.ChangeTracker.Clear();
 
         await RunJobOnceAsync();
@@ -227,7 +227,7 @@ public sealed class WalletDebitRequestExpiryJobTests(PostgresContainerFixture fi
         provider.GetService(typeof(IDistributedLock)).Returns(_distributedLock);
         provider.GetService(typeof(IAuditService)).Returns(AuditService);
         provider.GetService(typeof(IUnitOfWork)).Returns(_ =>
-            new UnitOfWork(Context, Substitute.For<ILogger<UnitOfWork>>()));
+            new UnitOfWork(Context, new PostCommitActions(), Substitute.For<ILogger<UnitOfWork>>()));
 
         return new WalletDebitRequestExpiryJob(
             scopeFactory,

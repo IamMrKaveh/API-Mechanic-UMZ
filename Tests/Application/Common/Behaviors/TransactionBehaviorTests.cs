@@ -1,3 +1,4 @@
+using Infrastructure.Persistence;
 using Application.Audit.Contracts;
 using Application.Common.Behaviors;
 using Application.Common.Interfaces;
@@ -11,6 +12,7 @@ namespace Tests.Application.Common.Behaviors;
 public class TransactionBehaviorTests : HandlerTestBase
 {
     private readonly IDatabaseConstraintClassifier _classifier = Substitute.For<IDatabaseConstraintClassifier>();
+    private readonly IPostCommitActions _postCommitActions = new PostCommitActions();
 
     private void ConfigureUnitOfWorkPassThrough<TResp>()
     {
@@ -29,7 +31,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     [Fact]
     public async Task Handle_WhenRequestIsQuery_BypassesTransactionAndCallsNext()
     {
-        var sut = new TransactionBehavior<TestQuery, ServiceResult<string>>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<TestQuery, ServiceResult<string>>(UnitOfWork, _postCommitActions, AuditService, _classifier);
         var invoked = false;
 
         var result = await sut.Handle(
@@ -49,7 +51,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     [Fact]
     public async Task Handle_WhenRequestBypassesTransactionBehavior_CallsNextWithoutSaving()
     {
-        var sut = new TransactionBehavior<BypassCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<BypassCommand, ServiceResult>(UnitOfWork, _postCommitActions, AuditService, _classifier);
 
         var result = await sut.Handle(
             new BypassCommand(),
@@ -63,7 +65,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     [Fact]
     public async Task Handle_WhenRequestIsManualTransaction_CallsNextWithoutSaving()
     {
-        var sut = new TransactionBehavior<ManualCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<ManualCommand, ServiceResult>(UnitOfWork, _postCommitActions, AuditService, _classifier);
 
         var result = await sut.Handle(
             new ManualCommand(),
@@ -78,7 +80,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     public async Task Handle_WhenHandlerReturnsSuccess_CallsSaveChangesOnce()
     {
         ConfigureUnitOfWorkPassThrough<ServiceResult>();
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, _postCommitActions, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommand(),
@@ -93,7 +95,7 @@ public class TransactionBehaviorTests : HandlerTestBase
     public async Task Handle_WhenHandlerReturnsFailure_DoesNotCallSaveChanges()
     {
         ConfigureUnitOfWorkPassThrough<ServiceResult>();
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, _postCommitActions, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommand(),
@@ -115,7 +117,7 @@ public class TransactionBehaviorTests : HandlerTestBase
         _classifier.Classify(Arg.Any<Exception>())
             .Returns(new DatabaseConstraintViolation(DatabaseConstraintViolationKind.UniqueViolation, "IX_test"));
 
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, _postCommitActions, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommand(),
@@ -142,7 +144,7 @@ public class TransactionBehaviorTests : HandlerTestBase
         _classifier.Classify(Arg.Any<Exception>())
             .Returns(new DatabaseConstraintViolation(DatabaseConstraintViolationKind.UniqueViolation, "IX_test"));
 
-        var sut = new TransactionBehavior<MappedUniqueCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<MappedUniqueCommand, ServiceResult>(UnitOfWork, _postCommitActions, AuditService, _classifier);
 
         var result = await sut.Handle(
             new MappedUniqueCommand(),
@@ -164,7 +166,7 @@ public class TransactionBehaviorTests : HandlerTestBase
         _classifier.Classify(Arg.Any<Exception>())
             .Returns(new DatabaseConstraintViolation(DatabaseConstraintViolationKind.ForeignKeyViolation, "FK_test"));
 
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, _postCommitActions, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommand(),
@@ -188,7 +190,7 @@ public class TransactionBehaviorTests : HandlerTestBase
         UnitOfWork.SaveChangesAsync(Arg.Any<CancellationToken>())
             .Returns<Task>(_ => Task.FromException(new InvalidOperationException("boom")));
 
-        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(UnitOfWork, _postCommitActions, AuditService, _classifier);
 
         await Should.ThrowAsync<InvalidOperationException>(async () =>
             await sut.Handle(
@@ -213,7 +215,7 @@ public class TransactionBehaviorTests : HandlerTestBase
         _classifier.Classify(Arg.Any<Exception>())
             .Returns(new DatabaseConstraintViolation(DatabaseConstraintViolationKind.UniqueViolation, "IX_test"));
 
-        var sut = new TransactionBehavior<StandardCommandT, ServiceResult<string>>(UnitOfWork, AuditService, _classifier);
+        var sut = new TransactionBehavior<StandardCommandT, ServiceResult<string>>(UnitOfWork, _postCommitActions, AuditService, _classifier);
 
         var result = await sut.Handle(
             new StandardCommandT(),
@@ -222,6 +224,139 @@ public class TransactionBehaviorTests : HandlerTestBase
 
         result.ShouldFailWith(ErrorCode.UniqueViolation);
         result.Error.Type.ShouldBe(ErrorType.Conflict);
+    }
+
+    [Fact]
+    public async Task Handle_WhenOutermostAndPostCommitActionFails_ReturnsFailureWithActionMessageAndLogs()
+    {
+        ConfigureUnitOfWorkPassThrough<ServiceResult>();
+        UnitOfWork.IsInTransaction.Returns(false);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        var result = await sut.Handle(
+            new StandardCommand(),
+            _ =>
+            {
+                _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Failure("sms provider down")));
+                return Task.FromResult(ServiceResult.Success());
+            },
+            CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Message.ShouldBe("sms provider down");
+        _postCommitActions.Count.ShouldBe(0);
+        await AuditService.Received(1).LogSystemEventAsync(
+            "PostCommitActionFailed",
+            Arg.Any<string>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenOutermostAndPostCommitActionSucceeds_ReturnsHandlerResponse()
+    {
+        ConfigureUnitOfWorkPassThrough<ServiceResult>();
+        UnitOfWork.IsInTransaction.Returns(false);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        var result = await sut.Handle(
+            new StandardCommand(),
+            _ =>
+            {
+                _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+                return Task.FromResult(ServiceResult.Success());
+            },
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        _postCommitActions.Count.ShouldBe(0);
+        await AuditService.DidNotReceive().LogSystemEventAsync(
+            "PostCommitActionFailed",
+            Arg.Any<string>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_WhenNested_LeavesTheQueueToTheOuterCall()
+    {
+        ConfigureUnitOfWorkPassThrough<ServiceResult>();
+        UnitOfWork.IsInTransaction.Returns(true);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        var result = await sut.Handle(
+            new StandardCommand(),
+            _ =>
+            {
+                _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Failure("sms provider down")));
+                return Task.FromResult(ServiceResult.Success());
+            },
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        _postCommitActions.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Handle_WhenHandlerReturnsFailure_DoesNotDrainPostCommitActions()
+    {
+        ConfigureUnitOfWorkPassThrough<ServiceResult>();
+        UnitOfWork.IsInTransaction.Returns(false);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        var result = await sut.Handle(
+            new StandardCommand(),
+            _ =>
+            {
+                _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+                return Task.FromResult(ServiceResult.Failure(Error.Validation("bad")));
+            },
+            CancellationToken.None);
+
+        result.ShouldFailWith(ErrorCode.Validation);
+        _postCommitActions.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Handle_WhenRequestBypassesTransactionBehavior_DrainsPostCommitActionsWhenOutermost()
+    {
+        UnitOfWork.IsInTransaction.Returns(false);
+        var sut = new TransactionBehavior<BypassCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        var result = await sut.Handle(
+            new BypassCommand(),
+            _ =>
+            {
+                _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+                return Task.FromResult(ServiceResult.Success());
+            },
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        _postCommitActions.Count.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Handle_WhenRequestBypassesTransactionBehaviorAndActionFails_ReturnsFailure()
+    {
+        UnitOfWork.IsInTransaction.Returns(false);
+        var sut = new TransactionBehavior<BypassCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        var result = await sut.Handle(
+            new BypassCommand(),
+            _ =>
+            {
+                _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Failure("sms provider down")));
+                return Task.FromResult(ServiceResult.Success());
+            },
+            CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Message.ShouldBe("sms provider down");
     }
 
     public sealed record StandardCommand : IRequest<ServiceResult>;
