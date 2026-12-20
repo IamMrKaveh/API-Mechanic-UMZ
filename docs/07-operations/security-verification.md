@@ -150,6 +150,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/security/verify-secu
 |---|---|---|
 | کلید JWT لو‌رفته | `Jwt:Key` متفاوت از الگوی `Breaking\d+Bad` | SEC-01 |
 | Pepper OTP | `Auth:OtpPepper` با حداقل ۱۶ کاراکتر | SEC-08 |
+| کد ثابت OTP | `Auth:TestOtpCode` باید خالی باشد (در غیر این صورت کد ثابت ساخته و پیامک ارسال نمی‌شود) | SEC-08 |
 | AllowedHosts | بدون `*` (لیست دامنه‌ها) | SEC-20 |
 | IP ادمین | `Security:AdminIpWhitelist` غیرخالی | SEC-05 |
 | Originهای مجاز | `Security:AllowedOrigins` غیرخالی و بدون wildcard | SEC-11/SEC-12 |

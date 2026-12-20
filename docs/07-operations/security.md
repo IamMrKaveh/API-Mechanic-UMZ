@@ -56,6 +56,7 @@ OTP و سشن‌های کاربر موضوع سند آینده `03-modules/ident
 5. `FeatureManagement__Payment.Callback.IpWhitelistRequired=true` و `Zarinpal:AllowedIps` غیرخالی (۰۶).
 6. `Auth:OtpPepper` با حداقل ۱۶ کاراکتر و رد کلید JWT لو‌رفته (۰۸/۰۱).
 7. `AllowedHosts` بدون `*` (۲۰).
+8. `Auth:TestOtpCode` باید در Production خالی باشد؛ مقدار داشتن آن کد ثابت می‌سازد و ارسال پیامک را حذف می‌کند.
 
 هشدار (بدون توقف): پر بودن `InitialAdmin:PhoneNumbers` در Production و روشن بودن `Swagger:Enabled`.
 

@@ -76,8 +76,11 @@
 `User.RegisterByPhone` ساخته می‌شود (ایمیل موقت و بدون رمز) و اگر شماره در `InitialAdmin:PhoneNumbers`
 باشد `PromoteToAdmin` می‌گیرد. سپس `IOtpService.ValidateRateLimitAsync` تعداد OTPهای ساخته‌شده در
 پنجره را می‌سنجد (پیش‌فرض `MaxOtpPerWindow = 3` در `OtpRateLimitWindowMinutes = 10`)؛ در ادامه کد
-۶ رقمی تولید، هش SHA256 ذخیره و رویداد `OtpGeneratedEvent` صادر می‌شود؛ ارسال پیامک از طریق
-`ISmsService.SendOtpSMSAsync` (پیاده‌سازی Kavenegar) و سپس `SaveChangesAsync` انجام می‌شود.
+۶ رقمی تولید، هش SHA256 ذخیره و رویداد `OtpGeneratedEvent` صادر می‌شود؛ سپس `SaveChangesAsync` انجام
+می‌شود و ارسال پیامک از طریق `ISmsService.SendOtpSMSAsync` (پیاده‌سازی Kavenegar) **بعد از commit** و
+در قالب یک post-commit action (`IPostCommitActions`) انجام می‌شود تا پیامک پیش از پایدارشدن ردیف OTP
+یا در retry تراکنش دوباره ارسال نشود. اگر ارسال پیامک پس از commit شکست بخورد، پاسخ failure
+برمی‌گردد، اما ردیف OTP ذخیره‌شده باقی می‌ماند و در پنجره rate limit شمرده می‌شود.
 اعتبار OTP در این Handler **۲ دقیقه** هاردکد شده است.
 
 **`VerifyOtp`** — آخرین OTP فعال کاربر (`GetLatestActiveByUserIdAsync`) بارگذاری و با

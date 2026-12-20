@@ -5,6 +5,64 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.1] - 2026-12-20
+
+Security-hardening release for the audit items on OTP delivery, wallet
+reservation expiry coverage, inventory rollback and production
+configuration. Paired with frontend 5.2.x.
+
+### Fixed
+
+- **`Auth:TestOtpCode` was accepted in Production** (`663a2a7e`):
+  `ValidateProductionHardening` did not check the key, so a deployment
+  that set it replaced the random OTP with a fixed code and skipped SMS
+  delivery entirely. Production startup now fails when the key has a
+  value; the key stays allowed in non-production environments.
+- **OTP SMS was sent before the transaction committed** (`3d63b077`):
+  `SendOtpHandler`, `RequestPhoneChangeOtpHandler` and
+  `InitiateWalletTransferHandler` called `OtpService.SendOtpAsync`
+  directly inside the handler, so the SMS could be delivered before the
+  OTP row was durable and could be sent twice when the Npgsql execution
+  strategy retried the operation. Delivery now runs through a scoped
+  post-commit action queue that `TransactionBehavior` drains only for the
+  outermost call, after commit. **Behaviour change:** if the SMS fails
+  after commit, the endpoint returns a failure while the OTP row stays
+  persisted and counts against the rate-limit window.
+- **Inventory rollback stopped at the first mismatched variant**
+  (`28ba4313`): `InventoryService.RollbackReservationsAsync` returned on
+  the first `Inventory.ReservationMismatch`, leaving every other variant
+  of the same reference reserved forever. The loop now marks the
+  mismatched variant for review, logs a warning, continues with the rest
+  and saves once; the result is a failure when at least one mismatch
+  occurred. Save failures are now logged as errors instead of being
+  swallowed.
+
+### Removed
+
+- **Dead `Payment.Callback.SignatureRequired` feature flag** (`36acf46f`):
+  no code read it, so it advertised a webhook signature check that never
+  existed. The flag, its `FeatureFlags` constant, its entry in
+  `FeatureFlags.All` and the key in the base `appsettings.json` and
+  `.env.example` are gone. The real webhook defence is unchanged: the
+  single-use callback nonce, server-side verification against the
+  expected amount, and the gateway IP allow-list.
+
+### Added
+
+- **End-to-end wallet reservation expiry coverage** (`06c3922e`): the
+  expiry job now runs against a real mediator and PostgreSQL, proving an
+  expired reservation becomes `Released` with the available balance
+  restored, and locking the intentional behaviour that a reservation
+  without `ExpiresAt` (a withdrawal hold) stays `Active`.
+- **Inventory rollback coverage**: an integration test rolls back one
+  reference across two variants and asserts both reservations are
+  released and persisted in the ledger; unit tests cover the
+  continue-on-mismatch path and the save-failure error log.
+- **Production startup boot tests**: the committed
+  `appsettings.Production.json` plus a secret-only environment fails
+  startup, a complete environment boots, and `Auth:TestOtpCode` in the
+  environment is rejected.
+
 ## [5.2.0] - 2026-12-15
 
 Paired with frontend 5.2.0. Test-and-bugfix release: the full backend
