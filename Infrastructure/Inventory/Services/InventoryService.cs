@@ -213,6 +213,8 @@ public sealed class InventoryService(
     {
         var inventories = await GetInventoriesByReferenceAsync(referenceNumber, ct);
 
+        ServiceResult? mismatch = null;
+
         foreach (var inventory in inventories)
         {
             var reservedQty = inventory.GetOutstandingReservationQuantity(referenceNumber);
@@ -221,27 +223,35 @@ public sealed class InventoryService(
             var quantity = StockQuantity.Create(reservedQty);
             var result = inventory.ReleaseReservation(quantity, referenceNumber, dateTimeProvider.UtcNow, "آزادسازی خودکار رزرو");
 
-            if (result.IsFailure && result.Error.Code == "Inventory.ReservationMismatch")
+            if (result.IsSuccess)
+            {
+                inventoryRepository.Update(inventory);
+                continue;
+            }
+
+            if (result.Error.Code == "Inventory.ReservationMismatch")
             {
                 inventory.MarkReservationReviewRequired(referenceNumber, dateTimeProvider.UtcNow, result.Error.Message);
                 inventoryRepository.Update(inventory);
                 await auditService.LogWarningAsync(
                     $"Reservation reference {referenceNumber} requires manual review: {result.Error.Message}", ct);
-                await unitOfWork.SaveChangesAsync(ct);
-                return ServiceResult.Failure(result.Error);
+                mismatch ??= result;
+                continue;
             }
 
-            if (result.IsSuccess)
-                inventoryRepository.Update(inventory);
+            await auditService.LogWarningAsync(
+                $"Failed to release reservation of reference {referenceNumber}: {result.Error.Message}", ct);
         }
 
         try
         {
             await unitOfWork.SaveChangesAsync(ct);
-            return ServiceResult.Success();
+            return mismatch is null ? ServiceResult.Success() : ServiceResult.Failure(mismatch.Error);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            await auditService.LogErrorAsync(
+                $"Failed to save rollback of reservations for reference {referenceNumber}: {ex.Message}", ct);
             return ServiceResult.Failure("خطا در آزادسازی رزروها.");
         }
     }

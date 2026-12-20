@@ -264,6 +264,32 @@ public class InventoryServiceTests : HandlerTestBase
     }
 
     [Fact]
+    public async Task RollbackReservationsAsync_WhenFirstVariantMismatches_StillReleasesTheSecondVariant()
+    {
+        var mismatched = NewInventory(stock: 10);
+        mismatched.ReserveStock(StockQuantity.Create(4), "ORDER-MIXED", TestClock.UtcNow);
+        mismatched.ReservedQuantity.GetType().GetProperty("Value")!.SetValue(mismatched.ReservedQuantity, 1);
+
+        var healthy = NewInventory(stock: 10);
+        healthy.ReserveStock(StockQuantity.Create(3), "ORDER-MIXED", TestClock.UtcNow);
+
+        _inventoryRepository.GetByReferenceNumberAsync("ORDER-MIXED", Arg.Any<CancellationToken>())
+            .Returns([mismatched, healthy]);
+
+        var result = await _sut.RollbackReservationsAsync("ORDER-MIXED", CancellationToken.None);
+
+        result.ShouldFailWith("Inventory.ReservationMismatch");
+        mismatched.ReservedQuantity.Value.ShouldBe(1);
+        mismatched.LedgerEntries.Count(entry => entry.EventType == StockEventType.ReservationReviewRequired).ShouldBe(1);
+        healthy.ReservedQuantity.Value.ShouldBe(0);
+        healthy.AvailableQuantity.ShouldBe(10);
+        healthy.LedgerEntries.Count(entry => entry.EventType == StockEventType.ReservationRelease).ShouldBe(1);
+        _inventoryRepository.Received(1).Update(mismatched);
+        _inventoryRepository.Received(1).Update(healthy);
+        await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task RollbackReservationsAsync_WhenNoReservations_DoesNothingButSaves()
     {
         _inventoryRepository.GetByReferenceNumberAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
@@ -277,7 +303,7 @@ public class InventoryServiceTests : HandlerTestBase
     }
 
     [Fact]
-    public async Task RollbackReservationsAsync_WhenSaveFails_ReturnsFailure()
+    public async Task RollbackReservationsAsync_WhenSaveFails_ReturnsFailureAndLogsError()
     {
         _inventoryRepository.GetByReferenceNumberAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns([]);
@@ -287,6 +313,9 @@ public class InventoryServiceTests : HandlerTestBase
         var result = await _sut.RollbackReservationsAsync("REF", CancellationToken.None);
 
         result.ShouldFailWith(ErrorCode.Failure);
+        await AuditService.Received(1).LogErrorAsync(
+            Arg.Is<string>(message => message!.Contains("REF") && message.Contains("db down")),
+            Arg.Any<CancellationToken>());
     }
 }
 
