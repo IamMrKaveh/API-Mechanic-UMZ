@@ -469,6 +469,45 @@ public class ConfigurationValidationExtensionTests
     }
 
     [Fact]
+    public void ValidateRequiredConfiguration_ProductionWithTestOtpCode_Throws()
+    {
+        var values = ProductionConfig();
+        values["Auth:TestOtpCode"] = "123456";
+        var builder = BuildBuilder(values, Environments.Production);
+
+        var ex = Should.Throw<InvalidOperationException>(() =>
+            builder.ValidateRequiredConfiguration());
+
+        ex.Message.ShouldContain("Auth:TestOtpCode");
+        ex.Message.ShouldContain("non-production");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ValidateRequiredConfiguration_ProductionWithoutTestOtpCode_Passes(string? testOtpCode)
+    {
+        var values = ProductionConfig();
+        if (testOtpCode is not null)
+            values["Auth:TestOtpCode"] = testOtpCode;
+
+        var builder = BuildBuilder(values, Environments.Production);
+
+        Should.NotThrow(() => builder.ValidateRequiredConfiguration());
+    }
+
+    [Fact]
+    public void ValidateRequiredConfiguration_DevelopmentWithTestOtpCode_Passes()
+    {
+        var values = ValidConfig();
+        values["Auth:TestOtpCode"] = "123456";
+        var builder = BuildBuilder(values);
+
+        Should.NotThrow(() => builder.ValidateRequiredConfiguration());
+    }
+
+    [Fact]
     public void ValidateRequiredConfiguration_WithEncryptionEnabledButNoKey_Throws()
     {
         var values = ValidConfig();

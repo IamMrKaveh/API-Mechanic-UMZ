@@ -157,6 +157,15 @@ public static class ConfigurationValidationExtension
                 "Set Auth__OtpPepper from the secret store.");
         }
 
+        var testOtpCode = configuration["Auth:TestOtpCode"];
+        if (!string.IsNullOrWhiteSpace(testOtpCode))
+        {
+            problems.Add(
+                "Auth:TestOtpCode must not be configured in Production: it replaces the random OTP with a fixed code " +
+                "and skips SMS delivery, so anyone can log in with it. Auth:TestOtpCode is only allowed in " +
+                "non-production environments; unset Auth__TestOtpCode.");
+        }
+
         // SEC-20: AllowedHosts="*" allows Host header injection.
         var allowedHosts = configuration["AllowedHosts"];
         if (string.IsNullOrWhiteSpace(allowedHosts)
