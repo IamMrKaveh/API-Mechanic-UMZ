@@ -53,7 +53,7 @@
 | NoOp (Null Object) | پیاده‌سازی بی‌اثر جایگزین وقتی سرویس بیرونی خاموش است؛ هرگز خطا نمی‌دهد | `NoOpCacheService`, `NoOpDistributedLock`, `NoOpSearchService` | [04-integrations/cache-redis.md](../04-integrations/cache-redis.md) |
 | Circuit Breaker | قطع مدار پس از خطاهای پیاپی و تلاش مجدد پس از مهلت؛ هم Polly روی HttpClient و هم کلاس دستی | `ElasticsearchCircuitBreaker`؛ سیاست‌های `AddTransientHttpErrorPolicy` | [04-integrations/elasticsearch.md](../04-integrations/elasticsearch.md) |
 | DLQ (Dead Letter Queue) | جدول صف مرده عملیات ایندکس‌گذاری ناموفق Elasticsearch | `FailedElasticOperations`, `ElasticDeadLetterQueue` | [04-integrations/elasticsearch.md](../04-integrations/elasticsearch.md) |
-| Feature Flag | کلیدهای `FeatureManagement` در appsettings (۶ فلگ) که رفتار امنیتی/Saga را سوییچ می‌کنند | `FeatureFlags.PaymentCallbackSignatureRequired` | [01-getting-started/configuration.md](../01-getting-started/configuration.md) |
+| Feature Flag | کلیدهای `FeatureManagement` در appsettings (۵ فلگ) که رفتار امنیتی/Saga را سوییچ می‌کنند | `FeatureFlags.PaymentCallbackIpWhitelistRequired` | [01-getting-started/configuration.md](../01-getting-started/configuration.md) |
 | Health Check | چک آماده‌باش سرویس‌ها با تگ‌های `ready`/`critical` و Endpointهای `/health/*` | `RedisCacheHealthCheck`, `ZarinPalHealthCheck` | [02-architecture/cross-cutting.md](../02-architecture/cross-cutting.md) |
 | Chaos Engineering | تزریق تصادفی تأخیر/۵۰۳ در محیط غیرتولیدی با `ChaosEngineeringMiddleware` | `ChaosOptions` | [02-architecture/cross-cutting.md](../02-architecture/cross-cutting.md) |
 | Nonce | مقدار تصادفی تک‌مصرف برای اعتبارسنجی بازگشت/وب‌هوک پرداخت | `PaymentCallbackNonceService` | [04-integrations/payment-gateways.md](../04-integrations/payment-gateways.md) |

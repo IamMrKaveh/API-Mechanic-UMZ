@@ -91,8 +91,8 @@ Domain Eventها (۱۰): `PaymentInitiatedEvent`, `PaymentSucceededEvent`, `Paym
    `ProcessWebhookHandler` → `PaymentService.ProcessWebhookAsync(authority, status, nonce)` با دو لایه امنیت:
    - `WebhookIpWhitelistMiddleware` با فهرست `"Zarinpal:AllowedIps"`؛ اعمال آن **فقط** وقتی فلگ
      `FeatureFlags.PaymentCallbackIpWhitelistRequired` روشن باشد، وگرنه فقط هشدار لاگ می‌شود (رد = ۴۰۳).
-   - اعتبارسنجی nonce؛ اعمال **فقط** با فلگ `FeatureFlags.PaymentCallbackSignatureRequired` و مقایسه
-     زمان‌ثابت به‌همراه مصرف اتمیک (get-delete در Redis).
+   - اعتبارسنجی nonce؛ همیشه و بدون فلگ اجرا می‌شود (مقایسه زمان‌ثابت به‌همراه مصرف اتمیک
+     get-delete در Redis) و در صورت عدم تطابق وب‌هوک رد می‌شود.
    با `status == "OK"` همان مسیر تأیید کامل اجرا می‌شود و در غیر آن اگر تراکنش `Pending` باشد
    `MarkAsFailed($"Webhook status: {status}")` صدا زده می‌شود.
 5. **انقضا** — `PaymentCleanupJob` هر ۵ دقیقه با قفل توزیع‌شده، تراکنش‌های قدیمی‌تر از ۲۰ دقیقه را با

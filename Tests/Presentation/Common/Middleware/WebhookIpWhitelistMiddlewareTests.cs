@@ -122,12 +122,10 @@ public class WebhookIpWhitelistMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_IpFlagDisabledWhileSignatureFlagEnabled_CallsNext()
+    public async Task InvokeAsync_IpFlagDisabled_CallsNext()
     {
         _features.IsEnabledAsync(FeatureFlags.PaymentCallbackIpWhitelistRequired)
             .Returns(false);
-        _features.IsEnabledAsync(FeatureFlags.PaymentCallbackSignatureRequired)
-            .Returns(true);
         var called = false;
         var sut = BuildSut(_ => { called = true; return Task.CompletedTask; });
 
@@ -135,6 +133,5 @@ public class WebhookIpWhitelistMiddlewareTests
 
         called.ShouldBeTrue();
         await _features.Received(1).IsEnabledAsync(FeatureFlags.PaymentCallbackIpWhitelistRequired);
-        await _features.DidNotReceive().IsEnabledAsync(FeatureFlags.PaymentCallbackSignatureRequired);
     }
 }

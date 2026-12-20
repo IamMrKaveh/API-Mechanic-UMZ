@@ -47,15 +47,18 @@ public class SecurityConfigurationInvariantsTests
     }
 
     [Fact]
-    public void PaymentWebhookFlags_ArePresentAndSignatureIsRequired()
+    public void PaymentWebhookFlags_DeclareIpWhitelistAndCarryNoDeadSignatureFlag()
     {
-        var signatureRequired = SecurityInvariantHelpers.GetBoolean(
-            Settings, "FeatureManagement", "Payment.Callback.SignatureRequired");
-        signatureRequired.ShouldBeTrue("the callback nonce must always be validated (SEC-06)");
+        var section = SecurityInvariantHelpers.GetSection(Settings, "FeatureManagement");
+
+        SecurityInvariantHelpers
+            .TryGetProperty(section, "Payment.Callback.SignatureRequired", out _)
+            .ShouldBeFalse(
+                "no code reads Payment.Callback.SignatureRequired; the callback nonce is always validated (SEC-06), " +
+                "so the flag must not pretend that signature verification is switchable");
 
         // The flag exists for every deployment so production can turn it on
         // (ValidateProductionHardening enforces it in Production).
-        var section = SecurityInvariantHelpers.GetSection(Settings, "FeatureManagement");
         SecurityInvariantHelpers
             .TryGetProperty(section, "Payment.Callback.IpWhitelistRequired", out _)
             .ShouldBeTrue("FeatureManagement:Payment.Callback.IpWhitelistRequired must be declared in appsettings.json");

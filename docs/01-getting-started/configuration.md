@@ -57,7 +57,6 @@
 |---|---|---|
 | رشته‌های اتصال | `DefaultConnection`، `PoolerConnection`، `DirectConnection`، `MigrationConnection` (لوکال) | همان کلیدها به سرویس ابری (Supabase Pooler/Direct) |
 | `Swagger:Enabled` | `true` | `false` |
-| `Payment.Callback.SignatureRequired` | — | `true` |
 | `Zarinpal:UseSandbox` | فقط با Opt-in صریح می‌توان `true` گذاشت | اجباراً `false`؛ نبود کلید یا Merchant نامعتبر/GUID صفر و آدرس Sandbox نیز رد می‌شود (PAY-01) |
 | `Storage:AuditArchive:Provider` | `FileSystem` | `S3` |
 | `Serilog:WriteTo` | موجود (اما بی‌اثر — see Serilog) | — |
@@ -114,14 +113,13 @@
 
 ### فلگ‌های FeatureManagement
 
-هر ۶ فلگ در `appsettings.json` به‌صورت پیش‌فرض `false` هستند (به‌جز تغییرات فایل Production):
+هر ۵ فلگ در `appsettings.json` به‌صورت پیش‌فرض `false` هستند (به‌جز تغییرات فایل Production):
 
 | فلگ | توضیح |
 |---|---|
 | `AdminWallet.LedgerV2Enabled` | در فایل Production حذف شده است |
 | `Idempotency.DistributedLock.Enabled` | قفل توزیع‌شده برای idempotency |
-| `Payment.Callback.SignatureRequired` | در Production روشن |
-| `Payment.Callback.IpWhitelistRequired` | — |
+| `Payment.Callback.IpWhitelistRequired` | در Production اجباراً روشن |
 | `Saga.AutoRefundOnCommitFailure` | — |
 | `Storage.PresignedUrl.Enabled` | — |
 

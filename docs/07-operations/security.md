@@ -121,4 +121,4 @@ Hook ابتدا فایل‌های محیطی (`.env`، `appsettings.Production.j
 - گزارش ممیزی و وضعیت فازها: [SECURITY-AUDIT-REPORT.md](../../SECURITY-AUDIT-REPORT.md)
 - جریان‌های OTP، JWT و سشن کاربر: `03-modules/identity/auth-security.md` (فاز بعدی داکیومنت‌سازی)
 - تنظیمات مرتبط (`Security`، `SecurityHeaders`، `Webhook`): [01-getting-started/configuration.md](../01-getting-started/configuration.md)
-- نکات انتشار امن (`SignatureRequired`، TLS): [deployment.md](deployment.md)
+- نکات انتشار امن (IP درگاه، TLS): [deployment.md](deployment.md)

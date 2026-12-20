@@ -19,7 +19,6 @@ public class ConfigurationValidationExtensionTests
         ["Storage:BucketName"] = "bucket",
         ["Storage:AccessKey"] = "key",
         ["Storage:SecretKey"] = "secret",
-        [$"FeatureManagement:{FeatureFlags.PaymentCallbackSignatureRequired}"] = "true",
         [$"FeatureManagement:{FeatureFlags.PaymentCallbackIpWhitelistRequired}"] = "false",
         [$"FeatureManagement:{FeatureFlags.IdempotencyDistributedLockEnabled}"] = "false",
         [$"FeatureManagement:{FeatureFlags.SagaAutoRefundOnCommitFailure}"] = "false",

@@ -115,9 +115,10 @@
 | رخداد امنیتی | عدم تطابق → ثبت `PaymentCallbackNonceMismatch`؛ نبود/مصرف‌شده → لاگ هشدار |
 
 TTL در `PaymentService` برابر ۳۰ دقیقه (`NonceTtl`) است و آدرس بازگشت به شکل
-`{FrontendBaseUrl}/payment/callback?paymentId={id:N}&nonce={nonce}` ساخته می‌شود. اعمال اجباری
-اعتبارسنجی در وب‌هوک پشت فلگ `FeatureFlags.PaymentCallbackSignatureRequired` است — جزئیات بیزینسی و
-فلگ‌ها در [03-modules/payments.md](../03-modules/payments.md) و
+`{FrontendBaseUrl}/payment/callback?paymentId={id:N}&nonce={nonce}` ساخته می‌شود. اعتبارسنجی nonce در
+وب‌هوک همیشه و بدون هیچ فلگی اجرا می‌شود؛ دفاع وب‌هوک در عمل سه لایه است: nonce تک‌مصرف، تأیید
+سمت سرور با مبلغ مورد انتظار (`VerifyAsync`) و فهرست IP درگاه (`WebhookIpWhitelistMiddleware`). جزئیات
+بیزینسی در [03-modules/payments.md](../03-modules/payments.md) و
 [07-operations/security.md](../07-operations/security.md).
 
 ## Health Check

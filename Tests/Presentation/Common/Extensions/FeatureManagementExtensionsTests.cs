@@ -22,7 +22,7 @@ public class FeatureManagementExtensionsTests
 
         var manager = services.BuildServiceProvider().GetRequiredService<IFeatureManager>();
 
-        (await manager.IsEnabledAsync(FeatureFlags.PaymentCallbackSignatureRequired)).ShouldBeTrue();
+        (await manager.IsEnabledAsync(FeatureFlags.PaymentCallbackIpWhitelistRequired)).ShouldBeTrue();
         (await manager.IsEnabledAsync(FeatureFlags.StoragePresignedUrlEnabled)).ShouldBeTrue();
     }
 
