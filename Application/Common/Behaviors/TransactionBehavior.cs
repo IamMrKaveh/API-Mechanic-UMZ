@@ -12,13 +12,30 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
         RequestHandlerDelegate<TResponse> next,
         CancellationToken ct)
     {
-        var wasOutermost = !unitOfWork.IsInTransaction;
         var mark = postCommitActions.Mark();
+        var wasOutermost = !unitOfWork.IsInTransaction;
 
         if (request is IQuery || request is IBypassTransactionBehavior || request is IManualTransactionRequest)
         {
-            var bypassResponse = await next(ct);
-            return await DrainPostCommitActionsAsync(bypassResponse, wasOutermost, mark, ct);
+            try
+            {
+                var bypassResponse = await next(ct);
+
+                if (bypassResponse is ServiceResult rejected && rejected.IsFailure)
+                {
+                    postCommitActions.TruncateTo(mark);
+                    return bypassResponse;
+                }
+
+                return wasOutermost
+                    ? await DrainPostCommitActionsAsync(bypassResponse, mark, ct)
+                    : bypassResponse;
+            }
+            catch
+            {
+                postCommitActions.TruncateTo(mark);
+                throw;
+            }
         }
 
         try
@@ -38,11 +55,22 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
             response => response is not ServiceResult failure || !failure.IsFailure,
             ct);
 
-            return await DrainPostCommitActionsAsync(response, wasOutermost, mark, ct);
+            if (response is ServiceResult rejectedResponse && rejectedResponse.IsFailure)
+            {
+                postCommitActions.TruncateTo(mark);
+                return response;
+            }
+
+            return wasOutermost
+                ? await DrainPostCommitActionsAsync(response, mark, ct)
+                : response;
         }
 
         catch (Exception ex)
         {
+            if (wasOutermost)
+                postCommitActions.TruncateTo(mark);
+
             // Constraint classification is delegated to Infrastructure so this
             // behavior stays provider-agnostic (no EF Core/Npgsql types here).
             var violation = databaseConstraintClassifier.Classify(ex);
@@ -84,16 +112,9 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
 
     private async Task<TResponse> DrainPostCommitActionsAsync(
         TResponse response,
-        bool wasOutermost,
         int mark,
         CancellationToken ct)
     {
-        if (!wasOutermost)
-            return response;
-
-        if (response is ServiceResult rejected && rejected.IsFailure)
-            return response;
-
         if (postCommitActions.Count <= mark)
             return response;
 

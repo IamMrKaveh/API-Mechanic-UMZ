@@ -305,6 +305,7 @@ public class TransactionBehaviorTests : HandlerTestBase
         UnitOfWork.IsInTransaction.Returns(false);
         var sut = new TransactionBehavior<StandardCommand, ServiceResult>(
             UnitOfWork, _postCommitActions, AuditService, _classifier);
+        var mark = _postCommitActions.Mark();
 
         var result = await sut.Handle(
             new StandardCommand(),
@@ -316,7 +317,109 @@ public class TransactionBehaviorTests : HandlerTestBase
             CancellationToken.None);
 
         result.ShouldFailWith(ErrorCode.Validation);
-        _postCommitActions.Count.ShouldBe(1);
+        _postCommitActions.Count.ShouldBe(mark);
+    }
+
+    [Fact]
+    public async Task Handle_WhenHandlerReturnsFailureAndOuterActionsExist_KeepsOnlyTheOuterActions()
+    {
+        ConfigureUnitOfWorkPassThrough<ServiceResult>();
+        UnitOfWork.IsInTransaction.Returns(false);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+        var mark = _postCommitActions.Mark();
+
+        var result = await sut.Handle(
+            new StandardCommand(),
+            _ =>
+            {
+                _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+                return Task.FromResult(ServiceResult.Failure(Error.Validation("bad")));
+            },
+            CancellationToken.None);
+
+        result.ShouldFailWith(ErrorCode.Validation);
+        _postCommitActions.Count.ShouldBe(mark);
+    }
+
+    [Fact]
+    public async Task Handle_WhenBypassHandlerThrows_RestoresTheQueueToTheMarkAndRethrows()
+    {
+        UnitOfWork.IsInTransaction.Returns(false);
+        var sut = new TransactionBehavior<BypassCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+        var mark = _postCommitActions.Mark();
+
+        await Should.ThrowAsync<InvalidOperationException>(async () =>
+            await sut.Handle(
+                new BypassCommand(),
+                _ =>
+                {
+                    _postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+                    throw new InvalidOperationException("boom");
+                },
+                CancellationToken.None));
+
+        _postCommitActions.Count.ShouldBe(mark);
+    }
+
+    [Fact]
+    public async Task Handle_WhenOutermost_DrainsOnlyTheActionsQueuedAfterTheMark()
+    {
+        ConfigureUnitOfWorkPassThrough<ServiceResult>();
+        UnitOfWork.IsInTransaction.Returns(false);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        var outer = 0;
+        var inner = 0;
+        _postCommitActions.Enqueue(_ => { outer++; return Task.FromResult(ServiceResult.Success()); });
+        var mark = _postCommitActions.Mark();
+
+        var result = await sut.Handle(
+            new StandardCommand(),
+            _ =>
+            {
+                _postCommitActions.Enqueue(_ => { inner++; return Task.FromResult(ServiceResult.Success()); });
+                return Task.FromResult(ServiceResult.Success());
+            },
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        inner.ShouldBe(1);
+        outer.ShouldBe(0);
+        _postCommitActions.Count.ShouldBe(mark);
+    }
+
+    [Fact]
+    public async Task Handle_WhenNestedAndOuterActionExists_LeavesEveryActionToTheOuterCall()
+    {
+        ConfigureUnitOfWorkPassThrough<ServiceResult>();
+        UnitOfWork.IsInTransaction.Returns(true);
+        var sut = new TransactionBehavior<StandardCommand, ServiceResult>(
+            UnitOfWork, _postCommitActions, AuditService, _classifier);
+
+        var outer = 0;
+        var inner = 0;
+        _postCommitActions.Enqueue(_ => { outer++; return Task.FromResult(ServiceResult.Success()); });
+
+        var result = await sut.Handle(
+            new StandardCommand(),
+            _ =>
+            {
+                _postCommitActions.Enqueue(_ => { inner++; return Task.FromResult(ServiceResult.Success()); });
+                return Task.FromResult(ServiceResult.Success());
+            },
+            CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        inner.ShouldBe(0);
+        outer.ShouldBe(0);
+        _postCommitActions.Count.ShouldBe(2);
     }
 
     [Fact]
