@@ -2,6 +2,7 @@ using Infrastructure.Persistence;
 using Infrastructure.Persistence.Context;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Hosting;
 using SharedKernel.Abstractions.Interfaces;
 
@@ -237,17 +238,53 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
     public async Task ExecuteTransactionAsync_ClearsActionsLeftOverFromAPreviousAttempt()
     {
         var postCommitActions = new PostCommitActions();
-        var sut = new UnitOfWork(_context, postCommitActions, _logger);
-        var stale = 0;
+        var sut = new UnitOfWork(
+            _context,
+            postCommitActions,
+            _logger,
+            _ => new RetryOnceExecutionStrategy());
 
-        postCommitActions.Enqueue(_ => { stale++; return Task.FromResult(ServiceResult.Success()); });
+        var attempts = 0;
+        var firstAttemptActionRan = 0;
+        var secondAttemptActionRan = 0;
 
-        await sut.ExecuteTransactionAsync<int>(
-            _ => Task.FromResult(1),
+        var result = await sut.ExecuteTransactionAsync<int>(
+            _ =>
+            {
+                attempts++;
+
+                if (attempts == 1)
+                {
+                    postCommitActions.Enqueue(_ =>
+                    {
+                        firstAttemptActionRan++;
+                        return Task.FromResult(ServiceResult.Success());
+                    });
+
+                    throw new TransientTestException("transient");
+                }
+
+                postCommitActions.Enqueue(_ =>
+                {
+                    secondAttemptActionRan++;
+                    return Task.FromResult(ServiceResult.Success());
+                });
+
+                return Task.FromResult(1);
+            },
             _ => true);
 
+        result.ShouldBe(1);
+        attempts.ShouldBe(2);
+
         postCommitActions.Count.ShouldBe(1);
-        stale.ShouldBe(0);
+
+        var drained = await postCommitActions.DrainAsync(0);
+
+        drained.Count.ShouldBe(1);
+        drained[0].IsSuccess.ShouldBeTrue();
+        secondAttemptActionRan.ShouldBe(1);
+        firstAttemptActionRan.ShouldBe(0);
     }
 
     [SkippableFact]
@@ -358,5 +395,34 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
 
         postCommitActions.Count.ShouldBe(outerMark);
         outer.ShouldBe(0);
+    }
+
+    private sealed class TransientTestException(string message) : Exception(message);
+
+    private sealed class RetryOnceExecutionStrategy : IExecutionStrategy
+    {
+        public bool RetriesOnFailure => true;
+
+        public TResult Execute<TState, TResult>(
+            TState state,
+            Func<DbContext, TState, TResult> operation,
+            Func<DbContext, TState, ExecutionResult<TResult>>? verifySucceeded)
+            => throw new NotSupportedException();
+
+        public async Task<TResult> ExecuteAsync<TState, TResult>(
+            TState state,
+            Func<DbContext, TState, CancellationToken, Task<TResult>> operation,
+            Func<DbContext, TState, CancellationToken, Task<ExecutionResult<TResult>>>? verifySucceeded,
+            CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                return await operation(null!, state, cancellationToken);
+            }
+            catch (TransientTestException)
+            {
+                return await operation(null!, state, cancellationToken);
+            }
+        }
     }
 }

@@ -6,7 +6,8 @@ namespace Infrastructure.Persistence;
 public sealed class UnitOfWork(
     DBContext context,
     IPostCommitActions postCommitActions,
-    ILogger<UnitOfWork> logger) : IUnitOfWork
+    ILogger<UnitOfWork> logger,
+    Func<DBContext, IExecutionStrategy>? executionStrategyFactory = null) : IUnitOfWork
 {
     private bool disposed;
 
@@ -37,7 +38,7 @@ public sealed class UnitOfWork(
             return await ExecuteInSavepointAsync(operation, shouldCommit, ct);
         }
 
-        var strategy = context.Database.CreateExecutionStrategy();
+        var strategy = executionStrategyFactory?.Invoke(context) ?? context.Database.CreateExecutionStrategy();
         var mark = postCommitActions.Mark();
 
         return await strategy.ExecuteAsync(async () =>
