@@ -5,12 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.2.2] - 2026-12-21
 
-Security-hardening work for the audit items on OTP delivery, wallet
+Security-hardening release for the audit items on OTP delivery, wallet
 reservation expiry coverage, inventory rollback and production
-configuration. Paired with frontend 5.2.x. The `v5.2.1` tag on `origin`
-still points at the earlier commit; retagging is a human decision.
+configuration. Paired with frontend 5.2.x. Full backend suite green on
+Podman Postgres: 12,294 passed, 0 failed, 0 skipped; release build with
+`-warnaserror` clean and `dotnet list package --vulnerable` empty.
 
 ### Fixed
 
@@ -100,6 +101,11 @@ still points at the earlier commit; retagging is a human decision.
 - **`ProductionStartupBootTests` renamed to
   `ProductionConfigurationGateTests`**: the class and its methods claimed
   to boot the host while only running `ValidateRequiredConfiguration`.
+- **CI gate restored**: `Microsoft.Bcl.Cryptography` is pinned to 10.0.16
+  (GHSA-jhxf-6qff-p2jg is fixed there) in the three projects that pulled
+  10.0.2 transitively, and the eight test assertions that dereferenced a
+  maybe-null value were made null-safe. `dotnet build -c Release
+  -warnaserror` is warning-free and the vulnerability audit is clean.
 
 ## [5.2.0] - 2026-12-15
 
