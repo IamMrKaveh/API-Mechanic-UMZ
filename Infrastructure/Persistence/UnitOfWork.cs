@@ -34,7 +34,7 @@ public sealed class UnitOfWork(
         {
             // A transaction is already running: the operation joins it through a
             // savepoint, so a failure inside it rolls back only its own writes.
-            return await ExecuteInSavepointAsync(operation, ct);
+            return await ExecuteInSavepointAsync(operation, shouldCommit, ct);
         }
 
         var strategy = context.Database.CreateExecutionStrategy();
@@ -75,6 +75,7 @@ public sealed class UnitOfWork(
 
     private async Task<T> ExecuteInSavepointAsync<T>(
         Func<CancellationToken, Task<T>> operation,
+        Func<T, bool> shouldCommit,
         CancellationToken ct)
     {
         var mark = postCommitActions.Mark();
@@ -82,8 +83,22 @@ public sealed class UnitOfWork(
         if (!context.Database.SupportsSavepoints())
         {
             logger.LogWarning(
-                "The ambient transaction does not support savepoints; the operation joins it directly.");
-            return await operation(ct);
+                "The ambient transaction does not support savepoints; the operation joins it directly, so a rejected result cannot be rolled back and only its queued post-commit actions are dropped.");
+
+            try
+            {
+                var directResult = await operation(ct);
+
+                if (!shouldCommit(directResult))
+                    postCommitActions.TruncateTo(mark);
+
+                return directResult;
+            }
+            catch
+            {
+                postCommitActions.TruncateTo(mark);
+                throw;
+            }
         }
 
         var savepoint = $"sp_{Guid.NewGuid():N}";
@@ -92,7 +107,18 @@ public sealed class UnitOfWork(
 
         try
         {
-            return await operation(ct);
+            var result = await operation(ct);
+
+            if (shouldCommit(result))
+                return result;
+
+            logger.LogWarning(
+                "Operation reported a rejected result inside an ambient transaction; rolling back to savepoint {Savepoint}.",
+                savepoint);
+
+            await context.Database.RollbackToSavepointAsync(savepoint, ct);
+            postCommitActions.TruncateTo(mark);
+            return result;
         }
         catch
         {

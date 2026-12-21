@@ -311,4 +311,52 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
 
         await outer.RollbackAsync();
     }
+
+    [SkippableFact]
+    public async Task ExecuteTransactionAsync_InsideAmbientTransaction_WhenTheResultIsRejected_RollsBackToTheSavepoint()
+    {
+        var postCommitActions = new PostCommitActions();
+        var sut = new UnitOfWork(_context, postCommitActions, _logger);
+        var message = OutboxMessage.Create("RejectedSavepointEvent", "{}", TestClock.UtcNow);
+
+        await using var outer = await _context.Database.BeginTransactionAsync();
+
+        postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+        var outerCount = postCommitActions.Count;
+
+        var result = await sut.ExecuteTransactionAsync<string>(
+            async ct =>
+            {
+                _context.OutboxMessages.Add(message);
+                await _context.SaveChangesAsync(ct);
+                postCommitActions.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+                return "rejected";
+            },
+            _ => false);
+
+        result.ShouldBe("rejected");
+        postCommitActions.Count.ShouldBe(outerCount);
+
+        await using var verifyContext = CreateFreshContext();
+        var persisted = await verifyContext.OutboxMessages.FirstOrDefaultAsync(m => m.Id == message.Id);
+        persisted.ShouldBeNull();
+
+        await outer.RollbackAsync();
+    }
+
+    [SkippableFact]
+    public async Task ExecuteTransactionAsync_KeepsActionsQueuedBeforeTheTransaction()
+    {
+        var postCommitActions = new PostCommitActions();
+        var sut = new UnitOfWork(_context, postCommitActions, _logger);
+        var outer = 0;
+
+        postCommitActions.Enqueue(_ => { outer++; return Task.FromResult(ServiceResult.Success()); });
+        var outerMark = postCommitActions.Mark();
+
+        await sut.ExecuteTransactionAsync<int>(_ => Task.FromResult(1), _ => true);
+
+        postCommitActions.Count.ShouldBe(outerMark);
+        outer.ShouldBe(0);
+    }
 }
