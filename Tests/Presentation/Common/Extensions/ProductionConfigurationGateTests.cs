@@ -6,7 +6,7 @@ using Tests.Security;
 
 namespace Tests.Presentation.Common.Extensions;
 
-public class ProductionStartupBootTests
+public class ProductionConfigurationGateTests
 {
     private static WebApplicationBuilder BuildProductionBuilder(IDictionary<string, string?> overrides)
     {
@@ -42,11 +42,12 @@ public class ProductionStartupBootTests
         values["Security:AdminIpWhitelist:0"] = "10.0.0.10";
         values["Security:AllowedOrigins:0"] = "https://app.example.com";
         values["AllowedHosts"] = "api.example.com";
+        values["ReverseProxy:TrustedProxies:0"] = "10.0.0.5";
         return values;
     }
 
     [Fact]
-    public void ProductionStartup_WithoutHardeningEnvironmentValues_FailsWithConfigurationError()
+    public void ProductionConfiguration_WithoutHardeningEnvironmentValues_FailsWithConfigurationError()
     {
         var builder = BuildProductionBuilder(SecretEnvironment());
 
@@ -57,7 +58,7 @@ public class ProductionStartupBootTests
     }
 
     [Fact]
-    public void ProductionStartup_WithCompleteEnvironmentValues_Boots()
+    public void ProductionConfiguration_WithCompleteEnvironmentValues_PassesValidation()
     {
         var builder = BuildProductionBuilder(CompleteProductionEnvironment());
 
@@ -65,7 +66,7 @@ public class ProductionStartupBootTests
     }
 
     [Fact]
-    public void ProductionStartup_WithTestOtpCodeInEnvironment_FailsWithConfigurationError()
+    public void ProductionConfiguration_WithTestOtpCodeInEnvironment_FailsWithConfigurationError()
     {
         var values = CompleteProductionEnvironment();
         values["Auth:TestOtpCode"] = "123456";
@@ -74,5 +75,28 @@ public class ProductionStartupBootTests
         var ex = Should.Throw<InvalidOperationException>(() => builder.ValidateRequiredConfiguration());
 
         ex.Message.ShouldContain("Auth:TestOtpCode");
+    }
+
+    [Fact]
+    public void ProductionConfiguration_WithoutAnyReverseProxyStance_FailsWithConfigurationError()
+    {
+        var values = CompleteProductionEnvironment();
+        values.Remove("ReverseProxy:TrustedProxies:0");
+        var builder = BuildProductionBuilder(values);
+
+        var ex = Should.Throw<InvalidOperationException>(() => builder.ValidateRequiredConfiguration());
+
+        ex.Message.ShouldContain("ReverseProxy:DirectlyExposed");
+    }
+
+    [Fact]
+    public void ProductionConfiguration_WithDirectlyExposed_PassesValidation()
+    {
+        var values = CompleteProductionEnvironment();
+        values.Remove("ReverseProxy:TrustedProxies:0");
+        values["ReverseProxy:DirectlyExposed"] = "true";
+        var builder = BuildProductionBuilder(values);
+
+        Should.NotThrow(() => builder.ValidateRequiredConfiguration());
     }
 }
