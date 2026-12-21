@@ -38,10 +38,11 @@ public sealed class UnitOfWork(
         }
 
         var strategy = context.Database.CreateExecutionStrategy();
+        var mark = postCommitActions.Mark();
 
         return await strategy.ExecuteAsync(async () =>
         {
-            postCommitActions.Clear();
+            postCommitActions.TruncateTo(mark);
 
             await using IDbContextTransaction efTransaction = await context.Database.BeginTransactionAsync(ct);
             try
@@ -52,9 +53,9 @@ public sealed class UnitOfWork(
                 {
                     logger.LogWarning(
                         "Transaction rolled back because the operation reported a rejected result.");
+                    postCommitActions.TruncateTo(mark);
                     await efTransaction.RollbackAsync(CancellationToken.None);
                     context.ChangeTracker.Clear();
-                    postCommitActions.Clear();
                     return result;
                 }
 
@@ -64,6 +65,7 @@ public sealed class UnitOfWork(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Transaction rolled back due to exception.");
+                postCommitActions.TruncateTo(mark);
                 await efTransaction.RollbackAsync(CancellationToken.None);
                 context.ChangeTracker.Clear();
                 throw;
@@ -75,7 +77,7 @@ public sealed class UnitOfWork(
         Func<CancellationToken, Task<T>> operation,
         CancellationToken ct)
     {
-        var queuedBeforeOperation = postCommitActions.Count;
+        var mark = postCommitActions.Mark();
 
         if (!context.Database.SupportsSavepoints())
         {
@@ -98,8 +100,8 @@ public sealed class UnitOfWork(
                 "Operation failed inside an ambient transaction; rolling back to savepoint {Savepoint}.",
                 savepoint);
 
-            postCommitActions.TruncateTo(queuedBeforeOperation);
             await context.Database.RollbackToSavepointAsync(savepoint, ct);
+            postCommitActions.TruncateTo(mark);
             throw;
         }
     }

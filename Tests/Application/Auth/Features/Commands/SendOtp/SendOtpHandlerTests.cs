@@ -168,7 +168,7 @@ public class SendOtpHandlerTests : HandlerTestBase
         var result = await _sut.Handle(command, CancellationToken.None);
         result.ShouldBeSuccess();
 
-        var drained = await _postCommitActions.DrainAsync();
+        var drained = await _postCommitActions.DrainAsync(0);
 
         drained.Count.ShouldBe(1);
         drained[0].IsSuccess.ShouldBeTrue();
@@ -242,7 +242,7 @@ public class SendOtpHandlerTests : HandlerTestBase
         var result = await sut.Handle(new SendOtpCommand("09123456789", OtpPurpose.Login), CancellationToken.None);
 
         result.ShouldBeSuccess();
-        await _postCommitActions.DrainAsync();
+        await _postCommitActions.DrainAsync(0);
         await _otpService.Received(1).SendOtpAsync(
             Arg.Any<PhoneNumber>(),
             Arg.Is<OtpCode>(c => c!.Value == "123456"),
@@ -271,7 +271,7 @@ public class SendOtpHandlerTests : HandlerTestBase
         result.ShouldBeSuccess();
         await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 
-        var drained = await _postCommitActions.DrainAsync();
+        var drained = await _postCommitActions.DrainAsync(0);
 
         drained.Count.ShouldBe(1);
         drained[0].IsFailure.ShouldBeTrue();

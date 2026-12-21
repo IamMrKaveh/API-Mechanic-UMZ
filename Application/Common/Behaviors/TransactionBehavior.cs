@@ -13,11 +13,12 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
         CancellationToken ct)
     {
         var wasOutermost = !unitOfWork.IsInTransaction;
+        var mark = postCommitActions.Mark();
 
         if (request is IQuery || request is IBypassTransactionBehavior || request is IManualTransactionRequest)
         {
             var bypassResponse = await next(ct);
-            return await DrainPostCommitActionsAsync(bypassResponse, wasOutermost, ct);
+            return await DrainPostCommitActionsAsync(bypassResponse, wasOutermost, mark, ct);
         }
 
         try
@@ -37,7 +38,7 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
             response => response is not ServiceResult failure || !failure.IsFailure,
             ct);
 
-            return await DrainPostCommitActionsAsync(response, wasOutermost, ct);
+            return await DrainPostCommitActionsAsync(response, wasOutermost, mark, ct);
         }
 
         catch (Exception ex)
@@ -84,6 +85,7 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
     private async Task<TResponse> DrainPostCommitActionsAsync(
         TResponse response,
         bool wasOutermost,
+        int mark,
         CancellationToken ct)
     {
         if (!wasOutermost)
@@ -92,10 +94,10 @@ public sealed class TransactionBehavior<TRequest, TResponse>(
         if (response is ServiceResult rejected && rejected.IsFailure)
             return response;
 
-        if (postCommitActions.Count == 0)
+        if (postCommitActions.Count <= mark)
             return response;
 
-        var results = await postCommitActions.DrainAsync(ct);
+        var results = await postCommitActions.DrainAsync(mark, ct);
 
         var failed = results.FirstOrDefault(result => result.IsFailure);
         if (failed is null)

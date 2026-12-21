@@ -104,7 +104,7 @@ public class RequestPhoneChangeOtpHandlerTests : HandlerTestBase
         _postCommitActions.Count.ShouldBe(1);
         await _otpService.DidNotReceiveWithAnyArgs().SendOtpAsync(default!, default!, default, default);
 
-        var drained = await _postCommitActions.DrainAsync();
+        var drained = await _postCommitActions.DrainAsync(0);
 
         drained.Count.ShouldBe(1);
         drained[0].IsSuccess.ShouldBeTrue();
@@ -137,7 +137,7 @@ public class RequestPhoneChangeOtpHandlerTests : HandlerTestBase
         result.ShouldBeSuccess();
         await UnitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
 
-        var drained = await _postCommitActions.DrainAsync();
+        var drained = await _postCommitActions.DrainAsync(0);
 
         drained.Count.ShouldBe(1);
         drained[0].IsFailure.ShouldBeTrue();

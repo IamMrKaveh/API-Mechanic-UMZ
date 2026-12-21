@@ -24,6 +24,18 @@ public class PostCommitActionsTests
     }
 
     [Fact]
+    public void Mark_ReturnsTheCurrentQueueLength()
+    {
+        var sut = new PostCommitActions();
+
+        sut.Mark().ShouldBe(0);
+
+        sut.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
+
+        sut.Mark().ShouldBe(1);
+    }
+
+    [Fact]
     public async Task DrainAsync_RunsEveryActionOnceAndEmptiesTheQueue()
     {
         var sut = new PostCommitActions();
@@ -33,7 +45,7 @@ public class PostCommitActionsTests
         sut.Enqueue(_ => { first++; return Task.FromResult(ServiceResult.Success()); });
         sut.Enqueue(_ => { second++; return Task.FromResult(ServiceResult.Success()); });
 
-        var results = await sut.DrainAsync();
+        var results = await sut.DrainAsync(0);
 
         results.Count.ShouldBe(2);
         results.ShouldAllBe(r => r.IsSuccess);
@@ -41,7 +53,7 @@ public class PostCommitActionsTests
         second.ShouldBe(1);
         sut.Count.ShouldBe(0);
 
-        await sut.DrainAsync();
+        await sut.DrainAsync(0);
 
         first.ShouldBe(1);
         second.ShouldBe(1);
@@ -54,7 +66,7 @@ public class PostCommitActionsTests
         sut.Enqueue(_ => Task.FromResult(ServiceResult.Success()));
         sut.Enqueue(_ => Task.FromResult(ServiceResult.Failure("sms down")));
 
-        var results = await sut.DrainAsync();
+        var results = await sut.DrainAsync(0);
 
         results.Count.ShouldBe(2);
         results[0].IsSuccess.ShouldBeTrue();
@@ -63,28 +75,64 @@ public class PostCommitActionsTests
     }
 
     [Fact]
-    public async Task DrainAsync_ClearsTheQueueEvenWhenAnActionThrows()
+    public async Task DrainAsync_WhenAnActionThrows_TurnsItIntoFailureAndRunsTheRest()
     {
-        var sut = new PostCommitActions();
+        var auditService = Substitute.For<IAuditService>();
+        var provider = new ServiceCollection()
+            .AddSingleton(auditService)
+            .BuildServiceProvider();
+        var sut = new PostCommitActions(provider);
+        var later = 0;
+
         sut.Enqueue(_ => throw new InvalidOperationException("boom"));
+        sut.Enqueue(_ => { later++; return Task.FromResult(ServiceResult.Success()); });
 
-        await Should.ThrowAsync<InvalidOperationException>(async () => await sut.DrainAsync());
+        var results = await sut.DrainAsync(0);
 
+        results.Count.ShouldBe(2);
+        results[0].IsFailure.ShouldBeTrue();
+        results[0].Error.Message.ShouldBe("boom");
+        results[1].IsSuccess.ShouldBeTrue();
+        later.ShouldBe(1);
         sut.Count.ShouldBe(0);
+
+        await auditService.Received(1).LogSystemEventAsync(
+            "PostCommitActionException",
+            Arg.Is<string>(details => details != null && details.Contains("InvalidOperationException")),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Clear_RemovesEveryQueuedActionWithoutRunningIt()
+    public async Task DrainAsync_FromMark_RunsOnlyTheActionsQueuedAfterTheMark()
+    {
+        var sut = new PostCommitActions();
+        var outer = 0;
+        var inner = 0;
+
+        sut.Enqueue(_ => { outer++; return Task.FromResult(ServiceResult.Success()); });
+        var mark = sut.Mark();
+        sut.Enqueue(_ => { inner++; return Task.FromResult(ServiceResult.Success()); });
+
+        var results = await sut.DrainAsync(mark);
+
+        results.Count.ShouldBe(1);
+        inner.ShouldBe(1);
+        outer.ShouldBe(0);
+        sut.Count.ShouldBe(mark);
+    }
+
+    [Fact]
+    public async Task DrainAsync_WithMarkAtOrAboveQueueLength_RunsNothing()
     {
         var sut = new PostCommitActions();
         var invoked = 0;
         sut.Enqueue(_ => { invoked++; return Task.FromResult(ServiceResult.Success()); });
 
-        sut.Clear();
+        var results = await sut.DrainAsync(5);
 
-        sut.Count.ShouldBe(0);
-        await sut.DrainAsync();
+        results.ShouldBeEmpty();
         invoked.ShouldBe(0);
+        sut.Count.ShouldBe(1);
     }
 
     [Fact]
@@ -95,7 +143,7 @@ public class PostCommitActionsTests
         var dropped = 0;
 
         sut.Enqueue(_ => { kept++; return Task.FromResult(ServiceResult.Success()); });
-        var checkpoint = sut.Count;
+        var checkpoint = sut.Mark();
         sut.Enqueue(_ => { dropped++; return Task.FromResult(ServiceResult.Success()); });
         sut.Enqueue(_ => { dropped++; return Task.FromResult(ServiceResult.Success()); });
 

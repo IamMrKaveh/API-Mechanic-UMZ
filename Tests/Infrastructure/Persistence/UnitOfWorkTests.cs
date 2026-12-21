@@ -246,7 +246,7 @@ public class UnitOfWorkTests(PostgresContainerFixture fixture) : IAsyncLifetime
             _ => Task.FromResult(1),
             _ => true);
 
-        postCommitActions.Count.ShouldBe(0);
+        postCommitActions.Count.ShouldBe(1);
         stale.ShouldBe(0);
     }
 

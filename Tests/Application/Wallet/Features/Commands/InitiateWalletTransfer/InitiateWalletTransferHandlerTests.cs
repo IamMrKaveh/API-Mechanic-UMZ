@@ -211,7 +211,7 @@ public sealed class InitiateWalletTransferHandlerTests : HandlerTestBase
         result.ShouldBeSuccess();
         _postCommitActions.Count.ShouldBe(1);
 
-        var drained = await _postCommitActions.DrainAsync();
+        var drained = await _postCommitActions.DrainAsync(0);
 
         drained.Count.ShouldBe(1);
         drained[0].IsFailure.ShouldBeTrue();
