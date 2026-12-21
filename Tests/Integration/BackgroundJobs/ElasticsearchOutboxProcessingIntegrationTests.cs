@@ -111,7 +111,7 @@ public sealed class ElasticsearchOutboxProcessingIntegrationTests(PostgresContai
         await using var verify = Fixture.CreateContext();
         var persisted = await verify.ElasticsearchOutboxMessages.SingleAsync(m => m.Id == message.Id);
         persisted.IsPoisoned.ShouldBeTrue();
-        persisted.Error.ShouldContain("Exceeded max retries");
+        persisted.Error!.ShouldContain("Exceeded max retries");
     }
 
     [SkippableFact]

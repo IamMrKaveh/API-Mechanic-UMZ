@@ -89,7 +89,7 @@ public class NotificationPreferencesControllerTests
         objectResult.StatusCode.ShouldBe(StatusCodes.Status200OK);
         await _mediator.Received(1).Send(
             Arg.Is<UpdateNotificationPreferencesCommand>(c =>
-                c.DisabledTypeNames.SequenceEqual(new[] { "Promotion", "Newsletter" })),
+                c != null && c.DisabledTypeNames.SequenceEqual(new[] { "Promotion", "Newsletter" })),
             Arg.Any<CancellationToken>());
     }
 

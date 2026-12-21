@@ -391,7 +391,8 @@ public class AttributeTypeTests
 
         sut.UpdateValue(added.Id, "crimson", "Crimson", null, 0, true, updatedAtBefore!.Value.AddMinutes(1));
 
-        sut.UpdatedAt.Value.ShouldBeGreaterThan(updatedAtBefore!.Value);
+        sut.UpdatedAt.ShouldNotBeNull();
+        sut.UpdatedAt!.Value.ShouldBeGreaterThan(updatedAtBefore!.Value);
     }
 
     [Fact]

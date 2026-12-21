@@ -48,7 +48,7 @@ public sealed class AuditCsvExportEndToEndTests(PostgresContainerFixture fixture
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var data = document.RootElement.GetProperty("data");
         data.GetProperty("contentType").GetString().ShouldBe("text/csv");
-        data.GetProperty("fileName").GetString().ShouldContain(".csv");
+        data.GetProperty("fileName").GetString()!.ShouldContain(".csv");
 
         var csv = Encoding.UTF8.GetString(Convert.FromBase64String(data.GetProperty("fileContent").GetString()!));
         csv.ShouldContain("Id,UserId,EventType,Action,IpAddress,EntityType,EntityId,CreatedAt");

@@ -366,7 +366,7 @@ public class CreditWalletHandlerTests : HandlerTestBase
 
         result.ShouldBeSuccess();
         await _ledgerRepository.Received(1).AddAsync(
-            Arg.Is<WalletLedgerEntry>(e => e.Description == "Credit | [ADJUSTMENT-TYPE:Compensation]"),
+            Arg.Is<WalletLedgerEntry>(e => e != null && e.Description == "Credit | [ADJUSTMENT-TYPE:Compensation]"),
             Arg.Any<CancellationToken>());
     }
 
@@ -397,7 +397,7 @@ public class CreditWalletHandlerTests : HandlerTestBase
 
         result.ShouldBeSuccess();
         await _ledgerRepository.Received(1).AddAsync(
-            Arg.Is<WalletLedgerEntry>(e => e.Description == "fix | [ADJUSTMENT-TYPE:Compensation]"),
+            Arg.Is<WalletLedgerEntry>(e => e != null && e.Description == "fix | [ADJUSTMENT-TYPE:Compensation]"),
             Arg.Any<CancellationToken>());
     }
 }

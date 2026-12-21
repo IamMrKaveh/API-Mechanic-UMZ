@@ -322,7 +322,7 @@ public sealed class ConfirmWalletTransferHandlerTests : HandlerTestBase
         result.Value.RecipientDisplayName.ShouldBe(recipient.FullName!.ToString());
         await AuditService.Received(1).LogSecurityEventAsync(
             "WalletTransferCompleted",
-            Arg.Is<string>(s => s.Contains("50,000")),
+            Arg.Is<string>(s => s != null && s.Contains("50,000")),
             IpAddress.Unknown,
             fromUser,
             Arg.Any<CancellationToken>());
@@ -385,7 +385,7 @@ public sealed class ConfirmWalletTransferHandlerTests : HandlerTestBase
         result.ShouldFailWithType(ErrorType.Conflict);
         await AuditService.Received(1).LogSystemEventAsync(
             "WalletTransferConcurrencyConflict",
-            Arg.Is<string>(s => s.Contains(transfer.Id.Value.ToString())),
+            Arg.Is<string>(s => s != null && s.Contains(transfer.Id.Value.ToString())),
             Arg.Any<CancellationToken>());
     }
 
