@@ -11,7 +11,8 @@ public class ForwardedHeadersExtensionsTests
 {
     private static IConfiguration BuildConfig(
         string[]? proxies = null,
-        string[]? networks = null)
+        string[]? networks = null,
+        bool? directlyExposed = null)
     {
         var data = new List<KeyValuePair<string, string?>>();
         (proxies ?? []).Select((p, i) =>
@@ -20,6 +21,10 @@ public class ForwardedHeadersExtensionsTests
         (networks ?? []).Select((n, i) =>
             new KeyValuePair<string, string?>($"ReverseProxy:TrustedNetworks:{i}", n))
             .ToList().ForEach(data.Add);
+
+        if (directlyExposed is not null)
+            data.Add(new KeyValuePair<string, string?>("ReverseProxy:DirectlyExposed", directlyExposed.Value.ToString()));
+
         return new ConfigurationBuilder().AddInMemoryCollection(data).Build();
     }
 
@@ -81,5 +86,18 @@ public class ForwardedHeadersExtensionsTests
         var services = new ServiceCollection();
 
         services.AddTrustedForwardedHeaders(BuildConfig()).ShouldBeSameAs(services);
+    }
+
+    [Fact]
+    public void AddTrustedForwardedHeaders_WithDirectlyExposedOnly_LeavesListsEmpty()
+    {
+        var services = new ServiceCollection();
+        services.AddTrustedForwardedHeaders(BuildConfig(directlyExposed: true));
+
+        var options = services.BuildServiceProvider()
+            .GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
+
+        options.KnownProxies.Count.ShouldBe(0);
+        options.KnownIPNetworks.Count.ShouldBe(0);
     }
 }

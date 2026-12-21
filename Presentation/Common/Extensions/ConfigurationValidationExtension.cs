@@ -1,5 +1,6 @@
 using Application.Auth.Contracts;
 using Infrastructure.Cache.Options;
+using Presentation.Common.Options;
 using SharedContracts.FeatureManagement;
 
 namespace Presentation.Common.Extensions;
@@ -208,6 +209,17 @@ public static class ConfigurationValidationExtension
         {
             problems.Add(
                 "Zarinpal:AllowedIps must list the payment gateway's official callback IPs in Production (SEC-06).");
+        }
+
+        var trustedProxies = GetSectionValues(configuration, $"{ProxySettings.SectionName}:TrustedProxies");
+        var trustedNetworks = GetSectionValues(configuration, $"{ProxySettings.SectionName}:TrustedNetworks");
+        var directlyExposed = IsEnabled(configuration, $"{ProxySettings.SectionName}:DirectlyExposed");
+
+        if (trustedProxies.Count == 0 && trustedNetworks.Count == 0 && !directlyExposed)
+        {
+            problems.Add(
+                "ReverseProxy:TrustedProxies یا ReverseProxy:TrustedNetworks را تنظیم کنید؛ " +
+                "اگر API مستقیماً در معرض اینترنت است، ReverseProxy:DirectlyExposed را true کنید");
         }
 
         // PAY-01: Production must use the live gateway with a real merchant and

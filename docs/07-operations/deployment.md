@@ -82,6 +82,7 @@
 |---|---|
 | Swagger | با `Swagger:Enabled=false` خاموش می‌شود |
 | امنیت Callback پرداخت | اعتبارسنجی nonce همیشه در کد اجرا می‌شود (بدون فلگ)؛ `WebhookIpWhitelistMiddleware` با `Payment.Callback.IpWhitelistRequired=true` و فهرست `Zarinpal:AllowedIps` IP درگاه‌ها را محدود می‌کند |
+| گیت پروکسی معکوس | در Production باید یکی از `ReverseProxy:TrustedProxies` یا `ReverseProxy:TrustedNetworks` تنظیم شود، وگرنه `ForwardedHeaders` هیچ هدری نمی‌خواند و `WebhookIpWhitelistMiddleware` کال‌بک‌های زرین‌پال را رد می‌کند. اگر API مستقیماً در معرض اینترنت است، `ReverseProxy:DirectlyExposed=true` بگذارید تا گیت استارت صریحاً عبور کند. نبود هر سه مقدار، استارت Production را با خطای پیکربندی متوقف می‌کند |
 | درگاه واقعی و منع Sandbox | مقدار tracked `Zarinpal:UseSandbox=false` است. در Production فلگ صریح و Merchant واقعی الزامی است و آدرس‌های Sandbox رد می‌شوند. انتخاب/Resume/Verify تراکنش Sandbox به Success/Paid یا Credit کیف پول نمی‌رسد و موارد قدیمی برای انقضا یا بازبینی باقی می‌مانند |
 | Redis اجباری و TLS | در Production اعتبارسنجی، روشن‌بودن `Cache:UseRedis` و وجود `ssl=true` در رشته Redis را الزامی می‌کند |
 | آرشیو حسابرسی | `Storage:AuditArchive:Provider=S3` (به‌جای File System توسعه) |

@@ -46,6 +46,7 @@ public class ConfigurationValidationExtensionTests
         values["Zarinpal:AllowedIps:0"] = "1.2.3.4";
         values["Security:AdminIpWhitelist:0"] = "10.0.0.10";
         values["Security:AllowedOrigins:0"] = "https://app.example.com";
+        values["ReverseProxy:TrustedProxies:0"] = "10.0.0.5";
         return values;
     }
 
@@ -502,6 +503,42 @@ public class ConfigurationValidationExtensionTests
         var values = ValidConfig();
         values["Auth:TestOtpCode"] = "123456";
         var builder = BuildBuilder(values);
+
+        Should.NotThrow(() => builder.ValidateRequiredConfiguration());
+    }
+
+    [Fact]
+    public void ValidateRequiredConfiguration_ProductionWithoutTrustedProxyStance_Throws()
+    {
+        var values = ProductionConfig();
+        values.Remove("ReverseProxy:TrustedProxies:0");
+        var builder = BuildBuilder(values, Environments.Production);
+
+        var ex = Should.Throw<InvalidOperationException>(() =>
+            builder.ValidateRequiredConfiguration());
+
+        ex.Message.ShouldContain("ReverseProxy:TrustedProxies");
+        ex.Message.ShouldContain("ReverseProxy:DirectlyExposed");
+    }
+
+    [Fact]
+    public void ValidateRequiredConfiguration_ProductionWithDirectlyExposed_Passes()
+    {
+        var values = ProductionConfig();
+        values.Remove("ReverseProxy:TrustedProxies:0");
+        values["ReverseProxy:DirectlyExposed"] = "true";
+        var builder = BuildBuilder(values, Environments.Production);
+
+        Should.NotThrow(() => builder.ValidateRequiredConfiguration());
+    }
+
+    [Fact]
+    public void ValidateRequiredConfiguration_ProductionWithTrustedNetwork_Passes()
+    {
+        var values = ProductionConfig();
+        values.Remove("ReverseProxy:TrustedProxies:0");
+        values["ReverseProxy:TrustedNetworks:0"] = "10.0.0.0/8";
+        var builder = BuildBuilder(values, Environments.Production);
 
         Should.NotThrow(() => builder.ValidateRequiredConfiguration());
     }
