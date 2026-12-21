@@ -5,11 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [5.2.1] - 2026-12-20
+## [Unreleased]
 
-Security-hardening release for the audit items on OTP delivery, wallet
+Security-hardening work for the audit items on OTP delivery, wallet
 reservation expiry coverage, inventory rollback and production
-configuration. Paired with frontend 5.2.x.
+configuration. Paired with frontend 5.2.x. The `v5.2.1` tag on `origin`
+still points at the earlier commit; retagging is a human decision.
 
 ### Fixed
 
@@ -58,10 +59,47 @@ configuration. Paired with frontend 5.2.x.
   reference across two variants and asserts both reservations are
   released and persisted in the ledger; unit tests cover the
   continue-on-mismatch path and the save-failure error log.
-- **Production startup boot tests**: the committed
+- **Production configuration gate tests**: the committed
   `appsettings.Production.json` plus a secret-only environment fails
-  startup, a complete environment boots, and `Auth:TestOtpCode` in the
-  environment is rejected.
+  validation, a complete environment passes, and `Auth:TestOtpCode` in the
+  environment is rejected. These cover configuration validation only; they
+  do not build the full host.
+
+### Fixed (post-commit queue)
+
+- **Post-commit actions leaked across scopes and attempts**: the queue was
+  cleared wholesale on every attempt and drained only when the queue was
+  non-empty, so a nested command could drop the actions of an outer scope
+  and a retry attempt could re-run or lose actions. `IPostCommitActions`
+  now exposes `Mark()` and a mark-scoped `DrainAsync(fromIndex)`; `Clear()`
+  is gone. A rejected or throwing operation restores the queue to its mark,
+  and draining happens only at the outermost boundary and only from the
+  mark.
+- **A rejected result inside an ambient transaction left its writes
+  behind**: the savepoint path rolled back on exception only. A rejected
+  result now rolls back to its savepoint as well, so `IUnitOfWork` honours
+  its contract on the nested path too. Providers without savepoint support
+  log a warning and drop only the queued actions.
+- **A throwing post-commit action aborted the whole drain**: each action's
+  exception now becomes a `ServiceResult.Failure`, the remaining actions
+  still run, and the exception is recorded through `LogSystemEventAsync`
+  as `PostCommitActionException`.
+
+### Added (reverse proxy)
+
+- **`ReverseProxy:DirectlyExposed`** (`ProxySettings`): a production
+  deployment must now state its reverse-proxy stance. Without a trusted
+  proxy or network, `ForwardedHeaders` reads no header and
+  `WebhookIpWhitelistMiddleware` rejects every payment callback; startup
+  validation fails unless `ReverseProxy:TrustedProxies` or
+  `ReverseProxy:TrustedNetworks` is set, or `DirectlyExposed` is `true`.
+  The flag never changes `KnownProxies` or `KnownIPNetworks`.
+
+### Changed
+
+- **`ProductionStartupBootTests` renamed to
+  `ProductionConfigurationGateTests`**: the class and its methods claimed
+  to boot the host while only running `ValidateRequiredConfiguration`.
 
 ## [5.2.0] - 2026-12-15
 
