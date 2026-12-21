@@ -171,6 +171,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/security/verify-secu
 - [ ] `git log --all -p | Select-String "Breaking"` خروجی ندارد (تاریخچه پاک شده است).
 - [ ] `AllowedHosts`، `Security__AdminIpWhitelist`، `Security__AllowedOrigins` پر هستند و هیچ wildcard ندارند.
 - [ ] `FeatureManagement__Payment.Callback.IpWhitelistRequired=true` و `Zarinpal__AllowedIps` با IPهای رسمی درگاه پر است.
+- [ ] `ReverseProxy__TrustedProxies__0` (یا `ReverseProxy__TrustedNetworks__0`) با IP پروکسی واقعی پر است؛ اگر API مستقیماً در معرض اینترنت است، `ReverseProxy__DirectlyExposed=true` تنظیم شده است. بدون این، کال‌بک‌های پرداخت رد می‌شوند.
 - [ ] `Zarinpal__UseSandbox=false` و `Zarinpal__MerchantId` یک GUID واقعی ۳۶ کاراکتری و غیرصفر است؛ `ApiBaseUrl` و `StartPayBaseUrl` به میزبان Sandbox اشاره ندارند.
 - [ ] `Cache__UseRedis=true` و رشتهٔ Redis/دیتابیس با `ssl=true` و **بدون** `TrustServerCertificate=true` است.
 - [ ] `InitialAdmin__PhoneNumbers` خالی است (bootstrap انجام شده).

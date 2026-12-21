@@ -39,7 +39,7 @@ OTP و سشن‌های کاربر موضوع سند آینده `03-modules/ident
 |---|---|
 | `SecurityHeadersMiddleware` | ست‌کردن CSP (با nonce، `EnableNonce=true`)، HSTS، `X-Frame-Options`، `Referrer-Policy`، `Permissions-Policy` و COOP/COEP/CORP (هر سه در appsettings فعال‌اند) طبق `SecurityHeadersOptions` |
 | `UseAdminIpWhitelist` | محدودکردن مسیرهای ادمین (`/api/admin` و `/api/v{version}/admin`) به `Security:AdminIpWhitelist`؛ **fail-closed** وقتی لیست خالی است |
-| `WebhookIpWhitelistMiddleware` | پذیرش Callbackهای درگاه پرداخت فقط از IPهای مجاز (`Webhook:AllowedPaths`، `Zarinpal:AllowedIps`)؛ غیرفعال‌بودن فلگ یا لیست خالی هر دو در لاگ ثبت می‌شوند |
+| `WebhookIpWhitelistMiddleware` | پذیرش Callbackهای درگاه پرداخت فقط از IPهای مجاز (`Webhook:AllowedPaths`، `Zarinpal:AllowedIps`)؛ غیرفعال‌بودن فلگ یا لیست خالی هر دو در لاگ ثبت می‌شوند. دفاع وب‌هوک سه‌لایه است: nonce تک‌مصرف صادرشده در initiation، verify سمت سرور با مبلغ مورد انتظار، و همین allowlist IP. هیچ فلگ امضایی وجود ندارد |
 | `SessionActivityMiddleware` | ردیابی آخرین فعالیت سشن‌های کاربر (جزئیات سشن: سند آینده `03-modules/identity/auth-security.md`) |
 | `UseApplicationAntiforgery` | محافظت ضد CSRF |
 
@@ -57,6 +57,7 @@ OTP و سشن‌های کاربر موضوع سند آینده `03-modules/ident
 6. `Auth:OtpPepper` با حداقل ۱۶ کاراکتر و رد کلید JWT لو‌رفته (۰۸/۰۱).
 7. `AllowedHosts` بدون `*` (۲۰).
 8. `Auth:TestOtpCode` باید در Production خالی باشد؛ مقدار داشتن آن کد ثابت می‌سازد و ارسال پیامک را حذف می‌کند.
+9. موضع پروکسی معکوس: دست‌کم یکی از `ReverseProxy:TrustedProxies` یا `ReverseProxy:TrustedNetworks` باید پر باشد، وگرنه `ForwardedHeaders` هیچ هدری نمی‌خواند و `WebhookIpWhitelistMiddleware` کال‌بک‌های پرداخت را رد می‌کند. اگر API مستقیماً در معرض اینترنت است، `ReverseProxy:DirectlyExposed=true` بگذارید.
 
 هشدار (بدون توقف): پر بودن `InitialAdmin:PhoneNumbers` در Production و روشن بودن `Swagger:Enabled`.
 

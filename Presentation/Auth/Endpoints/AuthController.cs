@@ -13,6 +13,7 @@ using Presentation.Auth.Requests;
 using Presentation.Auth.Support;
 using Presentation.Common.Cookies;
 using Presentation.Common.Filters;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace Presentation.Auth.Endpoints;
 
@@ -87,6 +88,9 @@ public class AuthController(
     [HttpPost("otp")]
     [AllowAnonymous]
     [OtpRateLimit]
+    [SwaggerOperation(
+        OperationId = "Auth_RequestOtp",
+        Description = "Issues an OTP and sends it by SMS after the transaction commits. If the SMS delivery fails after commit, the endpoint returns a failure while the OTP row stays persisted and still counts against the rate-limit window, so the caller must not assume no OTP exists.")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status201Created)]
     public async Task<IActionResult> RequestOtp(
         [FromBody] SendOtpRequest request,
