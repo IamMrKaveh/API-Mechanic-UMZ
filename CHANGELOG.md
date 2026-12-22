@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.3.0] - 2026-12-22
+
+### Added
+
+- **Phase 1 storefront release**: completed and documented all phase 1 features behind feature flags
+  (`AbandonedCartRecovery`, `ReferralProgram`, `GiftCards`, `WebPush`, `ProductQnA`, `AdminPasskey`
+  and `AdminPasskeyRequired`): abandoned cart recovery journey, referral program, gift cards and
+  wallet credit, Web Push subscriptions and notification channel, product Q&A with moderated answers
+  and review media, admin passkey login (WebAuthn/Fido2), plus public product rating data and slug
+  listing for SSR/sitemap. Production keeps the phase 1 flags off; dev/test enable them.
+
+### Changed
+
+- Container-backed end-to-end tests now skip with an explicit reason when Podman/Docker is
+  unreachable (set `MECHANIC_REQUIRE_CONTAINERS=true` to require containers).
+
 ## [5.2.9] - 2026-12-22
 
 ### Added

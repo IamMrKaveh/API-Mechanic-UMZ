@@ -89,6 +89,31 @@ docs/
 شماره‌گذاری پوشه‌ها با فاصله (۰۱، ۰۲، ۰۳، ۰۵، ۰۶، ۰۷) انجام شده تا افزودن بخش‌های تازه در فازهای بعدی
 نیازمند جابه‌جایی یا تغییر نام اسناد موجود نباشد.
 
+## قابلیت‌های فاز ۱ فروشگاه Ledka
+
+قابلیت‌های این بخش در نسخه `5.3.0` (2026-12-22) منتشر شده‌اند. همه قابلیت‌های فاز ۱ پشت Feature Flag در `SharedContracts/FeatureManagement/FeatureFlags.cs` و بخش
+`FeatureManagement` قرار دارند. در `Presentation/appsettings.json` (توسعه و تست) روشن و در
+`Presentation/appsettings.Production.json` (خارج از مخزن، تنظیم محیط Production) خاموش‌اند؛
+`AdminPasskeyRequired` در همه محیط‌ها پیش‌فرض خاموش است.
+
+| قابلیت | Flag | خلاصه | ADR و سند |
+|---|---|---|---|
+| بازیابی سبد رها‌شده | `AbandonedCartRecovery` | اعلان T+60m، پیامک T+24h (با رضایت)، کد تخفیف T+48h؛ Job پنج‌دقیقه‌ای و سقف هفتگی | [ADR-0002](adr/0002-abandoned-cart-recovery.md)، [cart.md](03-modules/cart.md) |
+| برنامه ارجاع | `ReferralProgram` | کد ۸ کاراکتری، پاداش دوطرفه کیف پول پس از اولین سفارش پرداخت‌شده، ضدتقلب و سقف ماهانه | [ADR-0003](adr/0003-referral-program.md) |
+| کارت هدیه و اعتبار فروشگاه | `GiftCards` | صدور پس از پرداخت، کد ۱۶ کاراکتری با HMAC، استفاده یک‌باره به کیف پول، ابطال و انقضا | [ADR-0004](adr/0004-gift-cards.md)، [wallet.md](03-modules/wallet.md) |
+| PWA و Web Push | `WebPush` | اشتراک Push، کانال WebPush در اعلان‌ها با رعایت ترجیحات و VAPID | [ADR-0005](adr/0005-pwa-web-push.md)، [notifications.md](03-modules/notifications.md) |
+| SSR و داده ساختاریافته | — (سمت فرانت‌اند) | میانگین امتیاز و تعداد نظر در محصول عمومی و endpoint اسلاگ‌ها برای sitemap | [ADR-0006](adr/0006-ssr-seo-price-unit.md) |
+| پرسش و پاسخ و رسانه نظرات | `ProductQnA` | پرسش/پاسخ با moderation، پاسخ ادمین یا خریدار تأییدشده، رسانه نظر با اسکن ClamAV | [ADR-0007](adr/0007-product-qna-review-media.md)، [reviews.md](03-modules/reviews.md) |
+| ورود ادمین با Passkey | `AdminPasskey` / `AdminPasskeyRequired` | WebAuthn با Fido2، چالش یک‌بارمصرف، ثبت فقط با احراز هویت پنج‌دقیقه‌ای، سیاست ورود اجباری | [ADR-0008](adr/0008-admin-passkey.md)، [auth-security.md](03-modules/identity/auth-security.md) |
+
+راهنمای Flagها:
+
+- برای خاموش کردن یک قابلیت، کلید `FeatureManagement:<Flag>` را در محیط مربوط `false` کنید؛ هیچ
+  Handler/Job/Endpoint آن قابلیت بدون بررسی flag عمل نمی‌کند و رفتار قبلی سیستم حفظ می‌شود.
+- `AdminPasskeyRequired` فقط وقتی روشن شود که همه ادمین‌ها Passkey ثبت کرده باشند؛ ادمین بدون Passkey
+  همچنان می‌تواند با OTP وارد شود تا اولین Passkey را ثبت کند و حذف آخرین Passkey در این حالت ممنوع است.
+- نمونه متغیرهای محیطی همه قابلیت‌ها در `.env.example` آمده است و مقدار هیچ secret واقعی در مخزن نیست.
+
 ## وضعیت فازهای داکیومنت‌سازی
 
 | فاز | دامنه | وضعیت |

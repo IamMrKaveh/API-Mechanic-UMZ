@@ -124,3 +124,14 @@ Domain Eventها (۲): `NotificationCreatedEvent`, `NotificationReadEvent`.
 `POST/DELETE /api/v1/push/subscribe` مدیریت اشتراک را انجام می‌دهند. `NotificationService` پس از
 ذخیره اعلان درون‌برنامه، در صورت فعال بودن رضایت WebPush و اشتراک‌ها، ارسال Push را انجام می‌دهد و
 Endpointهای 404/410 را حذف می‌کند. جزئیات در [ADR-0005](../adr/0005-pwa-web-push.md) آمده است.
+
+### راه‌اندازی و محدودیت‌های Web Push
+
+- **کلیدهای VAPID**: با `npx web-push generate-vapid-keys` خارج از مخزن تولید شوند و فقط از طریق
+  user-secrets یا متغیرهای محیطی `Vapid__Subject`، `Vapid__PublicKey` و `Vapid__PrivateKey` به
+  برنامه داده شوند. نمونه در `.env.example` است و مقدار واقعی هرگز در مخزن، لاگ یا مستندات ثبت نمی‌شود.
+- **نصب PWA**: کاربر باید سایت را در مرورگر نصب کند یا از دکمه «فعال‌سازی اعلان» استفاده کند؛ مجوز
+  Push در اولین بازدید درخواست نمی‌شود. در iOS، Web Push فقط برای PWA نصب‌شده روی صفحه اصلی (Add to
+  Home Screen) پشتیبانی می‌شود و راهنمای کوتاه آن در فرانت‌اند نمایش داده می‌شود.
+- **Cloudflare Pages**: فایل‌های `/ngsw-worker.js` و `/ngsw.json` در `_headers` هدر
+  `Cache-Control: no-cache` دارند تا نسخه جدید Service Worker سریع دیده شود.
