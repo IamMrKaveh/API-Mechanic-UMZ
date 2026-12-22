@@ -32,7 +32,7 @@ public sealed class AuditCsvExportEndToEndTests(PostgresContainerFixture fixture
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ExportCsv_AsAdmin_ReturnsCsvContentWithSeededRows()
     {
         var admin = await LoginAsAdminAsync("09121520001");
@@ -55,7 +55,7 @@ public sealed class AuditCsvExportEndToEndTests(PostgresContainerFixture fixture
         csv.ShouldContain("FactoryCsvExportProbeAction");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ExportCsv_AsRegularUser_ReturnsForbidden()
     {
         var user = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121520002");
@@ -69,7 +69,7 @@ public sealed class AuditCsvExportEndToEndTests(PostgresContainerFixture fixture
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task ExportCsv_AsAnonymous_ReturnsUnauthorized()
     {
         var response = await _client.GetAsync("/api/v1/admin/audit-logs/export/csv");

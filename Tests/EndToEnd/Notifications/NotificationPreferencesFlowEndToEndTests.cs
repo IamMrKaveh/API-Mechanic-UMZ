@@ -32,7 +32,7 @@ public sealed class NotificationPreferencesFlowEndToEndTests(PostgresContainerFi
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetPreferences_NewUser_ReturnsAllTypesEnabled()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121630001");
@@ -51,7 +51,7 @@ public sealed class NotificationPreferencesFlowEndToEndTests(PostgresContainerFi
             type.GetProperty("isEnabled").GetBoolean().ShouldBeTrue();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdatePreferences_DisablesSelectedTypeAndGetReflectsIt()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121630002");
@@ -81,7 +81,7 @@ public sealed class NotificationPreferencesFlowEndToEndTests(PostgresContainerFi
             .All(t => t.GetProperty("isEnabled").GetBoolean()).ShouldBeTrue();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdatePreferences_UnknownTypeName_ReturnsBadRequest()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121630003");
@@ -96,7 +96,7 @@ public sealed class NotificationPreferencesFlowEndToEndTests(PostgresContainerFi
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetPreferences_AsAnonymous_ReturnsUnauthorized()
     {
         var response = await _client.GetAsync("/api/v1/notification-preferences");

@@ -36,7 +36,7 @@ public sealed class CheckoutFlowEndToEndTests(PostgresContainerFixture fixture)
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetAvailableShippings_IncludesSeededShippingWithExpectedCost()
     {
         var (_, shippingId) = await SeedCatalogAsync();
@@ -56,7 +56,7 @@ public sealed class CheckoutFlowEndToEndTests(PostgresContainerFixture fixture)
         seeded.GetProperty("cost").GetDecimal().ShouldBe(50_000m);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Checkout_SameIdempotencyKeyTwice_CreatesSingleOrder()
     {
         var (variantId, shippingId) = await SeedCatalogAsync();
@@ -74,7 +74,7 @@ public sealed class CheckoutFlowEndToEndTests(PostgresContainerFixture fixture)
         orderCount.ShouldBe(1);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Checkout_DifferentIdempotencyKeys_CreatesTwoOrders()
     {
         var (variantId, shippingId) = await SeedCatalogAsync();
@@ -91,7 +91,7 @@ public sealed class CheckoutFlowEndToEndTests(PostgresContainerFixture fixture)
         orderCount.ShouldBe(2);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Checkout_EmptyIdempotencyKey_ReturnsBadRequest()
     {
         var (variantId, shippingId) = await SeedCatalogAsync();
@@ -115,7 +115,7 @@ public sealed class CheckoutFlowEndToEndTests(PostgresContainerFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Checkout_WithDiscountCode_AppliesDiscountToOrder()
     {
         var (variantId, shippingId) = await SeedCatalogAsync();
@@ -139,7 +139,7 @@ public sealed class CheckoutFlowEndToEndTests(PostgresContainerFixture fixture)
         order.DiscountAmount.Amount.ShouldBeGreaterThan(0m);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task PaymentVerify_WithFakeGatewaySuccess_MarksOrderPaid()
     {
         var (variantId, shippingId) = await SeedCatalogAsync();
@@ -158,7 +158,7 @@ public sealed class CheckoutFlowEndToEndTests(PostgresContainerFixture fixture)
         order.Status.ToString().ShouldContain("Paid");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Checkout_WhenGatewayInitiateFails_CompensatesOrderAndRollsBackReservation()
     {
         var (variantId, shippingId) = await SeedCatalogAsync();

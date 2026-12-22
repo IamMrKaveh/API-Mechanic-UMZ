@@ -34,7 +34,7 @@ public sealed class WalletWithdrawalFlowEndToEndTests(PostgresContainerFixture f
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task RequestWithdrawal_ThenAdminApprove_DebitsWalletOnceAndSecondApproveRejected()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121420001");
@@ -80,7 +80,7 @@ public sealed class WalletWithdrawalFlowEndToEndTests(PostgresContainerFixture f
         ((int)secondApproveResponse.StatusCode).ShouldNotBe(200);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task RequestWithdrawal_ThenAdminReject_RestoresAvailableBalance()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121420003");

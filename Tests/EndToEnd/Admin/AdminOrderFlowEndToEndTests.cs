@@ -35,7 +35,7 @@ public sealed class AdminOrderFlowEndToEndTests(PostgresContainerFixture fixture
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateStatus_ValidTransitionCreatedToPending_Returns200()
     {
         var orderId = await SeedOrderAsync();
@@ -57,7 +57,7 @@ public sealed class AdminOrderFlowEndToEndTests(PostgresContainerFixture fixture
         order.Status.ToString().ShouldContain("Pending");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task UpdateStatus_InvalidTransitionPendingToProcessing_ReturnsConflict()
     {
         var orderId = await SeedOrderAsync();
@@ -95,7 +95,7 @@ public sealed class AdminOrderFlowEndToEndTests(PostgresContainerFixture fixture
         secondResponse.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task RefundPayment_ValidRefund_Returns200AndSecondRefundIsRejected()
     {
         var (paymentTransactionId, orderId) = await SeedPaidCheckoutAsync();

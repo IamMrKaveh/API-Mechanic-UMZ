@@ -31,7 +31,7 @@ public sealed class AdminShippingDefaultEndToEndTests(PostgresContainerFixture f
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task SetDefault_AsAdmin_MakesTargetTheOnlyDefault()
     {
         var (defaultShippingId, otherShippingId) = await SeedShippingsAsync();
@@ -52,7 +52,7 @@ public sealed class AdminShippingDefaultEndToEndTests(PostgresContainerFixture f
         defaults[0].Id.Value.ShouldNotBe(defaultShippingId);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task SetDefault_OnAlreadyDefaultShipping_KeepsSingleDefault()
     {
         var (defaultShippingId, _) = await SeedShippingsAsync();
@@ -72,7 +72,7 @@ public sealed class AdminShippingDefaultEndToEndTests(PostgresContainerFixture f
         defaults[0].Id.Value.ShouldBe(defaultShippingId);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task SetDefault_AsRegularUser_ReturnsForbidden()
     {
         var (_, otherShippingId) = await SeedShippingsAsync();

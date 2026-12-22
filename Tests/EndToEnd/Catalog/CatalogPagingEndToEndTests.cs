@@ -31,7 +31,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetCatalog_PageZero_ReturnsBadRequest()
     {
         var response = await _client.GetAsync("/api/v1/products/catalog?page=0&pageSize=10");
@@ -39,7 +39,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetCatalog_PageSizeZero_ReturnsBadRequest()
     {
         var response = await _client.GetAsync("/api/v1/products/catalog?page=1&pageSize=0");
@@ -47,7 +47,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetCatalog_PageSizeAboveMax_ReturnsBadRequest()
     {
         var response = await _client.GetAsync("/api/v1/products/catalog?page=1&pageSize=101");
@@ -55,7 +55,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetCatalog_PageSizeAtMax_ReturnsOkWithSeededProducts()
     {
         await SeedProductsAsync(count: 3);
@@ -69,7 +69,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
         data.GetProperty("items").EnumerateArray().Count().ShouldBeGreaterThanOrEqualTo(3);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetCatalog_PageBeyondResults_ReturnsOkWithEmptyItems()
     {
         await SeedProductsAsync(count: 2);
@@ -83,7 +83,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
         data.GetProperty("totalCount").GetInt32().ShouldBeGreaterThanOrEqualTo(2);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetProducts_PageSizeAboveMax_ReturnsBadRequest()
     {
         var response = await _client.GetAsync("/api/v1/products?page=1&pageSize=101");
@@ -91,7 +91,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetProducts_ValidPaging_ReturnsOk()
     {
         await SeedProductsAsync(count: 2);
@@ -104,7 +104,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
             .ShouldBeGreaterThanOrEqualTo(2);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task SearchProducts_ValidQuery_ReturnsOk()
     {
         var response = await _client.GetAsync("/api/v1/search/products?q=merge&page=1&pageSize=10");
@@ -112,7 +112,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task SearchProducts_NegativeMinPrice_ReturnsBadRequest()
     {
         var response = await _client.GetAsync("/api/v1/search/products?q=test&minPrice=-5&page=1&pageSize=10");
@@ -120,7 +120,7 @@ public sealed class CatalogPagingEndToEndTests(PostgresContainerFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task SearchProducts_MinPriceGreaterThanMaxPrice_ReturnsBadRequest()
     {
         var response = await _client.GetAsync("/api/v1/search/products?q=test&minPrice=100&maxPrice=10&page=1&pageSize=10");

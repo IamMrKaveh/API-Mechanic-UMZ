@@ -33,7 +33,7 @@ public sealed class DuplicatePaymentCallbackEndToEndTests(PostgresContainerFixtu
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task VerifyPayment_SameAuthorityTwice_SinglePaidTransitionAndSingleGatewayVerification()
     {
         var (variantId, shippingId) = await SeedCatalogAsync();

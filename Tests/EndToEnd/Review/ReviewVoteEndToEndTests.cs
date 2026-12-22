@@ -31,7 +31,7 @@ public sealed class ReviewVoteEndToEndTests(PostgresContainerFixture fixture)
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task LikeReview_SameUserLikesTwice_CountsSingleLike()
     {
         var reviewId = await SeedApprovedReviewAsync();
@@ -49,7 +49,7 @@ public sealed class ReviewVoteEndToEndTests(PostgresContainerFixture fixture)
         review.DislikeCount.ShouldBe(0);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DislikeReview_AfterLike_SwitchesVoteFromLikeToDislike()
     {
         var reviewId = await SeedApprovedReviewAsync();
@@ -67,7 +67,7 @@ public sealed class ReviewVoteEndToEndTests(PostgresContainerFixture fixture)
         review.DislikeCount.ShouldBe(1);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task LikeReview_AsAnonymous_ReturnsUnauthorized()
     {
         var reviewId = await SeedApprovedReviewAsync();
@@ -77,7 +77,7 @@ public sealed class ReviewVoteEndToEndTests(PostgresContainerFixture fixture)
         ((int)response.StatusCode).ShouldBeOneOf(401, 403);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task LikeReview_OnMissingReview_ReturnsNotFound()
     {
         var voter = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121530004");

@@ -34,7 +34,7 @@ public sealed class GuestCartMergeEndToEndTests(PostgresContainerFixture fixture
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task MergeCart_GuestCartExistsAndUserHasNoCart_AssignsGuestCartToUser()
     {
         var variantId = await SeedVariantAsync();
@@ -66,7 +66,7 @@ public sealed class GuestCartMergeEndToEndTests(PostgresContainerFixture fixture
         cartQuantity.ShouldBe(2);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task MergeCart_GuestAndUserCartsHaveSameVariant_SumsQuantities()
     {
         var variantId = await SeedVariantAsync();
@@ -101,7 +101,7 @@ public sealed class GuestCartMergeEndToEndTests(PostgresContainerFixture fixture
         totalCartCount.ShouldBe(1);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task MergeCart_WithoutGuestTokenHeader_LeavesUserCartUnchanged()
     {
         var variantId = await SeedVariantAsync();

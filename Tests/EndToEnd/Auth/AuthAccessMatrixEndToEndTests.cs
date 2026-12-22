@@ -32,7 +32,7 @@ public sealed class AuthAccessMatrixEndToEndTests(PostgresContainerFixture fixtu
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AdminUsers_WithoutToken_Returns401()
     {
         var response = await _client.GetAsync("/api/v1/admin/users");
@@ -40,7 +40,7 @@ public sealed class AuthAccessMatrixEndToEndTests(PostgresContainerFixture fixtu
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AdminUsers_WithCustomerToken_Returns403()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121120001");
@@ -52,7 +52,7 @@ public sealed class AuthAccessMatrixEndToEndTests(PostgresContainerFixture fixtu
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AdminUsers_WithAdminToken_Returns200()
     {
         var adminUser = await SeedUserAsync(phone: "09121120002");
@@ -69,7 +69,7 @@ public sealed class AuthAccessMatrixEndToEndTests(PostgresContainerFixture fixtu
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AdminUsers_WithTamperedToken_Returns401()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121120003");
@@ -82,7 +82,7 @@ public sealed class AuthAccessMatrixEndToEndTests(PostgresContainerFixture fixtu
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task OrderDetails_OtherUserOrder_Returns404_OwnerReturns200()
     {
         var ownerLogin = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121120004");

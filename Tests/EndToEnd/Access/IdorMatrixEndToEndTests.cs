@@ -33,7 +33,7 @@ public sealed class IdorMatrixEndToEndTests(PostgresContainerFixture fixture)
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AdminWalletBalance_OtherUser_ReturnsForbiddenAdmin_ReturnsOk()
     {
         var owner = await SeedUserAsync(phone: "09121610001");
@@ -57,7 +57,7 @@ public sealed class IdorMatrixEndToEndTests(PostgresContainerFixture fixture)
         adminResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task MarkNotificationRead_OtherUser_ReturnsUnprocessableAndStaysUnreadOwner_Succeeds()
     {
         var owner = await SeedUserAsync(phone: "09121610011");
@@ -98,7 +98,7 @@ public sealed class IdorMatrixEndToEndTests(PostgresContainerFixture fixture)
         afterOwner.IsRead.ShouldBeTrue();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteNotification_OtherUser_ReturnsUnprocessableAndRowRemains()
     {
         var owner = await SeedUserAsync(phone: "09121610021");
@@ -126,7 +126,7 @@ public sealed class IdorMatrixEndToEndTests(PostgresContainerFixture fixture)
         stillExists.ShouldBeTrue();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task DeleteOwnReview_OtherUser_ReturnsForbiddenAndReviewStaysActive()
     {
         var reviewId = await SeedReviewAsync();
@@ -145,7 +145,7 @@ public sealed class IdorMatrixEndToEndTests(PostgresContainerFixture fixture)
         review.IsDeleted.ShouldBeFalse();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetAuditLogById_RegularUser_ReturnsForbidden()
     {
         var auditLog = new AuditLogBuilder()

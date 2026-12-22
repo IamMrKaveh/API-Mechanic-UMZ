@@ -32,7 +32,7 @@ public sealed class TicketLifecycleEndToEndTests(PostgresContainerFixture fixtur
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task TicketLifecycle_CreateAdminReplyOwnerClose_TransitionsAcrossActors()
     {
         var owner = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121640001");
@@ -71,7 +71,7 @@ public sealed class TicketLifecycleEndToEndTests(PostgresContainerFixture fixtur
         closed.IsClosed.ShouldBeTrue();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetTicketDetails_OtherUser_ReturnsNotFound()
     {
         var owner = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121640011");
@@ -91,7 +91,7 @@ public sealed class TicketLifecycleEndToEndTests(PostgresContainerFixture fixtur
         stillOpen.IsOpen.ShouldBeTrue();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task CreateTicket_WithValidData_ReturnsOkWithTicketId()
     {
         var owner = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121640021");

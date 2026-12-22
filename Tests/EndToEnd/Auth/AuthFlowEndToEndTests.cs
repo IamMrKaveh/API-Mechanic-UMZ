@@ -33,7 +33,7 @@ public sealed class AuthFlowEndToEndTests(PostgresContainerFixture fixture)
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task OtpLogin_IssuesAccessTokenWithSessionAndRoleClaimsAndHardenedRefreshCookie()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121110001");
@@ -59,7 +59,7 @@ public sealed class AuthFlowEndToEndTests(PostgresContainerFixture fixture)
         hasUserRole.ShouldBeTrue();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task OtpLogin_SecondLoginForSamePhone_IsNotNewUserAfterProfileCompletion()
     {
         var first = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121110002");
@@ -78,7 +78,7 @@ public sealed class AuthFlowEndToEndTests(PostgresContainerFixture fixture)
         second.UserId.ShouldBe(first.UserId);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Refresh_WithValidAntiforgeryPair_RotatesRefreshToken()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121110003");
@@ -108,7 +108,7 @@ public sealed class AuthFlowEndToEndTests(PostgresContainerFixture fixture)
         reuseResponse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Refresh_WithoutAntiforgeryHeader_IsRejected()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121110004");
@@ -121,7 +121,7 @@ public sealed class AuthFlowEndToEndTests(PostgresContainerFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Refresh_WithInvalidAntiforgeryToken_IsRejected()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121110005");
@@ -141,7 +141,7 @@ public sealed class AuthFlowEndToEndTests(PostgresContainerFixture fixture)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Logout_RevokesSession_RefreshWithOldTokenIsRejected()
     {
         var login = await FactoryAuthHelper.LoginAsync(_factory, _client, "09121110006");

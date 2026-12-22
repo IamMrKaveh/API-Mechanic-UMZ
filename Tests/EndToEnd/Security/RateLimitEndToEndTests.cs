@@ -36,7 +36,7 @@ public sealed class RateLimitEndToEndTests(PostgresContainerFixture fixture)
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task AnonymousRequests_ExceedingLimit_Return429AndForwardedForIsIgnored()
     {
         for (var i = 0; i < 3; i++)

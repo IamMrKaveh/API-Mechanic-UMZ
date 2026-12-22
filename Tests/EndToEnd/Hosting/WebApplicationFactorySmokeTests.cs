@@ -32,7 +32,7 @@ public sealed class WebApplicationFactorySmokeTests(PostgresContainerFixture fix
         return Task.CompletedTask;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetCsrfToken_Returns204AndSetsXsrfCookie()
     {
         var response = await _client.GetAsync("/api/v1/csrf/token");
@@ -49,7 +49,7 @@ public sealed class WebApplicationFactorySmokeTests(PostgresContainerFixture fix
         xsrfCookie.ToLowerInvariant().ShouldNotContain("httponly");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetMockGateway_InTesting_ReturnsHtmlPage()
     {
         var response = await _client.GetAsync("/api/v1/mock-gateway?orderId=order-123&amount=100");
@@ -60,7 +60,7 @@ public sealed class WebApplicationFactorySmokeTests(PostgresContainerFixture fix
         body.ShouldContain("order-123");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task FakeSmsService_IsRegisteredAndRecordsLastCode()
     {
         var sms = _factory.Services.GetRequiredService<ISmsService>();
@@ -74,7 +74,7 @@ public sealed class WebApplicationFactorySmokeTests(PostgresContainerFixture fix
         _factory.FakeSms.GetLastCode("09120000001").ShouldBe("654321");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task GetUnknownRoute_Returns404()
     {
         var response = await _client.GetAsync("/api/v1/this-route-does-not-exist");
