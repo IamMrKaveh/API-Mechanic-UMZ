@@ -1,4 +1,4 @@
-using Application.Common.Events;
+﻿using Application.Common.Events;
 using Application.Media.Contracts;
 using Application.Notification.Contracts;
 using Application.Media.Features.Shared;
@@ -393,7 +393,7 @@ public class ProductQnATests : HandlerTestBase
             CancellationToken.None);
 
         await _notifications.Received(1).CreateNotificationAsync(
-            Arg.Is<UserId>(u => u.Value == adminId),
+            Arg.Is<UserId>(u => u != null && u.Value == adminId),
             "پرسش جدید محصول",
             Arg.Any<string>(),
             NotificationType.SystemAlert.Value,

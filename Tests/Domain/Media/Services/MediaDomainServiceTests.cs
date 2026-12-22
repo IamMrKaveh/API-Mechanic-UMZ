@@ -63,7 +63,18 @@ public class MediaDomainServiceTests
     {
         var path = FilePath.Create(filePath);
 
-        MediaDomainService.ValidateFileTypeForEntity("Review", path).ShouldBeSuccess();
+        MediaDomainService.ValidateFileTypeForEntity("Ticket", path).ShouldBeSuccess();
+    }
+
+    [Theory]
+    [InlineData("uploads/doc.pdf")]
+    [InlineData("uploads/clip.mp4")]
+    public void ValidateFileTypeForEntity_ForReviewWithNonImage_FailsWithInvalidType(string filePath)
+    {
+        var path = FilePath.Create(filePath);
+
+        MediaDomainService.ValidateFileTypeForEntity("Review", path)
+            .ShouldFailWith("Media.InvalidType");
     }
 
     [Fact]
@@ -71,7 +82,7 @@ public class MediaDomainServiceTests
     {
         var path = FilePath.Create("uploads/archive.xyz");
 
-        MediaDomainService.ValidateFileTypeForEntity("Review", path)
+        MediaDomainService.ValidateFileTypeForEntity("Ticket", path)
             .ShouldFailWith("Media.UnsupportedType");
     }
 
@@ -80,7 +91,7 @@ public class MediaDomainServiceTests
     {
         var path = FilePath.Create("uploads/archive.xyz");
 
-        MediaDomainService.ValidateFileTypeForEntity("Review", path)
+        MediaDomainService.ValidateFileTypeForEntity("Ticket", path)
             .ShouldFailWithType(ErrorType.Validation);
     }
 

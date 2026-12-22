@@ -51,6 +51,8 @@ public class NotificationTypeTests
     [InlineData("PriceDropAlert", "PriceDropAlert")]
     [InlineData("StockAlert", "StockAlert")]
     [InlineData("DiscountCode", "DiscountCode")]
+    [InlineData("CartRecovery", "CartRecovery")]
+    [InlineData("GiftCard", "GiftCard")]
     [InlineData("SecurityAlert", "SecurityAlert")]
     [InlineData("AccountUpdate", "AccountUpdate")]
     public void FromString_WithKnownValueIgnoringCase_ReturnsMatchingCatalogEntry(string input, string expectedValue)
@@ -125,11 +127,11 @@ public class NotificationTypeTests
     }
 
     [Fact]
-    public void GetAll_ReturnsAllTwelveCatalogEntries()
+    public void GetAll_ReturnsAllFourteenCatalogEntries()
     {
         var all = NotificationType.GetAll().ToList();
 
-        all.Count.ShouldBe(12);
+        all.Count.ShouldBe(14);
         all.Select(t => t.Value).ShouldBe(new[]
         {
             "OrderCreated",
@@ -141,6 +143,8 @@ public class NotificationTypeTests
             "PriceDropAlert",
             "StockAlert",
             "DiscountCode",
+            "CartRecovery",
+            "GiftCard",
             "SystemAlert",
             "SecurityAlert",
             "AccountUpdate"
