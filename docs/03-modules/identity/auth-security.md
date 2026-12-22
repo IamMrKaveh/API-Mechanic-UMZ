@@ -151,7 +151,7 @@ Endpoint جانبی مرتبط: `GET api/v{version:apiVersion}/config/auth` در
 ## زیرساخت
 
 - `JwtTokenGenerator` (`Infrastructure/Auth/Services/`) توکن HS256 با claimهای `sub`, `jti`, `sid`, `nameid`,
-  `ClaimTypes.MobilePhone`, و نقش `AppRoles.User` (و `AppRoles.Admin` در صورت ادمین‌بودن) صادر می‌کند؛
+  `auth_time`, `ClaimTypes.MobilePhone`, و نقش `AppRoles.User` (و `AppRoles.Admin` در صورت ادمین‌بودن) صادر می‌کند؛
   عمر پیش‌فرض Access Token شصت دقیقه است (`JwtOptions`، بخش `Jwt`). اعتبارسنجی Bearer در
   `Presentation/Common/Extensions/AuthenticationExtensions.cs` فقط الگوریتم `HmacSha256` را می‌پذیرد و
   `ClockSkew` سی ثانیه است.
@@ -169,6 +169,31 @@ Endpoint جانبی مرتبط: `GET api/v{version:apiVersion}/config/auth` در
   `GoogleAuthSettings` (بخش `Authentication:Google`).
 - مدل EF سشن یک ایندکس یگانه فیلترشده `IX_UserSessions_UserId_DeviceInfo_Active` روی
   `"IsRevoked" = false` دارد که سیاست «یک سشن فعال به ازای هر دستگاه» را در سطح دیتابیس تضمین می‌کند.
+
+## ورود ادمین با Passkey (WebAuthn)
+
+ورود ادمین با کلید دسترسی (Passkey) در کنار OTP و گوگل قرار دارد و پشت flagهای `AdminPasskey` و
+`AdminPasskeyRequired` است (جزئیات تصمیم‌ها در [ADR-0008](../../adr/0008-admin-passkey.md)).
+
+- **دامنه**: `AdminPasskeyCredential` در `Domain/Security/Aggregates/` با `UserId`، `CredentialId` یکتا،
+  `PublicKey`، `SignCount`، `AaGuid`، `Name`، `CreatedAt` و `LastUsedAt`. متد
+  `RecordSuccessfulAssertion` کاهش `SignCount` را رد می‌کند.
+- **Application**: `Application/Passkey/` شامل `BeginPasskeyRegistration`،
+  `CompletePasskeyRegistration`، `BeginPasskeyLogin`، `CompletePasskeyLogin`، `ListPasskeys` و
+  `DeletePasskey`. چالش‌ها با `IPasskeyChallengeStore` (پشت `ICacheService.GetAndRemoveAsync` با
+  `GETDEL` در Redis) یک‌بارمصرف و پنج‌دقیقه‌ای‌اند. ثبت فقط برای ادمینی مجاز است که در
+  `PasskeyOptions.ReauthWindowMinutes` گذشته احراز هویت کرده باشد (claim `auth_time`).
+- **زیرساخت**: `Fido2PasskeyService` با Fido2NetLib ۴.۳.۳ و `PasskeyOptions` (بخش `Passkey`: `RpId`،
+  `RpName`، `AllowedOrigins`، `ChallengeTtlMinutes`، `ReauthWindowMinutes` و سقف‌های Rate limit).
+  Migration `AddAdminPasskeys` جدول `AdminPasskeyCredentials` را می‌سازد.
+- **API**: `AdminPasskeysController` روی `api/v{version:apiVersion}/auth/admin/passkeys`:
+  `POST login/begin` و `POST login/complete` (ناشناس)، `GET`، `POST register/begin`،
+  `POST register/complete` و `DELETE {id:guid}` (نقش `Admin`). `login/complete` همان پاسخ
+  `AuthResultResponse` و کوکی refresh را برمی‌گرداند.
+- **سیاست ورود اجباری**: با روشن بودن `AdminPasskeyRequired`، ادمینی که Passkey دارد در OTP/گوگل رد
+  می‌شود و باید با Passkey وارد شود؛ ادمین بدون Passkey می‌تواند با OTP وارد شود تا اولین Passkey را
+  ثبت کند. حذف آخرین Passkey در این حالت ممنوع است. کاهش `SignCount` ورود را رد و رویداد امنیتی
+  `PasskeySignCountDecreased` ثبت می‌کند.
 
 ## نکات و محدودیت‌ها
 

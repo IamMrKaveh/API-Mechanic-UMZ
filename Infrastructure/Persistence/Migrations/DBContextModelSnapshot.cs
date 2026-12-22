@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222032027_AddReviewMedia";
+    public override string LastMigrationId => "20261222034727_AddAdminPasskeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1858,6 +1858,53 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("IX_ReviewVotes_ReviewId_UserId_Unique");
 
                 b.ToTable("ReviewVotes");
+            });
+
+        modelBuilder.Entity("Domain.Security.Aggregates.AdminPasskeyCredential", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AaGuid")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CredentialId")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<DateTime?>("LastUsedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<byte[]>("PublicKey")
+                    .IsRequired()
+                    .HasColumnType("bytea");
+
+                b.Property<long>("SignCount")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CredentialId")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("AdminPasskeyCredentials");
             });
 
         modelBuilder.Entity("Domain.Security.Aggregates.UserOtp", b =>
@@ -4235,6 +4282,15 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.HasOne("Domain.Review.Aggregates.ProductReview", null)
                     .WithMany("Votes")
                     .HasForeignKey("ReviewId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Domain.Security.Aggregates.AdminPasskeyCredential", b =>
+            {
+                b.HasOne("Domain.User.Aggregates.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

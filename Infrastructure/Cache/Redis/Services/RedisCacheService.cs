@@ -58,6 +58,21 @@ public sealed class RedisCacheService(
         }
     }
 
+    public async Task<T?> GetAndRemoveAsync<T>(string key, CancellationToken ct = default)
+    {
+        try
+        {
+            var value = await _db.StringGetDeleteAsync(PrefixKey(key));
+            if (!value.HasValue) return default;
+            return JsonSerializer.Deserialize<T>((string)value!, SerializerOptions);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Cache get-and-remove failed for key {Key}", key);
+            return default;
+        }
+    }
+
 
     public async Task<bool> ExistsAsync(string key, CancellationToken ct = default)
     {

@@ -282,5 +282,6 @@ public class DependencyInjectionResolutionTests
         public string? UserAgent => null;
         public string? GuestToken => null;
         public string FrontendBaseUrl => "https://localhost";
+        public DateTime? AuthenticatedAt => null;
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Application.Auth.Contracts;
 using Application.Auth.Features.Shared;
 using Domain.Security.ValueObjects;
@@ -26,6 +27,7 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> jwtOptions) : IJwtTok
             new(JwtRegisteredClaimNames.Sid, sessionId.Value.ToString()),
             new("sid", sessionId.Value.ToString()),
             new("nameid", userId),
+            new("auth_time", DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
             new(ClaimTypes.MobilePhone, user.PhoneNumber!.Value),
             new(ClaimTypes.Role, AppRoles.User),
         };

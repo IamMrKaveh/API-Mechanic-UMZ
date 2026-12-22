@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.9] - 2026-12-22
+
+### Added
+
+- **Admin passkey login (phase 1, flags `AdminPasskey` / `AdminPasskeyRequired`)**:
+  `AdminPasskeyCredential` aggregate, `Fido2PasskeyService` (Fido2NetLib 4.3.3) behind
+  `IPasskeyService`, one-time challenge store using `ICacheService.GetAndRemoveAsync` (`GETDEL` on
+  Redis), begin/complete registration and login commands, list/delete endpoints under
+  `/api/v1/auth/admin/passkeys` with rate limits, `PasskeyOptions` (RP ID/origins per environment,
+  challenge TTL and re-auth window), `auth_time` JWT claim for recent re-authentication, sign-count
+  decrease rejection with security audit event, OTP/Google gate for admins when
+  `AdminPasskeyRequired` is on, migration `AddAdminPasskeys`, and ADR-0008.
+
 ## [5.2.8] - 2026-12-22
 
 ### Added

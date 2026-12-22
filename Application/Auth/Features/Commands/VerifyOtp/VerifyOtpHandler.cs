@@ -5,6 +5,8 @@ using Domain.Security.ValueObjects;
 using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Microsoft.Extensions.Options;
+using Microsoft.FeatureManagement;
+using SharedContracts.FeatureManagement;
 using SharedKernel.Abstractions.Interfaces;
 
 namespace Application.Auth.Features.Commands.VerifyOtp;
@@ -17,7 +19,9 @@ public class VerifyOtpHandler(
     ICurrentUserService currentUser,
     IDateTimeProvider dateTimeProvider,
     IOptions<JwtOptions> jwtOptions,
-    IOptions<AuthOptions> authOptions)
+    IOptions<AuthOptions> authOptions,
+    IAdminPasskeyCredentialRepository passkeyRepository,
+    IFeatureManager featureManager)
     : ICommandHandler<VerifyOtpCommand, AuthResult>
 {
     private readonly JwtOptions _jwtOptions = jwtOptions.Value;
@@ -71,6 +75,13 @@ public class VerifyOtpHandler(
         // Successful verification clears the failed-attempt counter.
         user.RecordSuccessfulLogin();
         userRepository.Update(user);
+
+        if (user.IsAdmin
+            && await featureManager.IsEnabledAsync(FeatureFlags.AdminPasskey)
+            && await featureManager.IsEnabledAsync(FeatureFlags.AdminPasskeyRequired)
+            && await passkeyRepository.CountByUserIdAsync(user.Id, ct) > 0)
+            return ServiceResult<AuthResult>.Forbidden(
+                "ورود ادمین با کلید دسترسی (Passkey) الزامی است.");
 
         var deviceDescriptor = !string.IsNullOrWhiteSpace(request.DeviceInfo)
             ? request.DeviceInfo

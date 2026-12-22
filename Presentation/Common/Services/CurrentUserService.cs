@@ -1,3 +1,4 @@
+using System.Globalization;
 using Application.Common.Interfaces;
 using Microsoft.IdentityModel.JsonWebTokens;
 using SharedKernel.Constants;
@@ -55,6 +56,25 @@ public class CurrentUserService(
 
     public string? GuestToken =>
         _httpContextAccessor.HttpContext?.Request.Headers["X-Guest-Token"].FirstOrDefault();
+
+    public DateTime? AuthenticatedAt
+    {
+        get
+        {
+            var raw = User?.FindFirst("auth_time")?.Value
+                ?? User?.FindFirst("iat")?.Value;
+            if (string.IsNullOrWhiteSpace(raw))
+                return null;
+
+            if (long.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds))
+                return DateTimeOffset.FromUnixTimeSeconds(seconds).UtcDateTime;
+
+            return DateTime.TryParse(raw, CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed)
+                ? parsed
+                : null;
+        }
+    }
 
     public string FrontendBaseUrl
     {

@@ -82,6 +82,27 @@ public sealed class EncryptedRedisCacheService : ICacheService
     public Task RemoveAsync(string key, CancellationToken ct = default)
         => _inner.RemoveAsync(key, ct);
 
+    public async Task<T?> GetAndRemoveAsync<T>(string key, CancellationToken ct = default)
+    {
+        if (!ShouldEncrypt(typeof(T)))
+            return await _inner.GetAndRemoveAsync<T>(key, ct);
+
+        var payload = await _inner.GetAndRemoveAsync<EncryptedPayload>(key, ct);
+        if (payload is null)
+            return default;
+
+        try
+        {
+            var plaintext = Decrypt(payload);
+            return JsonSerializer.Deserialize<T>(plaintext, SerializerOptions);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to decrypt cached value for key {Key}", key);
+            return default;
+        }
+    }
+
 
     public Task<bool> ExistsAsync(string key, CancellationToken ct = default)
         => _inner.ExistsAsync(key, ct);

@@ -1,9 +1,11 @@
 using Application.Auth.Contracts;
 using Application.Auth.Features.Commands.GoogleLogin;
 using Application.Auth.Features.Shared;
+using Domain.Security.Interfaces;
 using Domain.Security.ValueObjects;
 using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
+using Microsoft.FeatureManagement;
 using SharedKernel.Results;
 using SharedKernel.ValueObjects;
 using Tests.TestInfrastructure.Assertions;
@@ -18,11 +20,19 @@ public class GoogleLoginHandlerTests : HandlerTestBase
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IJwtTokenGenerator _jwtTokenGenerator = Substitute.For<IJwtTokenGenerator>();
     private readonly ISessionService _sessionService = Substitute.For<ISessionService>();
+    private readonly IAdminPasskeyCredentialRepository _passkeyRepository = Substitute.For<IAdminPasskeyCredentialRepository>();
+    private readonly IFeatureManager _featureManager = Substitute.For<IFeatureManager>();
     private readonly GoogleLoginHandler _sut;
 
     public GoogleLoginHandlerTests()
     {
-        _sut = new GoogleLoginHandler(_userRepository, _jwtTokenGenerator, _sessionService, CurrentUserService);
+        _sut = new GoogleLoginHandler(
+            _userRepository,
+            _jwtTokenGenerator,
+            _sessionService,
+            CurrentUserService,
+            _passkeyRepository,
+            _featureManager);
     }
 
     private static RefreshTokenResult BuildSuccessfulSessionResult(Guid userId) =>

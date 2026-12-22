@@ -8,6 +8,7 @@ public interface ICacheService
 
     Task RemoveAsync(string key, CancellationToken ct = default);
 
+    Task<T?> GetAndRemoveAsync<T>(string key, CancellationToken ct = default);
 
     Task<bool> ExistsAsync(string key, CancellationToken ct = default);
 }

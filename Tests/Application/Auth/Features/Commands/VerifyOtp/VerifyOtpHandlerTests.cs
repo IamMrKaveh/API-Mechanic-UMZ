@@ -9,6 +9,7 @@ using Domain.Security.ValueObjects;
 using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
 using Microsoft.Extensions.Options;
+using Microsoft.FeatureManagement;
 using SharedKernel.Abstractions.Interfaces;
 using SharedKernel.Results;
 using SharedKernel.ValueObjects;
@@ -28,6 +29,8 @@ public class VerifyOtpHandlerTests : HandlerTestBase
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly ISessionService _sessionService = Substitute.For<ISessionService>();
     private readonly IJwtTokenGenerator _jwtTokenGenerator = Substitute.For<IJwtTokenGenerator>();
+    private readonly IAdminPasskeyCredentialRepository _passkeyRepository = Substitute.For<IAdminPasskeyCredentialRepository>();
+    private readonly IFeatureManager _featureManager = Substitute.For<IFeatureManager>();
     private readonly DateTime _now = new(2026, 8, 29, 10, 0, 0, DateTimeKind.Utc);
     private readonly VerifyOtpHandler _sut;
 
@@ -65,7 +68,9 @@ public class VerifyOtpHandlerTests : HandlerTestBase
             CurrentUserService,
             DateTimeProvider,
             jwtOptions,
-            authOptions);
+            authOptions,
+            _passkeyRepository,
+            _featureManager);
     }
 
     private static Users BuildUserWithPhone(PhoneNumber phoneNumber) =>

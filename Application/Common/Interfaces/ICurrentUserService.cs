@@ -10,4 +10,5 @@ public interface ICurrentUserService
     string? UserAgent { get; }
     string? GuestToken { get; }
     string FrontendBaseUrl { get; }
+    DateTime? AuthenticatedAt { get; }
 }

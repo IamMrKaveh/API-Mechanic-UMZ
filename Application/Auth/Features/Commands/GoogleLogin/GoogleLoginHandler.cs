@@ -1,8 +1,11 @@
 using Application.Auth.Features.Shared;
 using Application.Referral.Contracts;
+using Domain.Security.Interfaces;
 using Domain.Security.ValueObjects;
 using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
+using Microsoft.FeatureManagement;
+using SharedContracts.FeatureManagement;
 
 namespace Application.Auth.Features.Commands.GoogleLogin;
 
@@ -11,6 +14,8 @@ public class GoogleLoginHandler(
     IJwtTokenGenerator jwtTokenGenerator,
     ISessionService sessionService,
     ICurrentUserService currentUser,
+    IAdminPasskeyCredentialRepository passkeyRepository,
+    IFeatureManager featureManager,
     IReferralService? referralService = null,
     IUnitOfWork? unitOfWork = null)
     : ICommandHandler<GoogleLoginCommand, TokenResultDto>
@@ -40,6 +45,13 @@ public class GoogleLoginHandler(
                     await unitOfWork.SaveChangesAsync(ct);
             }
         }
+
+        if (user.IsAdmin
+            && await featureManager.IsEnabledAsync(FeatureFlags.AdminPasskey)
+            && await featureManager.IsEnabledAsync(FeatureFlags.AdminPasskeyRequired)
+            && await passkeyRepository.CountByUserIdAsync(user.Id, ct) > 0)
+            return ServiceResult<TokenResultDto>.Forbidden(
+                "ورود ادمین با کلید دسترسی (Passkey) الزامی است.");
 
         var rawIp = currentUser.IpAddress;
         var ipAddress = string.IsNullOrWhiteSpace(rawIp)

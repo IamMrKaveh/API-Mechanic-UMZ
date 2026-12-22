@@ -24,6 +24,18 @@ public sealed class InMemoryCacheService(IMemoryCache cache) : ICacheService
         return Task.CompletedTask;
     }
 
+    public Task<T?> GetAndRemoveAsync<T>(string key, CancellationToken ct = default)
+    {
+        lock (cache)
+        {
+            if (!cache.TryGetValue(key, out T? value))
+                return Task.FromResult<T?>(default);
+
+            cache.Remove(key);
+            return Task.FromResult<T?>(value);
+        }
+    }
+
     public Task<bool> ExistsAsync(string key, CancellationToken ct = default)
     {
         return Task.FromResult(cache.TryGetValue(key, out _));

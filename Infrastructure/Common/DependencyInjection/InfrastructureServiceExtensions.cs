@@ -11,8 +11,11 @@ using Application.Location.Contracts;
 using Application.GiftCard.Options;
 using Application.GiftCard.Services;
 using Application.Notification.Contracts;
+using Application.Passkey.Contracts;
+using Application.Passkey.Options;
 using Application.Push.Contracts;
 using Application.Push.Options;
+using Infrastructure.Passkey.Services;
 using Infrastructure.Push.Services;
 using Application.Referral.Contracts;
 using Application.Referral.Options;
@@ -314,6 +317,8 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<GiftCardCodeService>();
         services.AddScoped<IWebPushSender, WebPushSender>();
         services.AddScoped<IPurchaseVerificationService, PurchaseVerificationService>();
+        services.AddScoped<IPasskeyService, Fido2PasskeyService>();
+        services.AddScoped<IPasskeyChallengeStore, PasskeyChallengeStore>();
     }
 
     private static void AddAuthServices(this IServiceCollection services)
@@ -331,6 +336,11 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<ISessionRevocationChecker, SessionRevocationChecker>();
         services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+
+        services.AddOptions<PasskeyOptions>()
+            .BindConfiguration(PasskeyOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
     }
 
     private static void AddStorageServices(this IServiceCollection services, IConfiguration configuration)

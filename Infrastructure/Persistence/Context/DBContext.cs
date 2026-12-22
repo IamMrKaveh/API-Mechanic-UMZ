@@ -72,6 +72,7 @@ public sealed class DBContext(
     public DbSet<Domain.Review.Entities.ReviewMedia> ReviewMedias => Set<Domain.Review.Entities.ReviewMedia>();
     public DbSet<Domain.ProductQnA.Aggregates.ProductQuestion> ProductQuestions => Set<Domain.ProductQnA.Aggregates.ProductQuestion>();
     public DbSet<Domain.ProductQnA.Entities.ProductAnswer> ProductAnswers => Set<Domain.ProductQnA.Entities.ProductAnswer>();
+    public DbSet<Domain.Security.Aggregates.AdminPasskeyCredential> AdminPasskeyCredentials => Set<Domain.Security.Aggregates.AdminPasskeyCredential>();
     public DbSet<Domain.Shipping.Aggregates.Shipping> Shippings => Set<Domain.Shipping.Aggregates.Shipping>();
     public DbSet<StockLedgerEntry> StockLedgerEntries => Set<StockLedgerEntry>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
