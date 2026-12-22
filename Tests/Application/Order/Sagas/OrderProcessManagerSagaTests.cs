@@ -1,4 +1,5 @@
-﻿using Application.Common.Events;
+﻿using Application.Campaign.Contracts;
+using Application.Common.Events;
 using Application.Inventory.Contracts;
 using Application.Inventory.Features.Commands.CommitStockForOrder;
 using Application.Order.Contracts;
@@ -27,13 +28,14 @@ public class OrderProcessManagerSagaTests : HandlerTestBase
     private readonly ISender _mediator = Substitute.For<ISender>();
     private readonly IFeatureManager _featureManager = Substitute.For<IFeatureManager>();
     private readonly IPaymentInitiator _paymentInitiator = Substitute.For<IPaymentInitiator>();
+    private readonly ICampaignQuotaService _campaignQuotaService = Substitute.For<ICampaignQuotaService>();
     private readonly OrderProcessManagerSaga _sut;
 
     public OrderProcessManagerSagaTests()
     {
         _sut = new OrderProcessManagerSaga(
             _orderRepository, _inventoryService, _stateRepository,
-            UnitOfWork, _mediator, _featureManager, _paymentInitiator);
+            UnitOfWork, _mediator, _featureManager, _paymentInitiator, _campaignQuotaService);
         _inventoryService.ReleaseReservationAsync(
                 Arg.Any<VariantId>(), Arg.Any<StockQuantity>(), Arg.Any<string>(),
                 Arg.Any<string?>(), Arg.Any<CancellationToken>())

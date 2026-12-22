@@ -1,5 +1,7 @@
 ﻿using Application.Auth.Features.Shared;
 using Application.Common.Services;
+using Application.Campaign.Contracts;
+using Application.Campaign.Services;
 using Application.Experiment.Contracts;
 using Application.Experiment.Services;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
@@ -87,6 +89,8 @@ public static class ApplicationServiceCollection
         services.AddScoped<PaymentSettlementService>();
         services.AddScoped<IPaymentInitiator, PaymentInitiator>();
         services.AddScoped<IExperimentAssignmentService, ExperimentAssignmentService>();
+        services.AddScoped<IEffectivePriceResolver, EffectivePriceResolver>();
+        services.AddScoped<ICampaignQuotaService, CampaignQuotaService>();
 
         return services;
     }

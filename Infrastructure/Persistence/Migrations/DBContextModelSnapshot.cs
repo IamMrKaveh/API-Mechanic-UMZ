@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222062456_AddExperiments";
+    public override string LastMigrationId => "20261222070636_AddCampaigns";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -373,6 +373,156 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("CategoryId");
 
                 b.ToTable("Brands");
+            });
+
+        modelBuilder.Entity("Domain.Campaign.Aggregates.Campaign", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("AllowDiscountCodes")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("DiscountType")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<decimal>("DiscountValue")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<DateTime>("EndAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<int?>("PerUserLimit")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Priority")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("StartAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status", "StartAt", "EndAt");
+
+                b.ToTable("Campaigns");
+            });
+
+        modelBuilder.Entity("Domain.Campaign.Entities.CampaignClaim", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CampaignId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("ClaimedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime?>("ReleasedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("VariantId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CampaignId", "UserId");
+
+                b.HasIndex("CampaignId", "OrderId", "VariantId")
+                    .IsUnique();
+
+                b.ToTable("CampaignClaims");
+            });
+
+        modelBuilder.Entity("Domain.Campaign.Entities.CampaignQuota", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CampaignId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Claimed")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Quota")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("VariantId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CampaignId", "VariantId")
+                    .IsUnique();
+
+                b.ToTable("CampaignQuotas");
+            });
+
+        modelBuilder.Entity("Domain.Campaign.Entities.CampaignTarget", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CampaignId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("TargetId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TargetType")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CampaignId", "TargetType", "TargetId")
+                    .IsUnique();
+
+                b.ToTable("CampaignTargets");
             });
 
         modelBuilder.Entity("Domain.Cart.Aggregates.Cart", b =>
@@ -1403,6 +1553,9 @@ partial class DBContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Domain.Order.Entities.OrderItem", b =>
             {
                 b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("CampaignId")
                     .HasColumnType("uuid");
 
                 b.Property<Guid>("OrderId")
@@ -3524,6 +3677,24 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Domain.Campaign.Entities.CampaignQuota", b =>
+            {
+                b.HasOne("Domain.Campaign.Aggregates.Campaign", null)
+                    .WithMany("Quotas")
+                    .HasForeignKey("CampaignId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Domain.Campaign.Entities.CampaignTarget", b =>
+            {
+                b.HasOne("Domain.Campaign.Aggregates.Campaign", null)
+                    .WithMany("Targets")
+                    .HasForeignKey("CampaignId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Domain.Cart.Aggregates.Cart", b =>
             {
                 b.HasOne("Domain.Discount.Aggregates.DiscountCode", "AppliedDiscountCode")
@@ -5249,6 +5420,13 @@ partial class DBContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Domain.Attribute.Aggregates.AttributeType", b =>
             {
                 b.Navigation("Values");
+            });
+
+        modelBuilder.Entity("Domain.Campaign.Aggregates.Campaign", b =>
+            {
+                b.Navigation("Quotas");
+
+                b.Navigation("Targets");
             });
 
         modelBuilder.Entity("Domain.Cart.Aggregates.Cart", b =>

@@ -1,3 +1,4 @@
+using Application.Campaign.Contracts;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Domain.Cart.Aggregates;
 using Domain.Cart.Interfaces;
@@ -11,11 +12,12 @@ namespace Tests.Application.Order.Features.Commands.CheckoutFromCart.Services;
 public class CheckoutCartItemBuilderServiceTests
 {
     private readonly ICartRepository _cartRepository = Substitute.For<ICartRepository>();
+    private readonly IEffectivePriceResolver _effectivePriceResolver = Substitute.For<IEffectivePriceResolver>();
     private readonly CheckoutCartItemBuilderService _sut;
 
     public CheckoutCartItemBuilderServiceTests()
     {
-        _sut = new CheckoutCartItemBuilderService(_cartRepository);
+        _sut = new CheckoutCartItemBuilderService(_cartRepository, _effectivePriceResolver);
     }
 
     private static global::Domain.Cart.Aggregates.Cart NewUserCart(Guid userId, int quantity = 2, decimal unitPrice = 100_000m)

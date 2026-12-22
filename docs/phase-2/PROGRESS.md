@@ -9,7 +9,7 @@ Branch: `main` in both repositories. No branches are created for phase 2.
 | ---- | ---- | ------ |
 | 0 | Baseline verification | PASSED WITH NOT VERIFIED ITEMS |
 | 1 | A/B testing framework | PASSED WITH NOT VERIFIED ITEMS |
-| 2 | Effective pricing + timed campaigns / flash sales | pending |
+| 2 | Effective pricing + timed campaigns / flash sales | PASSED WITH NOT VERIFIED ITEMS |
 | 3 | Product bundles | pending |
 | 4 | Pre-order | pending |
 | 5 | Real-time updates (SignalR) | pending |

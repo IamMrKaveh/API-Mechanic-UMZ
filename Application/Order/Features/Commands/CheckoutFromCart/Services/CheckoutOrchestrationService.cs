@@ -1,3 +1,4 @@
+using Application.Campaign.Contracts;
 using Application.Order.Features.Commands.CheckoutFromCart;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Application.Order.Features.Shared;
@@ -28,6 +29,7 @@ public class CheckoutOrchestrationService(
     ICartRepository cartRepository,
     IOrderRepository orderRepository,
     IPaymentTransactionRepository paymentTransactionRepository,
+    ICampaignQuotaService campaignQuotaService,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICheckoutOrchestrationService
 {
@@ -109,7 +111,9 @@ public class CheckoutOrchestrationService(
         var discountResult = await discountApplicator.ApplyAsync(
             command.DiscountCode,
             Money.FromDecimal(cartItemsResult.Value!.SubTotal),
-            command.UserId, ct);
+            command.UserId,
+            cartItemsResult.Value!.Items,
+            ct);
         if (!discountResult.IsSuccess)
             return ServiceResult<CheckoutPreparationResult>.Failure(discountResult.Error!);
 
@@ -141,6 +145,18 @@ public class CheckoutOrchestrationService(
 
         if (!reserveResult.IsSuccess)
             return ServiceResult<CheckoutPreparationResult>.Failure(reserveResult.Error!);
+
+        var claimResult = await campaignQuotaService.ClaimAsync(
+            cartItemsResult.Value!.Items
+                .Where(item => item.CampaignId.HasValue)
+                .Select(item => (item.CampaignId!.Value, item.VariantId, item.Quantity))
+                .ToList(),
+            orderDto.OrderId,
+            command.UserId,
+            ct);
+
+        if (!claimResult.IsSuccess)
+            return ServiceResult<CheckoutPreparationResult>.Failure(claimResult.Error!);
 
         return await CompletePreparationAsync(command, strategy, orderDto, ct);
     }
@@ -294,6 +310,8 @@ public class CheckoutOrchestrationService(
                     }), true);
                 }
             }
+
+            await campaignQuotaService.ReleaseForOrderAsync(orderDto.OrderId, cancellationToken);
 
             var rollbackResult = await inventoryService.RollbackReservationsAsync(
                 $"ORDER-{orderDto.OrderId}", cancellationToken);

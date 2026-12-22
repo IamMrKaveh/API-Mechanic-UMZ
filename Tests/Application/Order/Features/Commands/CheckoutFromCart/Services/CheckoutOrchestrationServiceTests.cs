@@ -1,3 +1,4 @@
+using Application.Campaign.Contracts;
 using Application.Order.Features.Commands.CheckoutFromCart;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Application.Order.Features.Shared;
@@ -34,6 +35,7 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
     private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
     private readonly IPaymentTransactionRepository _paymentTransactionRepository = Substitute.For<IPaymentTransactionRepository>();
     private readonly ICheckoutPaymentStrategy _strategy = Substitute.For<ICheckoutPaymentStrategy>();
+    private readonly ICampaignQuotaService _campaignQuotaService = Substitute.For<ICampaignQuotaService>();
     private readonly CheckoutOrchestrationService _sut;
 
     public CheckoutOrchestrationServiceTests()
@@ -51,8 +53,17 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
             _cartRepository,
             _orderRepository,
             _paymentTransactionRepository,
+            _campaignQuotaService,
             UnitOfWork,
             DateTimeProvider);
+
+        _campaignQuotaService
+            .ClaimAsync(
+                Arg.Any<IReadOnlyCollection<(Guid CampaignId, global::Domain.Variant.ValueObjects.VariantId VariantId, int Quantity)>>(),
+                Arg.Any<Guid>(),
+                Arg.Any<Guid>(),
+                Arg.Any<CancellationToken>())
+            .Returns(ServiceResult.Success());
 
         SetupUnitOfWorkTransactionPassthrough<ServiceResult<CheckoutOrchestrationService.CheckoutPreparationResult>>();
         SetupUnitOfWorkTransactionPassthrough<CheckoutOrchestrationService.CompensationResult>();
@@ -108,7 +119,7 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
             .ValidateAndCalculateCostAsync(Arg.Any<Guid>(), Arg.Any<decimal>(), Arg.Any<IReadOnlyCollection<OrderItemSnapshot>>(), Arg.Any<CancellationToken>())
             .Returns(ServiceResult<Money>.Success(Money.FromDecimal(50_000m)));
         _discountApplicator
-            .ApplyAsync(Arg.Any<string?>(), Arg.Any<Money>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .ApplyAsync(Arg.Any<string?>(), Arg.Any<Money>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<OrderItemSnapshot>>(), Arg.Any<CancellationToken>())
             .Returns(ServiceResult<(Money, Guid?)>.Success((Money.FromDecimal(0m), null)));
         _orderCreation
             .CreateAsync(
@@ -282,7 +293,7 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
         var result = await _sut.ProcessCheckoutAsync(command, CancellationToken.None);
 
         result.IsFailure.ShouldBeTrue();
-        await _discountApplicator.DidNotReceiveWithAnyArgs().ApplyAsync(default, default!, default, default);
+        await _discountApplicator.DidNotReceiveWithAnyArgs().ApplyAsync(default, default!, default, default!, default);
     }
 
     [Fact]
@@ -291,7 +302,7 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
         var command = NewCommand();
         StubHappyPath(command);
         _discountApplicator
-            .ApplyAsync(Arg.Any<string?>(), Arg.Any<Money>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .ApplyAsync(Arg.Any<string?>(), Arg.Any<Money>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<OrderItemSnapshot>>(), Arg.Any<CancellationToken>())
             .Returns(ServiceResult<(Money, Guid?)>.Failure("bad code"));
 
         var result = await _sut.ProcessCheckoutAsync(command, CancellationToken.None);
@@ -388,11 +399,7 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
             100_000m,
             Arg.Is<IReadOnlyCollection<OrderItemSnapshot>>(items => items!.Count == 1),
             Arg.Any<CancellationToken>());
-        await _discountApplicator.Received(1).ApplyAsync(
-            command.DiscountCode,
-            Arg.Is<Money>(m => m!.Amount == 100_000m),
-            command.UserId,
-            Arg.Any<CancellationToken>());
+        await _discountApplicator.Received(1).ApplyAsync(command.DiscountCode, Arg.Is<Money>(m => m!.Amount == 100_000m), command.UserId, Arg.Any<IReadOnlyCollection<OrderItemSnapshot>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -11,6 +11,7 @@ public sealed record OrderItemSnapshot
     public Sku Sku { get; init; } = null!;
     public Money UnitPrice { get; init; } = null!;
     public int Quantity { get; init; }
+    public Guid? CampaignId { get; init; }
 
     private OrderItemSnapshot() { }
 
@@ -20,7 +21,8 @@ public sealed record OrderItemSnapshot
         ProductName productName,
         Sku sku,
         Money unitPrice,
-        int quantity)
+        int quantity,
+        Guid? campaignId = null)
     {
         if (variantId is null)
             throw new DomainException("Variant ID cannot be empty.");
@@ -42,7 +44,8 @@ public sealed record OrderItemSnapshot
             ProductName = productName,
             Sku = sku,
             UnitPrice = unitPrice,
-            Quantity = quantity
+            Quantity = quantity,
+            CampaignId = campaignId
         };
     }
 }

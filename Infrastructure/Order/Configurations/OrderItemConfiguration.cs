@@ -27,6 +27,8 @@ public sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
 
         builder.Property(x => x.Quantity).IsRequired();
 
+        builder.Property(x => x.CampaignId);
+
         builder.OwnsOne(x => x.UnitPrice, price =>
         {
             price.Property(p => p.Amount)

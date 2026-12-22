@@ -1,3 +1,4 @@
+using Application.Campaign.Contracts;
 using Application.Inventory.Features.Commands.CommitStockForOrder;
 using Application.Order.Sagas.State;
 using Application.Payment.Features.Adapters;
@@ -19,7 +20,8 @@ public sealed class OrderProcessManagerSaga(
     IUnitOfWork unitOfWork,
     ISender mediator,
     IFeatureManager featureManager,
-    IPaymentInitiator paymentInitiator) :
+    IPaymentInitiator paymentInitiator,
+    ICampaignQuotaService campaignQuotaService) :
     INotificationHandler<DomainEventNotification<PaymentSucceededEvent>>,
     INotificationHandler<DomainEventNotification<PaymentFailedEvent>>,
     INotificationHandler<DomainEventNotification<PaymentManualReviewRequiredEvent>>,
@@ -213,6 +215,8 @@ public sealed class OrderProcessManagerSaga(
         }
 
         var referenceNumber = $"ORDER-{order.Id.Value}";
+
+        await campaignQuotaService.ReleaseForOrderAsync(order.Id.Value, ct);
 
         foreach (var item in order.OrderItems)
         {

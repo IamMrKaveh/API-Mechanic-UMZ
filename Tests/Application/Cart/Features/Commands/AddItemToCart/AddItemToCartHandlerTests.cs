@@ -1,4 +1,5 @@
-﻿using Application.Cart.Features.Commands.AddItemToCart;
+﻿using Application.Campaign.Contracts;
+using Application.Cart.Features.Commands.AddItemToCart;
 using Application.Common.Interfaces;
 using Domain.Cart.Interfaces;
 using Domain.Cart.ValueObjects;
@@ -19,7 +20,7 @@ namespace Tests.Application.Cart.Features.Commands.AddItemToCart;
 
 public class AddItemToCartHandlerTests : HandlerTestBase
 {
-    private readonly ICartRepository _cartRepository = Substitute.For<ICartRepository>(); private readonly IVariantRepository _variantRepository = Substitute.For<IVariantRepository>(); private readonly IInventoryRepository _inventoryRepository = Substitute.For<IInventoryRepository>(); private readonly AddItemToCartHandler _sut;
+    private readonly ICartRepository _cartRepository = Substitute.For<ICartRepository>(); private readonly IVariantRepository _variantRepository = Substitute.For<IVariantRepository>(); private readonly IInventoryRepository _inventoryRepository = Substitute.For<IInventoryRepository>(); private readonly IEffectivePriceResolver _effectivePriceResolver = Substitute.For<IEffectivePriceResolver>(); private readonly AddItemToCartHandler _sut;
 
     public AddItemToCartHandlerTests()
     {
@@ -27,6 +28,7 @@ public class AddItemToCartHandlerTests : HandlerTestBase
             _cartRepository,
             _variantRepository,
             _inventoryRepository,
+            _effectivePriceResolver,
             CurrentUserService, DateTimeProvider);
     }
 

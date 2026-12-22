@@ -1,4 +1,5 @@
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
+using Domain.Campaign.Interfaces;
 using Domain.Discount.Aggregates;
 using Domain.Discount.Interfaces;
 using Domain.Discount.ValueObjects;
@@ -13,12 +14,17 @@ namespace Tests.Application.Order.Features.Commands.CheckoutFromCart.Services;
 public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
 {
     private readonly IDiscountRepository _discountRepository = Substitute.For<IDiscountRepository>();
+    private readonly ICampaignRepository _campaignRepository = Substitute.For<ICampaignRepository>();
     private readonly CheckoutDiscountApplicatorService _sut;
 
     public CheckoutDiscountApplicatorServiceTests()
     {
         DateTimeProvider.UtcNow.Returns(_ => TestClock.UtcNow);
-        _sut = new CheckoutDiscountApplicatorService(_discountRepository, AuditService, DateTimeProvider);
+        _sut = new CheckoutDiscountApplicatorService(
+            _discountRepository,
+            _campaignRepository,
+            AuditService,
+            DateTimeProvider);
     }
 
     [Theory]
@@ -27,7 +33,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
     [InlineData("   ")]
     public async Task ApplyAsync_WhenCodeIsNullOrWhitespace_ReturnsZeroDiscountWithoutRepositoryCall(string? code)
     {
-        var result = await _sut.ApplyAsync(code, Money.FromDecimal(500_000m), Guid.NewGuid(), CancellationToken.None);
+        var result = await _sut.ApplyAsync(code, Money.FromDecimal(500_000m), Guid.NewGuid(), [], CancellationToken.None);
 
         result.ShouldBeSuccess();
         result.Value.DiscountAmount.Amount.ShouldBe(0m);
@@ -43,7 +49,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
             .GetByCodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((DiscountCode?)null);
 
-        var result = await _sut.ApplyAsync("MISSING", Money.FromDecimal(500_000m), Guid.NewGuid(), CancellationToken.None);
+        var result = await _sut.ApplyAsync("MISSING", Money.FromDecimal(500_000m), Guid.NewGuid(), [], CancellationToken.None);
 
         result.ShouldFailWith(ErrorCode.NotFound);
     }
@@ -60,7 +66,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
             .GetByCodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(discount);
 
-        var result = await _sut.ApplyAsync("OLD10", Money.FromDecimal(500_000m), Guid.NewGuid(), CancellationToken.None);
+        var result = await _sut.ApplyAsync("OLD10", Money.FromDecimal(500_000m), Guid.NewGuid(), [], CancellationToken.None);
 
         result.ShouldFailWith(ErrorCode.Failure);
         _discountRepository.DidNotReceiveWithAnyArgs().Update(default!);
@@ -78,7 +84,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
             .GetByCodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(discount);
 
-        var result = await _sut.ApplyAsync("OFF10", Money.FromDecimal(500_000m), Guid.NewGuid(), CancellationToken.None);
+        var result = await _sut.ApplyAsync("OFF10", Money.FromDecimal(500_000m), Guid.NewGuid(), [], CancellationToken.None);
 
         result.ShouldFailWith(ErrorCode.Failure);
     }
@@ -94,7 +100,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
             .GetByCodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(discount);
 
-        var result = await _sut.ApplyAsync("SAVE10", Money.FromDecimal(500_000m), Guid.NewGuid(), CancellationToken.None);
+        var result = await _sut.ApplyAsync("SAVE10", Money.FromDecimal(500_000m), Guid.NewGuid(), [], CancellationToken.None);
 
         result.ShouldBeSuccess();
         result.Value.DiscountAmount.Amount.ShouldBe(50_000m);
@@ -122,7 +128,7 @@ public class CheckoutDiscountApplicatorServiceTests : HandlerTestBase
             .GetByCodeAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(discount);
 
-        var result = await _sut.ApplyAsync("ONCE", Money.FromDecimal(500_000m), Guid.NewGuid(), CancellationToken.None);
+        var result = await _sut.ApplyAsync("ONCE", Money.FromDecimal(500_000m), Guid.NewGuid(), [], CancellationToken.None);
 
         result.ShouldFailWith(ErrorCode.Failure);
     }

@@ -10,6 +10,7 @@ public sealed class OrderItem : Entity<OrderItemId>
     public string Sku { get; private init; } = null!;
     public Money UnitPrice { get; private init; } = null!;
     public int Quantity { get; private init; }
+    public Guid? CampaignId { get; private init; }
 
     public Order.Aggregates.Order Order { get; private init; } = default!;
     public OrderId OrderId { get; private init; } = default!;
@@ -29,7 +30,8 @@ public sealed class OrderItem : Entity<OrderItemId>
         string productName,
         string sku,
         Money unitPrice,
-        int quantity) : base(id)
+        int quantity,
+        Guid? campaignId) : base(id)
     {
         OrderId = orderId;
         VariantId = variantId;
@@ -38,6 +40,7 @@ public sealed class OrderItem : Entity<OrderItemId>
         Sku = sku;
         UnitPrice = unitPrice;
         Quantity = quantity;
+        CampaignId = campaignId;
     }
 
     internal static OrderItem FromSnapshot(OrderId orderId, OrderItemSnapshot snapshot)
@@ -53,7 +56,8 @@ public sealed class OrderItem : Entity<OrderItemId>
             snapshot.ProductName,
             snapshot.Sku,
             snapshot.UnitPrice.Copy(),
-            snapshot.Quantity);
+            snapshot.Quantity,
+            snapshot.CampaignId);
     }
 
     public Money TotalPrice => UnitPrice.Multiply(Quantity);

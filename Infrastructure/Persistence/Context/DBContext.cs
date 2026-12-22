@@ -8,6 +8,7 @@ using Domain.Brand.ValueObjects;
 using Domain.Cart.Aggregates;
 using Domain.Cart.Entities;
 using Domain.Category.ValueObjects;
+using Domain.Campaign.Entities;
 using Domain.Discount.Aggregates;
 using Domain.Experiment.Entities;
 using Domain.GiftCard.Aggregates;
@@ -47,6 +48,10 @@ public sealed class DBContext(
     public DbSet<CartRecoveryJourney> CartRecoveryJourneys => Set<CartRecoveryJourney>();
     public DbSet<Domain.Category.Aggregates.Category> Categories => Set<Domain.Category.Aggregates.Category>();
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
+    public DbSet<Domain.Campaign.Aggregates.Campaign> Campaigns => Set<Domain.Campaign.Aggregates.Campaign>();
+    public DbSet<CampaignTarget> CampaignTargets => Set<CampaignTarget>();
+    public DbSet<CampaignQuota> CampaignQuotas => Set<CampaignQuota>();
+    public DbSet<CampaignClaim> CampaignClaims => Set<CampaignClaim>();
     public DbSet<Domain.Experiment.Aggregates.Experiment> Experiments => Set<Domain.Experiment.Aggregates.Experiment>();
     public DbSet<ExperimentAssignment> ExperimentAssignments => Set<ExperimentAssignment>();
     public DbSet<ExperimentExposure> ExperimentExposures => Set<ExperimentExposure>();

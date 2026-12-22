@@ -1,3 +1,4 @@
+using Application.Campaign.Contracts;
 using Domain.Cart.Interfaces;
 using Domain.Cart.ValueObjects;
 using Domain.Inventory.Interfaces;
@@ -13,6 +14,7 @@ public class AddItemToCartHandler(
     ICartRepository cartRepository,
     IVariantRepository variantRepository,
     IInventoryRepository inventoryRepository,
+    IEffectivePriceResolver effectivePriceResolver,
     ICurrentUserService currentUserService,
     IDateTimeProvider dateTimeProvider)
     : ICommandHandler<AddItemToCartCommand>
@@ -65,7 +67,15 @@ public class AddItemToCartHandler(
         }
 
         var productName = variant.Product.Name;
-        cart.AddItem(variantId, variant.ProductId, productName, variant.Sku, variant.SellingPrice, variant.OriginalPrice, request.Quantity, now);
+        var effectivePrices = await effectivePriceResolver.ResolveAsync(
+            [variantId],
+            currentUserService.UserId,
+            ct);
+        var unitPrice = effectivePrices.TryGetValue(variantId, out var effective)
+            ? Money.FromDecimal(effective.UnitPrice, variant.SellingPrice.Currency)
+            : variant.SellingPrice;
+
+        cart.AddItem(variantId, variant.ProductId, productName, variant.Sku, unitPrice, variant.OriginalPrice, request.Quantity, now);
 
         if (!isNewCart)
             cartRepository.Update(cart);

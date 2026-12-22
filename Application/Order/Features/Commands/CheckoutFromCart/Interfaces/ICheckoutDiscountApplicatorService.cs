@@ -1,4 +1,6 @@
-﻿namespace Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
+﻿using Domain.Order.ValueObjects;
+
+namespace Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 
 public interface ICheckoutDiscountApplicatorService
 {
@@ -6,5 +8,6 @@ public interface ICheckoutDiscountApplicatorService
     string? discountCode,
     Money orderAmount,
     Guid userId,
+    IReadOnlyCollection<OrderItemSnapshot> items,
     CancellationToken ct);
 }
