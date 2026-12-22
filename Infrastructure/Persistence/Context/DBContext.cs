@@ -52,6 +52,7 @@ public sealed class DBContext(
     public DbSet<Domain.Inventory.Aggregates.Inventory> Inventories => Set<Domain.Inventory.Aggregates.Inventory>();
     public DbSet<Domain.Media.Aggregates.Media> Medias => Set<Domain.Media.Aggregates.Media>();
     public DbSet<Domain.Notification.Aggregates.Notification> Notifications => Set<Domain.Notification.Aggregates.Notification>();
+    public DbSet<Domain.Notification.Aggregates.PushSubscription> PushSubscriptions => Set<Domain.Notification.Aggregates.PushSubscription>();
 
     public DbSet<Domain.Notification.Aggregates.NotificationPreference> NotificationPreferences
         => Set<Domain.Notification.Aggregates.NotificationPreference>();

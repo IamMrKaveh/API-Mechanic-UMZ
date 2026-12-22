@@ -11,6 +11,9 @@ using Application.Location.Contracts;
 using Application.GiftCard.Options;
 using Application.GiftCard.Services;
 using Application.Notification.Contracts;
+using Application.Push.Contracts;
+using Application.Push.Options;
+using Infrastructure.Push.Services;
 using Application.Referral.Contracts;
 using Application.Referral.Options;
 using Application.Referral.Services;
@@ -309,6 +312,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IReferralService, ReferralService>();
         services.AddScoped<GiftCardCodeService>();
+        services.AddScoped<IWebPushSender, WebPushSender>();
         services.AddScoped<IPurchaseVerificationService, PurchaseVerificationService>();
     }
 
@@ -601,6 +605,9 @@ public static class InfrastructureServiceExtensions
             .BindConfiguration(GiftCardOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        services.AddOptions<VapidOptions>()
+            .BindConfiguration(VapidOptions.SectionName);
     }
 
     private static void AddHealthChecks(this IServiceCollection services, IConfiguration configuration)

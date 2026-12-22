@@ -116,3 +116,11 @@ Domain Eventها (۲): `NotificationCreatedEvent`, `NotificationReadEvent`.
 - اعلان سفارش و کیف پول: [orders.md](orders.md)، [wallet.md](wallet.md)
 - اعلان تیکت: [support.md](support.md)
 - Health Checkها: [02-architecture/cross-cutting.md](../02-architecture/cross-cutting.md)
+
+## Web Push (فاز ۱)
+
+قابلیت پشت flag `WebPush` است. `PushSubscription` اشتراک مرورگر کاربر را با Endpoint یکتا نگه
+می‌دارد؛ `GET /api/v1/push/vapid-public-key` کلید عمومی را برمی‌گرداند و
+`POST/DELETE /api/v1/push/subscribe` مدیریت اشتراک را انجام می‌دهند. `NotificationService` پس از
+ذخیره اعلان درون‌برنامه، در صورت فعال بودن رضایت WebPush و اشتراک‌ها، ارسال Push را انجام می‌دهد و
+Endpointهای 404/410 را حذف می‌کند. جزئیات در [ADR-0005](../adr/0005-pwa-web-push.md) آمده است.

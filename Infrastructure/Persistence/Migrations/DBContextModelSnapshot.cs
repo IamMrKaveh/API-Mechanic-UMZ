@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222024011_AddGiftCards";
+    public override string LastMigrationId => "20261222024600_AddPushSubscriptions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1095,6 +1095,48 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("NotificationPreferences");
+            });
+
+        modelBuilder.Entity("Domain.Notification.Aggregates.PushSubscription", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Auth")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Endpoint")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)");
+
+                b.Property<DateTime?>("LastSuccessAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("P256dh")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Endpoint")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("PushSubscriptions");
             });
 
         modelBuilder.Entity("Domain.Order.Aggregates.Order", b =>
@@ -3542,6 +3584,15 @@ partial class DBContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Domain.Notification.Aggregates.NotificationPreference", b =>
+            {
+                b.HasOne("Domain.User.Aggregates.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Domain.Notification.Aggregates.PushSubscription", b =>
             {
                 b.HasOne("Domain.User.Aggregates.User", null)
                     .WithMany()

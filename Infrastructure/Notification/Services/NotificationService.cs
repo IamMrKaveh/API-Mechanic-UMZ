@@ -1,5 +1,8 @@
 using Application.Notification.Contracts;
+using Application.Push.Contracts;
 using Domain.Notification.Interfaces;
+using Microsoft.FeatureManagement;
+using SharedContracts.FeatureManagement;
 using Domain.Notification.ValueObjects;
 using Domain.Order.ValueObjects;
 using Domain.User.ValueObjects;
@@ -10,7 +13,10 @@ public sealed class NotificationService(
     INotificationRepository notificationRepository,
     INotificationPreferenceRepository preferenceRepository,
     IAuditService auditService,
-    IUnitOfWork unitOfWork) : INotificationService
+    IUnitOfWork unitOfWork,
+    IWebPushSender? webPushSender = null,
+    IPushSubscriptionRepository? pushSubscriptionRepository = null,
+    IFeatureManager? featureManager = null) : INotificationService
 {
     public async Task CreateNotificationAsync(
         UserId userId,
@@ -46,10 +52,48 @@ public sealed class NotificationService(
         await notificationRepository.AddAsync(notification, ct);
 
         await unitOfWork.SaveChangesAsync(ct);
+        await TrySendWebPushAsync(userId, notificationType, title, message, actionUrl, ct);
 
         await auditService.LogSystemEventAsync(
             "NotificationCreated",
             $"Notification '{typeName}' created for user {userId.Value}", ct);
+    }
+
+    private async Task TrySendWebPushAsync(
+        UserId userId,
+        NotificationType notificationType,
+        string title,
+        string message,
+        string? actionUrl,
+        CancellationToken ct)
+    {
+        if (webPushSender is null || pushSubscriptionRepository is null || featureManager is null)
+            return;
+        if (!await featureManager.IsEnabledAsync(FeatureFlags.WebPush))
+            return;
+        if (!await IsEnabledAsync(userId, notificationType, ct))
+            return;
+        if (!await IsChannelEnabledAsync(userId, NotificationChannel.WebPush, ct))
+            return;
+
+        var subscriptions = await pushSubscriptionRepository.ListByUserIdAsync(userId, ct);
+        foreach (var subscription in subscriptions)
+        {
+            var status = await webPushSender.SendAsync(
+                subscription, new WebPushPayload(title, message, actionUrl), ct);
+            if (status == WebPushSendStatus.Expired)
+            {
+                pushSubscriptionRepository.Remove(subscription);
+            }
+            else if (status == WebPushSendStatus.Delivered)
+            {
+                subscription.MarkSuccess(DateTime.UtcNow);
+                pushSubscriptionRepository.Update(subscription);
+            }
+        }
+
+        if (subscriptions.Count > 0)
+            await unitOfWork.SaveChangesAsync(ct);
     }
 
     /// <summary>
