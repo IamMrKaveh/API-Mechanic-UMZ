@@ -33,6 +33,13 @@ public sealed class ReviewRepository(DBContext context)
             .Include(r => r.Votes)
             .FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted, ct);
 
+    public async Task<ProductReview?> GetByIdWithMediaAsync(ReviewId id, CancellationToken ct = default)
+        => await Context.ProductReviews
+            .Include(r => r.User)
+            .Include(r => r.Product)
+            .Include(r => r.Media)
+            .FirstOrDefaultAsync(r => r.Id == id && !r.IsDeleted, ct);
+
     public async Task<ProductReview?> GetByIdIncludingDeletedAsync(ReviewId id, CancellationToken ct = default)
         => await Context.ProductReviews
             .Include(r => r.User)

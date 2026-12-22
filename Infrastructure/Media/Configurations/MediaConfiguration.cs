@@ -40,6 +40,11 @@ public sealed class MediaConfiguration : IEntityTypeConfiguration<Domain.Media.A
         builder.Property(e => e.SortOrder).IsRequired();
         builder.Property(e => e.IsPrimary).IsRequired();
         builder.Property(e => e.IsActive).IsRequired();
+        builder.Property(e => e.ScanStatus)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .IsRequired()
+            .HasDefaultValue(Domain.Media.Enums.MediaScanStatus.Clean);
         builder.Property(e => e.AltText).HasMaxLength(500);
         builder.Property(e => e.CreatedAt).IsRequired();
         builder.Property(e => e.UpdatedAt);

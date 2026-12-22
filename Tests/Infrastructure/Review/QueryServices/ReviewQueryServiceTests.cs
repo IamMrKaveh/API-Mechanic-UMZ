@@ -1,6 +1,8 @@
+using Application.Common.Contracts;
 using Application.Review.Features.Shared;
 using Domain.Brand.ValueObjects;
 using Domain.Category.ValueObjects;
+using Domain.Media.Enums;
 using Domain.Product.ValueObjects;
 using Domain.Review.Aggregates;
 using Domain.Review.Entities;
@@ -9,6 +11,8 @@ using Domain.Review.ValueObjects;
 using Domain.User.ValueObjects;
 using Infrastructure.Persistence.Context;
 using Infrastructure.Review.QueryServices;
+using Microsoft.FeatureManagement;
+using SharedContracts.FeatureManagement;
 using Tests.TestInfrastructure.Stubs;
 using Brands = Domain.Brand.Aggregates.Brand;
 using Categories = Domain.Category.Aggregates.Category;
@@ -30,7 +34,12 @@ public class ReviewQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
         Skip.IfNot(_fixture.IsDockerAvailable, _fixture.UnavailabilityReason ?? "Docker engine not available.");
 
         _context = _fixture.CreateContext();
-        _sut = new ReviewQueryService(_context);
+        var urlResolver = Substitute.For<IUrlResolverService>();
+        urlResolver.ResolveMediaUrl(Arg.Any<string>())
+            .Returns(call => $"https://cdn.test/{call.Arg<string>()}");
+        var featureManager = Substitute.For<IFeatureManager>();
+        featureManager.IsEnabledAsync(FeatureFlags.ProductQnA).Returns(true);
+        _sut = new ReviewQueryService(_context, urlResolver, featureManager);
         return Task.CompletedTask;
     }
 
@@ -580,5 +589,45 @@ public class ReviewQueryServiceTests(PostgresContainerFixture fixture) : IAsyncL
 
         result.Page.ShouldBeGreaterThanOrEqualTo(1);
         result.PageSize.ShouldBeGreaterThan(0);
+    }
+
+    [SkippableFact]
+    public async Task GetApprovedProductReviewsAsync_ReturnsOnlyCleanScannedMedia()
+    {
+        var product = await SeedProductAsync();
+        var user = await SeedUserAsync();
+        var review = await SeedReviewAsync(product, user, status: ReviewStatus.Approved);
+
+        var clean = new MediaBuilder()
+            .WithEntityType("Review")
+            .WithEntityId(review.Id.Value)
+            .WithFileType("image/jpeg")
+            .WithFilePath("uploads/review/clean.jpg")
+            .WithFileName("clean.jpg")
+            .Build();
+        var infected = new MediaBuilder()
+            .WithEntityType("Review")
+            .WithEntityId(review.Id.Value)
+            .WithFileType("image/jpeg")
+            .WithFilePath("uploads/review/infected.jpg")
+            .WithFileName("infected.jpg")
+            .Build();
+        infected.MarkScanStatus(MediaScanStatus.Infected);
+
+        _context.Medias.AddRange(clean, infected);
+        await _context.SaveChangesAsync();
+
+        review.AttachMedia(clean.Id);
+        review.AttachMedia(infected.Id);
+        await _context.SaveChangesAsync();
+
+        var result = await _sut.GetApprovedProductReviewsAsync(
+            product.Id, page: 1, pageSize: 10, sortBy: "Newest",
+            minRating: null, verifiedOnly: false, currentUserId: null);
+
+        result.Items.Count.ShouldBe(1);
+        result.Items[0].Media.Count.ShouldBe(1);
+        result.Items[0].Media[0].MediaId.ShouldBe(clean.Id.Value);
+        result.Items[0].Media[0].Url.ShouldBe("https://cdn.test/uploads/review/clean.jpg");
     }
 }

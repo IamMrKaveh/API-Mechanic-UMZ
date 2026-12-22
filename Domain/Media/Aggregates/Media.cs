@@ -1,3 +1,4 @@
+using Domain.Media.Enums;
 using Domain.Media.Events;
 using Domain.Media.ValueObjects;
 using Domain.User.ValueObjects;
@@ -16,6 +17,7 @@ public class Media : AggregateRoot<MediaId>, IAuditable, IActivatable, ISoftDele
     public int SortOrder { get; private set; }
     public bool IsPrimary { get; private set; }
     public string? AltText { get; private set; }
+    public MediaScanStatus ScanStatus { get; private set; } = MediaScanStatus.Clean;
     public bool IsActive { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
@@ -142,6 +144,14 @@ public class Media : AggregateRoot<MediaId>, IAuditable, IActivatable, ISoftDele
     }
 
     public bool CanBeSetAsPrimary() => IsActive && !IsPrimary && !IsDeleted;
+
+    public void MarkScanStatus(MediaScanStatus status)
+    {
+        if (ScanStatus == status) return;
+
+        ScanStatus = status;
+        UpdatedAt = DateTime.UtcNow;
+    }
 
     private void EnsureActive()
     {

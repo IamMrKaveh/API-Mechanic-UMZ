@@ -36,4 +36,6 @@ public interface IUserRepository : IRepository<Aggregates.User, UserId>
         CancellationToken ct = default);
 
     Task<IReadOnlyList<Guid>> GetAllActiveUserIdsAsync(CancellationToken ct = default);
+
+    Task<IReadOnlyList<Guid>> ListAdminUserIdsAsync(CancellationToken ct = default);
 }

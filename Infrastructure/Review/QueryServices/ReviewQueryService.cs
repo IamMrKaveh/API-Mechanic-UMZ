@@ -1,14 +1,20 @@
 using Application.Review.Contracts;
 using Application.Review.Features.Queries.AdminReviewStats;
 using Application.Review.Features.Shared;
+using Domain.Media.Enums;
 using Domain.Product.ValueObjects;
 using Domain.Review.Aggregates;
 using Domain.Review.ValueObjects;
 using Domain.User.ValueObjects;
+using Microsoft.FeatureManagement;
+using SharedContracts.FeatureManagement;
 
 namespace Infrastructure.Review.QueryServices;
 
-public sealed class ReviewQueryService(DBContext context) : IReviewQueryService
+public sealed class ReviewQueryService(
+    DBContext context,
+    IUrlResolverService urlResolver,
+    IFeatureManager featureManager) : IReviewQueryService
 {
     private static readonly HashSet<string> AllowedStatuses =
         new(StringComparer.OrdinalIgnoreCase) { "Pending", "Approved", "Rejected", "All" };
@@ -60,7 +66,8 @@ public sealed class ReviewQueryService(DBContext context) : IReviewQueryService
             .ToListAsync(ct);
 
         var votes = await LoadUserVotesAsync(entities, currentUserId, ct);
-        var items = entities.Select(r => MapToDto(r, votes)).ToList();
+        var media = await LoadMediaAsync(entities.Select(r => r.Id).ToList(), ct);
+        var items = entities.Select(r => MapToDto(r, votes, media)).ToList();
 
         return new PaginatedResult<ProductReviewDto>(items, total, safePage, safeSize);
     }
@@ -178,7 +185,8 @@ public sealed class ReviewQueryService(DBContext context) : IReviewQueryService
             .Take(safeSize)
             .ToListAsync(cancellationToken);
 
-        var items = entities.Select(r => MapToDto(r, null)).ToList();
+        var media = await LoadMediaAsync(entities.Select(r => r.Id).ToList(), cancellationToken);
+        var items = entities.Select(r => MapToDto(r, null, media)).ToList();
 
         return new PaginatedResult<ProductReviewDto>(items, total, safePage, safeSize);
     }
@@ -229,7 +237,8 @@ public sealed class ReviewQueryService(DBContext context) : IReviewQueryService
             }
         }
 
-        return MapToDto(review, votes);
+        var media = await LoadMediaAsync([review.Id], cancellationToken);
+        return MapToDto(review, votes, media);
     }
 
     public async Task<PaginatedResult<ProductReviewDto>> GetUserReviewsAsync(
@@ -254,9 +263,53 @@ public sealed class ReviewQueryService(DBContext context) : IReviewQueryService
             .Take(safeSize)
             .ToListAsync(cancellationToken);
 
-        var items = entities.Select(r => MapToDto(r, null)).ToList();
+        var media = await LoadMediaAsync(entities.Select(r => r.Id).ToList(), cancellationToken);
+        var items = entities.Select(r => MapToDto(r, null, media)).ToList();
 
         return new PaginatedResult<ProductReviewDto>(items, total, safePage, safeSize);
+    }
+
+    private async Task<Dictionary<Guid, List<ReviewMediaDto>>> LoadMediaAsync(
+        IReadOnlyCollection<ReviewId> reviewIds,
+        CancellationToken ct)
+    {
+        var result = new Dictionary<Guid, List<ReviewMediaDto>>();
+        if (reviewIds.Count == 0)
+            return result;
+
+        if (!await featureManager.IsEnabledAsync(FeatureFlags.ProductQnA))
+            return result;
+
+        var ids = reviewIds.ToList();
+        var rows = await context.ReviewMedias
+            .AsNoTracking()
+            .Where(rm => ids.Contains(rm.ReviewId))
+            .Join(
+                context.Medias.AsNoTracking(),
+                rm => rm.MediaId,
+                m => m.Id,
+                (rm, m) => new { rm.ReviewId, rm.MediaId, rm.SortOrder, Media = m })
+            .Where(x => x.Media.ScanStatus == MediaScanStatus.Clean && !x.Media.IsDeleted)
+            .OrderBy(x => x.SortOrder)
+            .ToListAsync(ct);
+
+        foreach (var row in rows)
+        {
+            if (!result.TryGetValue(row.ReviewId.Value, out var list))
+            {
+                list = new List<ReviewMediaDto>();
+                result[row.ReviewId.Value] = list;
+            }
+
+            list.Add(new ReviewMediaDto
+            {
+                MediaId = row.MediaId.Value,
+                Url = urlResolver.ResolveMediaUrl(row.Media.Path.Value),
+                SortOrder = row.SortOrder
+            });
+        }
+
+        return result;
     }
 
     private async Task<Dictionary<Guid, string>?> LoadUserVotesAsync(
@@ -280,7 +333,10 @@ public sealed class ReviewQueryService(DBContext context) : IReviewQueryService
         return votes.ToDictionary(v => v.ReviewId, v => v.Type.ToString());
     }
 
-    private static ProductReviewDto MapToDto(ProductReview r, IReadOnlyDictionary<Guid, string>? votes)
+    private static ProductReviewDto MapToDto(
+        ProductReview r,
+        IReadOnlyDictionary<Guid, string>? votes,
+        IReadOnlyDictionary<Guid, List<ReviewMediaDto>>? media = null)
     {
         string? userVote = null;
         if (votes is not null && votes.TryGetValue(r.Id.Value, out var voteValue))
@@ -301,7 +357,10 @@ public sealed class ReviewQueryService(DBContext context) : IReviewQueryService
             LikeCount = r.LikeCount,
             DislikeCount = r.DislikeCount,
             UserVote = userVote,
-            CreatedAt = r.CreatedAt
+            CreatedAt = r.CreatedAt,
+            Media = media is not null && media.TryGetValue(r.Id.Value, out var items)
+                ? items
+                : []
         };
     }
 }

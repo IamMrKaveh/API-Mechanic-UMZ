@@ -1,3 +1,4 @@
+using Domain.Media.ValueObjects;
 using Domain.Order.ValueObjects;
 using Domain.Product.ValueObjects;
 using Domain.Review.Entities;
@@ -37,6 +38,9 @@ public class ProductReview : AggregateRoot<ReviewId>, IAuditable
 
     private readonly List<ReviewVote> _votes = new();
     public IReadOnlyCollection<ReviewVote> Votes => _votes.AsReadOnly();
+
+    private readonly List<ReviewMedia> _media = new();
+    public IReadOnlyCollection<ReviewMedia> Media => _media.AsReadOnly();
 
     private ProductReview()
     { }
@@ -200,6 +204,26 @@ public class ProductReview : AggregateRoot<ReviewId>, IAuditable
         UpdatedAt = DateTime.UtcNow;
 
         RaiseDomainEvent(new ReviewRestoredEvent(Id, ProductId));
+    }
+
+    public ReviewMedia AttachMedia(MediaId mediaId)
+    {
+        Guard.Against.Null(mediaId, nameof(mediaId));
+
+        if (IsDeleted)
+            throw new DomainException("امکان افزودن رسانه به نظر حذف‌شده وجود ندارد.");
+
+        if (_media.Any(m => m.MediaId == mediaId))
+            throw new DomainException("این رسانه قبلاً به نظر پیوست شده است.");
+
+        if (_media.Count >= 5)
+            throw new DomainException("حداکثر ۵ تصویر برای هر نظر مجاز است.");
+
+        var media = ReviewMedia.Create(Id, mediaId, _media.Count);
+        _media.Add(media);
+        UpdatedAt = DateTime.UtcNow;
+
+        return media;
     }
 
     public void AddLike(UserId userId) => AddVote(userId, VoteType.Like);

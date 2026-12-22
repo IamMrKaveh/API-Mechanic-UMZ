@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.8] - 2026-12-22
+
+### Added
+
+- **Product Q&A and review media (phase 1, flag `ProductQnA`)**: `ProductQuestion`/`ProductAnswer`
+  aggregates with moderation and verified-buyer/admin answer authorization, daily pending limit,
+  `QuestionSubmittedEvent` admin notification, public and admin Q&A endpoints, `ReviewMedia` with a
+  five-image cap, authenticated review media upload through the media/ClamAV pipeline,
+  `Media.ScanStatus` filtering so unscanned media is never returned, migrations `AddProductQuestions`
+  and `AddReviewMedia`, and ADR-0007.
+
 ## [5.2.7] - 2026-12-22
 
 ### Added

@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222024600_AddPushSubscriptions";
+    public override string LastMigrationId => "20261222032027_AddReviewMedia";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -977,6 +977,13 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsPrimary")
                     .HasColumnType("boolean");
 
+                b.Property<string>("ScanStatus")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("Clean");
+
                 b.Property<int>("SortOrder")
                     .HasColumnType("integer");
 
@@ -1546,6 +1553,92 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.ToTable("Products");
             });
 
+        modelBuilder.Entity("Domain.ProductQnA.Aggregates.ProductQuestion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("ApprovedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProductId", "Status", "CreatedAt");
+
+                b.HasIndex("UserId", "Status", "CreatedAt");
+
+                b.ToTable("ProductQuestions");
+            });
+
+        modelBuilder.Entity("Domain.ProductQnA.Entities.ProductAnswer", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("ApprovedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("AuthorKind")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid>("AuthorUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("QuestionId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AuthorUserId");
+
+                b.HasIndex("QuestionId", "Status");
+
+                b.ToTable("ProductAnswers");
+            });
+
         modelBuilder.Entity("Domain.Referral.Aggregates.ReferralRelation", b =>
             {
                 b.Property<Guid>("Id")
@@ -1705,6 +1798,33 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .HasFilter("\"IsDeleted\" = false");
 
                 b.ToTable("ProductReviews");
+            });
+
+        modelBuilder.Entity("Domain.Review.Entities.ReviewMedia", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("MediaId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ReviewId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("SortOrder")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MediaId");
+
+                b.HasIndex("ReviewId", "MediaId")
+                    .IsUnique();
+
+                b.ToTable("ReviewMedias");
             });
 
         modelBuilder.Entity("Domain.Review.Entities.ReviewVote", b =>
@@ -4005,6 +4125,36 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Domain.ProductQnA.Aggregates.ProductQuestion", b =>
+            {
+                b.HasOne("Domain.Product.Aggregates.Product", null)
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Domain.User.Aggregates.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Domain.ProductQnA.Entities.ProductAnswer", b =>
+            {
+                b.HasOne("Domain.User.Aggregates.User", null)
+                    .WithMany()
+                    .HasForeignKey("AuthorUserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Domain.ProductQnA.Aggregates.ProductQuestion", null)
+                    .WithMany("Answers")
+                    .HasForeignKey("QuestionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Domain.Referral.Aggregates.ReferralRelation", b =>
             {
                 b.HasOne("Domain.User.Aggregates.User", null)
@@ -4063,6 +4213,21 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Domain.Review.Entities.ReviewMedia", b =>
+            {
+                b.HasOne("Domain.Media.Aggregates.Media", null)
+                    .WithMany()
+                    .HasForeignKey("MediaId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Domain.Review.Aggregates.ProductReview", null)
+                    .WithMany("Media")
+                    .HasForeignKey("ReviewId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Domain.Review.Entities.ReviewVote", b =>
@@ -4860,8 +5025,15 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Navigation("Variants");
             });
 
+        modelBuilder.Entity("Domain.ProductQnA.Aggregates.ProductQuestion", b =>
+            {
+                b.Navigation("Answers");
+            });
+
         modelBuilder.Entity("Domain.Review.Aggregates.ProductReview", b =>
             {
+                b.Navigation("Media");
+
                 b.Navigation("Votes");
             });
 

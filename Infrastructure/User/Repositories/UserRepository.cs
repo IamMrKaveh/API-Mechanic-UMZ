@@ -55,4 +55,11 @@ public sealed class UserRepository(DBContext context)
             .Where(u => u.IsActive)
             .Select(u => u.Id.Value)
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Guid>> ListAdminUserIdsAsync(CancellationToken ct = default)
+        => await Context.Users
+            .AsNoTracking()
+            .Where(u => u.IsAdmin && u.IsActive)
+            .Select(u => u.Id.Value)
+            .ToListAsync(ct);
 }

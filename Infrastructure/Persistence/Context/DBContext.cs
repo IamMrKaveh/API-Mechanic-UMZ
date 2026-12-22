@@ -69,6 +69,9 @@ public sealed class DBContext(
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
     public DbSet<ReviewVote> ReviewVotes => Set<ReviewVote>();
+    public DbSet<Domain.Review.Entities.ReviewMedia> ReviewMedias => Set<Domain.Review.Entities.ReviewMedia>();
+    public DbSet<Domain.ProductQnA.Aggregates.ProductQuestion> ProductQuestions => Set<Domain.ProductQnA.Aggregates.ProductQuestion>();
+    public DbSet<Domain.ProductQnA.Entities.ProductAnswer> ProductAnswers => Set<Domain.ProductQnA.Entities.ProductAnswer>();
     public DbSet<Domain.Shipping.Aggregates.Shipping> Shippings => Set<Domain.Shipping.Aggregates.Shipping>();
     public DbSet<StockLedgerEntry> StockLedgerEntries => Set<StockLedgerEntry>();
     public DbSet<Ticket> Tickets => Set<Ticket>();

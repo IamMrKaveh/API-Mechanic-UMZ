@@ -130,3 +130,17 @@ N روز گذشته (پیش‌فرض ۹۰) رخ داده باشد.
 - پروفایل کاربر و نظرهای من: [identity/users.md](identity/users.md)
 - اعلان و تیکت: [notifications.md](notifications.md)، [support.md](support.md)
 - فیلترها و سقف نرخ سراسری: [05-api/conventions.md](../05-api/conventions.md)
+
+## پرسش و پاسخ محصول و رسانه نظرات (فاز ۱)
+
+- پرسش‌ها در `Domain/ProductQnA` هستند: `ProductQuestion` با وضعیت‌های Pending/Approved/Rejected و
+  `ProductAnswer` با نوع نویسنده Admin/VerifiedBuyer. متن پرسش ۵ تا ۵۰۰ کاراکتر و سقف ۵ پرسش
+  Pending در ۲۴ ساعت برای هر کاربر است. پاسخ فقط روی پرسش Approved و توسط ادمین یا خریدار تأییدشده
+  ثبت می‌شود و خود پاسخ هم moderation دارد.
+- Endpointهای عمومی: `GET/POST /api/v1/products/{productId}/questions` و
+  `POST /api/v1/products/{productId}/questions/{questionId}/answers`؛ ادمین:
+  `GET /api/v1/admin/product-questions` و approve/reject پرسش و پاسخ.
+- رسانه نظر با `ReviewMedia` (سقف ۵، یکتایی `(ReviewId, MediaId)`) و آپلود
+  `POST /api/v1/reviews/{reviewId}/media` (jpeg/png/webp، حداکثر ۵ مگابایت) مدیریت می‌شود. ستون
+  `Media.ScanStatus` اضافه شد و query نظرات فقط رسانه‌های `Clean` را برمی‌گرداند.
+- همه این مسیرها پشت flag `ProductQnA` هستند؛ جزئیات در [ADR-0007](../adr/0007-product-qna-review-media.md).

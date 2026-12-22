@@ -17,6 +17,10 @@ public interface IReviewRepository : IRepository<ProductReview, ReviewId>
         OrderId? orderId,
         CancellationToken ct);
 
+    Task<ProductReview?> GetByIdWithMediaAsync(
+        ReviewId id,
+        CancellationToken ct = default);
+
     Task<ProductReview?> GetByIdIncludingDeletedAsync(
         ReviewId id,
         CancellationToken ct = default);

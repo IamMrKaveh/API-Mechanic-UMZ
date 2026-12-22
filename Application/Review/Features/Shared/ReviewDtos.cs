@@ -1,5 +1,12 @@
 namespace Application.Review.Features.Shared;
 
+public record ReviewMediaDto
+{
+    public Guid MediaId { get; init; }
+    public string Url { get; init; } = string.Empty;
+    public int SortOrder { get; init; }
+}
+
 public record ProductReviewDto
 {
     public Guid Id { get; init; }
@@ -19,6 +26,7 @@ public record ProductReviewDto
     public DateTime? RepliedAt { get; init; }
     public DateTime CreatedAt { get; init; }
     public Guid? OrderId { get; init; }
+    public List<ReviewMediaDto> Media { get; init; } = [];
 }
 
 public record ReviewSummaryDto

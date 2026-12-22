@@ -120,6 +120,15 @@ public sealed class ReviewConfiguration : IEntityTypeConfiguration<ProductReview
             .FindNavigation(nameof(ProductReview.Votes))!
             .SetPropertyAccessMode(PropertyAccessMode.Field);
 
+        builder.HasMany(e => e.Media)
+            .WithOne()
+            .HasForeignKey(m => m.ReviewId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Metadata
+            .FindNavigation(nameof(ProductReview.Media))!
+            .SetPropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasIndex(e => e.ProductId);
         builder.HasIndex(e => e.UserId);
         builder.HasIndex(e => e.CreatedAt);

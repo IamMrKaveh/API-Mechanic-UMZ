@@ -10,6 +10,8 @@ using Application.Review.Features.Queries.GetProductReviewSummary;
 using Application.Review.Features.Queries.GetReviewById;
 using Application.Review.Features.Queries.GetUserReviews;
 using Application.Review.Features.Shared;
+using Application.ProductQnA.Features.Commands.UploadReviewMedia;
+using Presentation.ProductQnA.Requests;
 using Presentation.Review.Mapping;
 using Presentation.Review.Requests;
 
@@ -77,6 +79,28 @@ public class ReviewsController(IMediator mediator, IMapper mapper)
         CancellationToken ct)
     {
         var command = Mapper.Map<CreateReviewCommand>(request);
+        return await SendCreated(command, ct);
+    }
+
+    [HttpPost("{reviewId:guid}/media")]
+    [Authorize]
+    [RequestSizeLimit(5_242_880)]
+    [Consumes("multipart/form-data")]
+    [SwaggerOperation(OperationId = "Reviews_UploadMedia")]
+    [ProducesResponseType(typeof(ApiResponse<ReviewMediaDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> UploadMedia(
+        Guid reviewId,
+        [FromForm] UploadReviewMediaRequest request,
+        CancellationToken ct)
+    {
+        var command = new UploadReviewMediaCommand(
+            reviewId,
+            request.File.OpenReadStream(),
+            request.File.FileName,
+            request.File.ContentType,
+            request.File.Length);
         return await SendCreated(command, ct);
     }
 

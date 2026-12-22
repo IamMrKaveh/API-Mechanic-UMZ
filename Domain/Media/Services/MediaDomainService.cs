@@ -5,6 +5,7 @@ public static class MediaEntityTypes
     public const string Product = "Product";
     public const string Brand = "Brand";
     public const string Category = "Category";
+    public const string Review = "Review";
 }
 
 public class MediaDomainService
@@ -15,7 +16,8 @@ public class MediaDomainService
     {
         if (entityType.Equals(MediaEntityTypes.Product, StringComparison.OrdinalIgnoreCase) ||
             entityType.Equals(MediaEntityTypes.Brand, StringComparison.OrdinalIgnoreCase) ||
-            entityType.Equals(MediaEntityTypes.Category, StringComparison.OrdinalIgnoreCase))
+            entityType.Equals(MediaEntityTypes.Category, StringComparison.OrdinalIgnoreCase) ||
+            entityType.Equals(MediaEntityTypes.Review, StringComparison.OrdinalIgnoreCase))
         {
             if (!filePath.IsImage())
                 return ServiceResult.Failure(new Error(
