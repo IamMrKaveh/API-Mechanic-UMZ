@@ -14,6 +14,7 @@ using Domain.Inventory.Entities;
 using Domain.Order.Entities;
 using Domain.Payment.Aggregates;
 using Domain.Product.ValueObjects;
+using Domain.Referral.Aggregates;
 using Domain.Review.Aggregates;
 using Domain.Review.Entities;
 using Domain.Security.Aggregates;
@@ -61,6 +62,7 @@ public sealed class DBContext(
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
     public DbSet<Domain.Product.Aggregates.Product> Products => Set<Domain.Product.Aggregates.Product>();
+    public DbSet<ReferralRelation> ReferralRelations => Set<ReferralRelation>();
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
     public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
     public DbSet<ReviewVote> ReviewVotes => Set<ReviewVote>();

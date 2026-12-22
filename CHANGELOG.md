@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.4] - 2026-12-22
+
+### Added
+
+- **Referral program (phase 1, flag `ReferralProgram`)**: unique 8-character `ReferralCode` on users,
+  `ReferralRelation` aggregate with unique referee/qualified-order constraints, referral capture on
+  OTP and Google registration, `GET /api/v1/referral/me`, two-sided wallet rewards on `OrderPaidEvent`,
+  reward reversal on `OrderCancelledEvent`, monthly cap and same-phone/loop anti-fraud with
+  `WalletFraudAlert` hold, `ReferralOptions`, and migration `AddReferralProgram`.
+- ADR-0003 and referral section in cart module docs.
+
 ## [5.2.3] - 2026-12-22
 
 ### Added

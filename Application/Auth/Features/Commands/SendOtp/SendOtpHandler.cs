@@ -1,4 +1,5 @@
 using Application.Auth.Features.Shared;
+using Application.Referral.Contracts;
 using Domain.Security.Aggregates;
 using Domain.Security.Interfaces;
 using Domain.Security.ValueObjects;
@@ -17,7 +18,8 @@ public class SendOtpHandler(
     IUserRepository userRepository,
     IInitialAdminOptions initialAdminOptions,
     IDateTimeProvider dateTimeProvider,
-    IOptions<AuthOptions> authOptions)
+    IOptions<AuthOptions> authOptions,
+    IReferralService? referralService = null)
     : ICommandHandler<SendOtpCommand>
 {
     public async Task<ServiceResult> Handle(SendOtpCommand request, CancellationToken ct)
@@ -25,8 +27,10 @@ public class SendOtpHandler(
         var phoneNumber = PhoneNumber.Create(request.PhoneNumber);
 
         var user = await userRepository.GetByPhoneNumberAsync(phoneNumber, ct);
+        var isNewUser = false;
         if (user is null)
         {
+            isNewUser = true;
             // SEC-24 (design decision, documented): registration is phone-first -
             // verifying an OTP for an unknown number creates the account. The
             // response is identical to the existing-user path, so number
@@ -41,6 +45,9 @@ public class SendOtpHandler(
 
             await userRepository.AddAsync(user, ct);
         }
+
+        if (isNewUser && referralService is not null && !string.IsNullOrWhiteSpace(request.ReferralCode))
+            await referralService.TryRegisterAsync(request.ReferralCode, user.Id, ct);
 
         var rateLimitOk = await otpService.ValidateRateLimitAsync(user.Id, request.Purpose, ct);
         if (!rateLimitOk)

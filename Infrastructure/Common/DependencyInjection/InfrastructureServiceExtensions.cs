@@ -9,6 +9,9 @@ using Application.Discount.Contracts;
 using Application.Localization.Contracts;
 using Application.Location.Contracts;
 using Application.Notification.Contracts;
+using Application.Referral.Contracts;
+using Application.Referral.Options;
+using Application.Referral.Services;
 using Application.Payment.Contracts;
 using Application.Storage.Contracts;
 using Domain.Attribute.Interfaces;
@@ -302,6 +305,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IFraudDetectionRule, MultipleFailedTopUpRule>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IReferralService, ReferralService>();
         services.AddScoped<IPurchaseVerificationService, PurchaseVerificationService>();
     }
 
@@ -581,6 +585,11 @@ public static class InfrastructureServiceExtensions
 
         services.AddOptions<CartRecoveryOptions>()
             .BindConfiguration(CartRecoveryOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<ReferralOptions>()
+            .BindConfiguration(ReferralOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
     }

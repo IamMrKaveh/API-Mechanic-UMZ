@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221074217_AddCartRecoveryJourney";
+    public override string LastMigrationId => "20261222023411_AddReferralProgram";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1437,6 +1437,70 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.ToTable("Products");
             });
 
+        modelBuilder.Entity("Domain.Referral.Aggregates.ReferralRelation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("HoldReason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<Guid?>("QualifiedOrderId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("RefereeRewardAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<Guid>("RefereeUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ReferralCode")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<Guid>("ReferrerUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("RewardAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<DateTime?>("RewardedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("QualifiedOrderId")
+                    .IsUnique()
+                    .HasFilter("\"QualifiedOrderId\" IS NOT NULL");
+
+                b.HasIndex("RefereeUserId")
+                    .IsUnique();
+
+                b.HasIndex("ReferrerUserId", "CreatedAt");
+
+                b.HasIndex("ReferrerUserId", "Status", "RewardedAt");
+
+                b.ToTable("ReferralRelations");
+            });
+
         modelBuilder.Entity("Domain.Review.Aggregates.ProductReview", b =>
             {
                 b.Property<Guid>("Id")
@@ -1891,6 +1955,10 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)");
 
+                b.Property<string>("ReferralCode")
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -1898,6 +1966,10 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ReferralCode")
+                    .IsUnique()
+                    .HasFilter("\"ReferralCode\" IS NOT NULL");
 
                 b.ToTable("Users");
             });
@@ -3792,6 +3864,21 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Slug")
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Domain.Referral.Aggregates.ReferralRelation", b =>
+            {
+                b.HasOne("Domain.User.Aggregates.User", null)
+                    .WithMany()
+                    .HasForeignKey("RefereeUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("Domain.User.Aggregates.User", null)
+                    .WithMany()
+                    .HasForeignKey("ReferrerUserId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 

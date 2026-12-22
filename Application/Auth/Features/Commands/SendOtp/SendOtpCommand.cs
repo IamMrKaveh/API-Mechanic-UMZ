@@ -4,7 +4,8 @@ namespace Application.Auth.Features.Commands.SendOtp;
 
 public record SendOtpCommand(
     string PhoneNumber,
-    OtpPurpose Purpose = OtpPurpose.Login) : ICommand, IBypassTransactionBehavior, IAuditableCommand
+    OtpPurpose Purpose = OtpPurpose.Login,
+    string? ReferralCode = null) : ICommand, IBypassTransactionBehavior, IAuditableCommand
 {
     public string AuditEventType => "SecurityEvent";
 

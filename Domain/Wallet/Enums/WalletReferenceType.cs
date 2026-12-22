@@ -1,4 +1,4 @@
-﻿namespace Domain.Wallet.Enums;
+namespace Domain.Wallet.Enums;
 
 public enum WalletReferenceType
 {
@@ -8,5 +8,7 @@ public enum WalletReferenceType
     Admin = 4,
     System = 5,
     TopUp = 6,
-    Transfer = 7
+    Transfer = 7,
+    Referral = 8,
+    GiftCard = 9
 }

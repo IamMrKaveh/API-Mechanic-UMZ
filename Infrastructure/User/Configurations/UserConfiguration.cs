@@ -48,6 +48,11 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<Domain.User.A
                 .HasFilter("\"PhoneNumber\" IS NOT NULL");
         });
 
+        builder.Property(e => e.ReferralCode).HasMaxLength(16);
+        builder.HasIndex(e => e.ReferralCode)
+            .IsUnique()
+            .HasFilter("\"ReferralCode\" IS NOT NULL");
+
         builder.Property(e => e.PasswordHash).IsRequired(false).HasMaxLength(500);
         builder.Property(e => e.IsActive).IsRequired();
         builder.Property(e => e.IsAdmin).IsRequired();

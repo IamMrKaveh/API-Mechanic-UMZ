@@ -1,4 +1,5 @@
-﻿using Application.Auth.Features.Shared;
+using Application.Auth.Features.Shared;
+using Application.Referral.Contracts;
 using Domain.Security.ValueObjects;
 using Domain.User.Interfaces;
 using Domain.User.ValueObjects;
@@ -9,7 +10,9 @@ public class GoogleLoginHandler(
     IUserRepository userRepository,
     IJwtTokenGenerator jwtTokenGenerator,
     ISessionService sessionService,
-    ICurrentUserService currentUser)
+    ICurrentUserService currentUser,
+    IReferralService? referralService = null,
+    IUnitOfWork? unitOfWork = null)
     : ICommandHandler<GoogleLoginCommand, TokenResultDto>
 {
     public async Task<ServiceResult<TokenResultDto>> Handle(GoogleLoginCommand request, CancellationToken ct)
@@ -30,6 +33,12 @@ public class GoogleLoginHandler(
                 phoneNumber: null);
 
             await userRepository.AddAsync(user, ct);
+            if (referralService is not null && !string.IsNullOrWhiteSpace(request.ReferralCode))
+            {
+                await referralService.TryRegisterAsync(request.ReferralCode, user.Id, ct);
+                if (unitOfWork is not null)
+                    await unitOfWork.SaveChangesAsync(ct);
+            }
         }
 
         var rawIp = currentUser.IpAddress;

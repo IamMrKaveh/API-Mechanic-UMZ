@@ -14,6 +14,10 @@ public interface IUserRepository : IRepository<Aggregates.User, UserId>
         Email email,
         CancellationToken ct = default);
 
+    Task<Aggregates.User?> GetByReferralCodeAsync(
+        string referralCode,
+        CancellationToken ct = default);
+
     Task<Aggregates.User?> GetWithAddressesAsync(
         UserId id,
         CancellationToken ct = default);

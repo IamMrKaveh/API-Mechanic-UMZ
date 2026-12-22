@@ -1,4 +1,4 @@
-﻿using Domain.Security.Events;
+using Domain.Security.Events;
 using Domain.User.Entities;
 using Domain.User.Events;
 using Domain.User.Exceptions;
@@ -30,6 +30,7 @@ public sealed class User : AggregateRoot<UserId>, IAuditable, IActivatable
     public DateTime? LastLoginAt { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
+    public string? ReferralCode { get; private set; }
 
     public UserAddressId? DefaultAddressId { get; private set; }
 
@@ -174,6 +175,15 @@ public sealed class User : AggregateRoot<UserId>, IAuditable, IActivatable
         UpdatedAt = DateTime.UtcNow;
 
         RaiseDomainEvent(new UserDeactivatedEvent(Id));
+    }
+
+    public void AssignReferralCode(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            throw new DomainException("کد ارجاع الزامی است.");
+
+        ReferralCode = code.Trim().ToUpperInvariant();
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void PromoteToAdmin()

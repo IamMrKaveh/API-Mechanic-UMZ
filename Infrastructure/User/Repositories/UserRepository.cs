@@ -9,6 +9,13 @@ namespace Infrastructure.User.Repositories;
 public sealed class UserRepository(DBContext context)
     : RepositoryBase<Domain.User.Aggregates.User, UserId>(context), IUserRepository
 {
+    public async Task<Domain.User.Aggregates.User?> GetByReferralCodeAsync(
+        string referralCode, CancellationToken ct = default)
+    {
+        var normalized = referralCode.Trim().ToUpperInvariant();
+        return await Context.Users.FirstOrDefaultAsync(u => u.ReferralCode == normalized, ct);
+    }
+
     public async Task<Domain.User.Aggregates.User?> GetWithAddressesAsync(UserId id, CancellationToken ct = default)
         => await Context.Users
             .Include(u => u.Addresses)

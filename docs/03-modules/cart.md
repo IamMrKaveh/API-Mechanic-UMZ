@@ -132,3 +132,11 @@ Domain Eventها (۵): `CartCreatedEvent`, `CartItemAddedEvent`, `CartItemRemove
 `DiscountDelayMinutes`، `WeeklyCapDays`، `DiscountPercent`، `MaximumDiscountAmount`،
 `DiscountValidityHours`، `BatchSize`، `CheckIntervalMinutes`) قرار دارد. جزئیات تصمیم‌ها در
 [ADR-0002](../adr/0002-abandoned-cart-recovery.md) آمده است.
+
+## برنامه ارجاع (فاز ۱)
+
+قابلیت پشت flag `ReferralProgram` است. کد ارجاع ۸ کاراکتری از `GET /api/v1/referral/me` برگردانده
+می‌شود؛ ثبت‌نام OTP (`referralCode` در `POST /api/v1/auth/otp`) و Google (`ref` در callback) رابطه
+`ReferralRelation` را یک‌بار ثبت می‌کنند. پرداخت اولین سفارش دعوت‌شده پاداش دوطرفه را به کیف پول
+واریز می‌کند و لغو سفارش پرداخت‌شده آن را برمی‌گرداند. جزئیات در
+[ADR-0003](../adr/0003-referral-program.md) آمده است.

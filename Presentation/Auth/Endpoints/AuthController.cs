@@ -52,7 +52,8 @@ public class AuthController(
     [ProducesResponseType(StatusCodes.Status302Found)]
     public async Task<IActionResult> GoogleCallback(
         [FromQuery] string? returnUrl,
-        CancellationToken ct)
+        CancellationToken ct,
+        [FromQuery(Name = "ref")] string? referralCode = null)
     {
         var safeReturnUrl = ReturnUrlPolicy.Sanitize(returnUrl);
         var profile = await googleAuthService.AuthenticateAsync(ct);
@@ -64,7 +65,8 @@ public class AuthController(
             profile.Email,
             profile.FirstName,
             profile.LastName,
-            profile.ProviderKey);
+            profile.ProviderKey,
+            referralCode);
 
         var result = await Mediator.Send(command, ct);
 
@@ -96,7 +98,7 @@ public class AuthController(
         [FromBody] SendOtpRequest request,
         CancellationToken ct)
     {
-        var command = new SendOtpCommand(request.PhoneNumber);
+        var command = new SendOtpCommand(request.PhoneNumber, ReferralCode: request.ReferralCode);
         var result = await Mediator.Send(command, ct);
 
         if (result.IsSuccess)
