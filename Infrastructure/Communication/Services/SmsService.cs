@@ -83,6 +83,64 @@ public sealed class SmsService(
         }
     }
 
+
+    public async Task<bool> SendSmsAsync(
+        PhoneNumber phoneNumber,
+        string message,
+        CancellationToken ct = default)
+    {
+        var maskedReceptor = MaskPhoneNumber(phoneNumber.Value);
+
+        try
+        {
+            var url = $"https://api.kavenegar.com/v1/{_options.ApiKey}/sms/send.json";
+
+            var form = new List<KeyValuePair<string, string>>
+            {
+                new("receptor", phoneNumber.Value),
+                new("message", message),
+                new("sender", _options.Sender)
+            };
+
+            using var request = new HttpRequestMessage(System.Net.Http.HttpMethod.Post, url)
+            {
+                Content = new FormUrlEncodedContent(form)
+            };
+
+            var response = await httpClient.SendAsync(request, ct);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                await auditService.LogErrorAsync(
+                    $"[SMS] Kavenegar HTTP error {(int)response.StatusCode} for {maskedReceptor}.",
+                    ct);
+                return false;
+            }
+
+            var responseBody = await response.Content.ReadAsStringAsync(ct);
+            using var document = JsonDocument.Parse(responseBody);
+
+            if (!document.RootElement.TryGetProperty("return", out var returnElement)
+                || !returnElement.TryGetProperty("status", out var statusElement)
+                || statusElement.GetInt32() != 200)
+            {
+                await auditService.LogErrorAsync(
+                    $"[SMS] Kavenegar delivery failed for {maskedReceptor}.",
+                    ct);
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await auditService.LogErrorAsync(
+                $"[SMS] Failed to send message to {maskedReceptor}: {ex.GetType().Name}",
+                ct);
+            return false;
+        }
+    }
+
     private static string MaskPhoneNumber(string value)
     {
         if (string.IsNullOrWhiteSpace(value))

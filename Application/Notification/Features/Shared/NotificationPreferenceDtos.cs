@@ -11,4 +11,7 @@ public sealed record NotificationTypeOptionDto
 public sealed record NotificationPreferenceDto
 {
     public IReadOnlyList<NotificationTypeOptionDto> Types { get; init; } = [];
+    public bool SmsConsent { get; init; }
+    public bool EmailConsent { get; init; } = true;
+    public bool WebPushConsent { get; init; } = true;
 }

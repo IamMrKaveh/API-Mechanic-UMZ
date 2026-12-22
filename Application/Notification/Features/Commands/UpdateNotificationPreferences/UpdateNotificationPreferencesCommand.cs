@@ -1,7 +1,10 @@
 namespace Application.Notification.Features.Commands.UpdateNotificationPreferences;
 
 public sealed record UpdateNotificationPreferencesCommand(
-    IReadOnlyCollection<string> DisabledTypeNames) : ICommand<Unit>, IAuditableCommand
+    IReadOnlyCollection<string> DisabledTypeNames,
+    bool? SmsConsent = null,
+    bool? EmailConsent = null,
+    bool? WebPushConsent = null) : ICommand<Unit>, IAuditableCommand
 {
     public string AuditEventType => "Notification";
 

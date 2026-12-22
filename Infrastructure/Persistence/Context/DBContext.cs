@@ -5,6 +5,7 @@ using Domain.Attribute.Aggregates;
 using Domain.Attribute.Entities;
 using Domain.Audit.Entities;
 using Domain.Brand.ValueObjects;
+using Domain.Cart.Aggregates;
 using Domain.Cart.Entities;
 using Domain.Category.ValueObjects;
 using Domain.Discount.Aggregates;
@@ -40,6 +41,7 @@ public sealed class DBContext(
     public DbSet<Domain.Brand.Aggregates.Brand> Brands => Set<Domain.Brand.Aggregates.Brand>();
     public DbSet<Domain.Cart.Aggregates.Cart> Carts => Set<Domain.Cart.Aggregates.Cart>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<CartRecoveryJourney> CartRecoveryJourneys => Set<CartRecoveryJourney>();
     public DbSet<Domain.Category.Aggregates.Category> Categories => Set<Domain.Category.Aggregates.Category>();
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
     public DbSet<ElasticsearchOutboxMessage> ElasticsearchOutboxMessages => Set<ElasticsearchOutboxMessage>();

@@ -31,6 +31,12 @@ public sealed class GetNotificationPreferencesHandler(
             .ToList();
 
         return ServiceResult<NotificationPreferenceDto>.Success(
-            new NotificationPreferenceDto { Types = options });
+            new NotificationPreferenceDto
+            {
+                Types = options,
+                SmsConsent = preference?.SmsConsent ?? false,
+                EmailConsent = preference?.EmailConsent ?? true,
+                WebPushConsent = preference?.WebPushConsent ?? true
+            });
     }
 }

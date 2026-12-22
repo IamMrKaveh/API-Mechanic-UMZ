@@ -17,4 +17,18 @@ public sealed class TestingFileSmsService : ISmsService
         File.WriteAllText(Path.Combine(directory, $"{phoneNumber.Value}.txt"), code.Value);
         return Task.FromResult(true);
     }
+
+    public Task<bool> SendSmsAsync(
+        PhoneNumber phoneNumber,
+        string message,
+        CancellationToken ct = default)
+    {
+        var directory = Environment.GetEnvironmentVariable("E2E_SMS_DIR")
+            ?? Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "e2e", "sms");
+        Directory.CreateDirectory(directory);
+        File.WriteAllText(
+            Path.Combine(directory, $"{phoneNumber.Value}-{DateTime.UtcNow:yyyyMMddHHmmssfff}.txt"),
+            message);
+        return Task.FromResult(true);
+    }
 }

@@ -21,6 +21,19 @@ public sealed class FakeSmsSender : ISmsService
         return Task.FromResult(true);
     }
 
+    public Task<bool> SendSmsAsync(
+        PhoneNumber phoneNumber,
+        string message,
+        CancellationToken ct = default)
+    {
+        _sentMessages.Add((phoneNumber.Value, message));
+        return Task.FromResult(true);
+    }
+
+    private readonly List<(string PhoneNumber, string Message)> _sentMessages = [];
+
+    public IReadOnlyList<(string PhoneNumber, string Message)> SentMessages => _sentMessages;
+
     public string? GetLastCode(string phoneNumber) =>
         _codesByPhone.TryGetValue(phoneNumber, out var code) ? code : null;
 
@@ -28,5 +41,6 @@ public sealed class FakeSmsSender : ISmsService
     {
         _codesByPhone.Clear();
         _sent.Clear();
+        _sentMessages.Clear();
     }
 }

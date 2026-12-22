@@ -3,10 +3,12 @@ using Application.Attribute.Adapters;
 using Application.Auth.Contracts;
 using Application.Auth.Features.Shared;
 using Application.Brand.Adapters;
+using Application.Cart.Options;
 using Application.Common.Options;
 using Application.Discount.Contracts;
 using Application.Localization.Contracts;
 using Application.Location.Contracts;
+using Application.Notification.Contracts;
 using Application.Payment.Contracts;
 using Application.Storage.Contracts;
 using Domain.Attribute.Interfaces;
@@ -421,6 +423,11 @@ public static class InfrastructureServiceExtensions
                     TimeSpan.FromSeconds(Math.Pow(2, retryAttempt))))
             .AddTransientHttpErrorPolicy(policy =>
                 policy.CircuitBreakerAsync(5, TimeSpan.FromSeconds(30)));
+
+        services.AddOptions<SmtpOptions>()
+            .Bind(configuration.GetSection(SmtpOptions.SectionName));
+
+        services.AddScoped<IEmailService, SmtpEmailService>();
     }
 
     private static IServiceCollection AddPaymentServices(this IServiceCollection services, IConfiguration configuration)
@@ -532,6 +539,7 @@ public static class InfrastructureServiceExtensions
             services.AddScoped<IAuditArchiveStorage, FileSystemAuditArchiveStorage>();
         }
 
+        services.AddHostedService<AbandonedCartRecoveryJob>();
         services.AddHostedService<AuditRetentionJob>();
         services.AddHostedService<AuditHashUpgradeJob>();
         services.AddHostedService<ExpiredOrderCleanupJob>();
@@ -568,6 +576,11 @@ public static class InfrastructureServiceExtensions
 
         services.AddOptions<WalletDebitRequestExpiryOptions>()
             .BindConfiguration(WalletDebitRequestExpiryOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<CartRecoveryOptions>()
+            .BindConfiguration(CartRecoveryOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
     }

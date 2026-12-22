@@ -33,11 +33,13 @@ public sealed class UpdateNotificationPreferencesHandler(
             preference = NotificationPreference.Create(
                 NotificationPreferenceId.NewId(), userId, now);
             preference.ReplaceDisabledTypes(types, now);
+            preference.SetChannelConsents(request.SmsConsent, request.EmailConsent, request.WebPushConsent, now);
             await preferenceRepository.AddAsync(preference, ct);
         }
         else
         {
             preference.ReplaceDisabledTypes(types, now);
+            preference.SetChannelConsents(request.SmsConsent, request.EmailConsent, request.WebPushConsent, now);
             preferenceRepository.Update(preference);
         }
 

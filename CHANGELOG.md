@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.3] - 2026-12-22
+
+### Added
+
+- **Abandoned cart recovery (phase 1, flag `AbandonedCartRecovery`)**: `CartRecoveryJourney`
+  aggregate, pure `CartRecoveryDecisionService`, eligible-cart query, idempotent
+  `ProcessCartRecoveryBatch` handler and `AbandonedCartRecoveryJob` (5-minute interval).
+  Three stages: in-app + email notification after 60 minutes, SMS after 24 hours with explicit
+  `SmsConsent`, one-time user-scoped percentage discount after 48 hours. Weekly cap and
+  stop-on-order/empty-cart rules are enforced.
+- **Notification channel consents**: `SmsConsent`, `EmailConsent`, `WebPushConsent` on
+  `NotificationPreference` and `GET/PUT /api/v1/notification-preferences`; generic
+  `ISmsService.SendSmsAsync` and `IEmailService` (SMTP / file in Testing).
+- **Migration** `AddCartRecoveryJourney`; `AbandonedCartRecovery` options in appsettings and
+  `.env.example`; ADR-0002 and cart module documentation.
+
 ## [5.2.2] - 2026-12-21
 
 Security-hardening release for the audit items on OTP delivery, wallet

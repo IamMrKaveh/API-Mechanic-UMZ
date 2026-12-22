@@ -21,6 +21,10 @@ public sealed class NotificationPreference : AggregateRoot<NotificationPreferenc
     /// <summary>The names of the notification types the user switched off.</summary>
     public IReadOnlyCollection<string> DisabledTypeNames => _disabledTypeNames.AsReadOnly();
 
+    public bool SmsConsent { get; private set; }
+    public bool EmailConsent { get; private set; } = true;
+    public bool WebPushConsent { get; private set; } = true;
+
     public DateTime CreatedAt { get; private init; }
     public DateTime? UpdatedAt { get; private set; }
 
@@ -30,6 +34,8 @@ public sealed class NotificationPreference : AggregateRoot<NotificationPreferenc
     private NotificationPreference(NotificationPreferenceId id, UserId userId, DateTime now) : base(id)
     {
         UserId = userId;
+        EmailConsent = true;
+        WebPushConsent = true;
         CreatedAt = now;
     }
 
@@ -83,6 +89,32 @@ public sealed class NotificationPreference : AggregateRoot<NotificationPreferenc
     {
         foreach (var type in NotificationType.GetAll().Where(t => t.Category == category))
             Enable(type, now);
+    }
+
+    public void SetChannelConsents(bool? smsConsent, bool? emailConsent, bool? webPushConsent, DateTime now)
+    {
+        var changed = false;
+
+        if (smsConsent.HasValue && SmsConsent != smsConsent.Value)
+        {
+            SmsConsent = smsConsent.Value;
+            changed = true;
+        }
+
+        if (emailConsent.HasValue && EmailConsent != emailConsent.Value)
+        {
+            EmailConsent = emailConsent.Value;
+            changed = true;
+        }
+
+        if (webPushConsent.HasValue && WebPushConsent != webPushConsent.Value)
+        {
+            WebPushConsent = webPushConsent.Value;
+            changed = true;
+        }
+
+        if (changed)
+            UpdatedAt = now;
     }
 
     /// <summary>Replaces the whole set of disabled types with the given ones.</summary>

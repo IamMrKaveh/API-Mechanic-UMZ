@@ -139,6 +139,21 @@ public sealed class DiscountCode : AggregateRoot<DiscountCodeId>, ISoftDeletable
         return discountAmount;
     }
 
+    public void AddRestriction(DiscountRestrictionType type, string value, DateTime? now = null)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            throw new InvalidDiscountException("مقدار محدودیت کد تخفیف الزامی است.");
+
+        var normalized = value.Trim();
+        if (_restrictions.Any(r => r.RestrictionType == type &&
+            string.Equals(r.RestrictionValue, normalized, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        _restrictions.Add(DiscountRestriction.Create(Id, type, normalized));
+        UpdatedAt = now ?? DateTime.UtcNow;
+        IncrementVersion();
+    }
+
     public DiscountUsageRecord RecordUsage(UserId userId, OrderId orderId, Money discountedAmount, DateTime now)
     {
         if (!IsRedeemable(now))

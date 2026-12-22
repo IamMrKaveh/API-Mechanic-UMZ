@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Application.Common.DependencyInjection;
 using Infrastructure.Common.DependencyInjection;
@@ -97,6 +97,8 @@ try
     {
         builder.Services.RemoveAll<Application.Communication.Contracts.ISmsService>();
         builder.Services.AddScoped<Application.Communication.Contracts.ISmsService, Infrastructure.Communication.Services.TestingFileSmsService>();
+        builder.Services.RemoveAll<Application.Notification.Contracts.IEmailService>();
+        builder.Services.AddScoped<Application.Notification.Contracts.IEmailService, Infrastructure.Communication.Services.TestingFileEmailService>();
         builder.Services.RemoveAll<Application.Payment.Contracts.IPaymentGatewayFactory>();
         builder.Services.AddScoped<Application.Payment.Contracts.IPaymentGatewayFactory, Infrastructure.Payment.Mock.TestingPaymentGatewayFactory>();
     }

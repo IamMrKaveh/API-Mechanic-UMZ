@@ -30,6 +30,11 @@ public interface INotificationService
         UserId userId,
         CancellationToken ct = default);
 
+    Task<bool> IsChannelEnabledAsync(
+        UserId userId,
+        NotificationChannel channel,
+        CancellationToken ct = default);
+
     Task SendOrderStatusNotificationAsync(
         UserId userId,
         OrderId orderId,

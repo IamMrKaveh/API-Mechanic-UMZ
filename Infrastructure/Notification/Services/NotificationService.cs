@@ -1,3 +1,4 @@
+using Application.Notification.Contracts;
 using Domain.Notification.Interfaces;
 using Domain.Notification.ValueObjects;
 using Domain.Order.ValueObjects;
@@ -101,6 +102,22 @@ public sealed class NotificationService(
         notification.EnsureUserAccess(userId);
         notificationRepository.Remove(notification);
         await unitOfWork.SaveChangesAsync(ct);
+    }
+
+    public async Task<bool> IsChannelEnabledAsync(
+        UserId userId,
+        NotificationChannel channel,
+        CancellationToken ct = default)
+    {
+        var preference = await preferenceRepository.GetByUserIdAsync(userId, ct);
+
+        return channel switch
+        {
+            NotificationChannel.Email => preference?.EmailConsent ?? true,
+            NotificationChannel.Sms => preference?.SmsConsent ?? false,
+            NotificationChannel.WebPush => preference?.WebPushConsent ?? true,
+            _ => true
+        };
     }
 
     public async Task SendOrderStatusNotificationAsync(

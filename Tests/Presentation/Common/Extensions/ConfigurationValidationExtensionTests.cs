@@ -23,7 +23,14 @@ public class ConfigurationValidationExtensionTests
         [$"FeatureManagement:{FeatureFlags.IdempotencyDistributedLockEnabled}"] = "false",
         [$"FeatureManagement:{FeatureFlags.SagaAutoRefundOnCommitFailure}"] = "false",
         [$"FeatureManagement:{FeatureFlags.StoragePresignedUrlEnabled}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.AdminWalletLedgerV2Enabled}"] = "false"
+        [$"FeatureManagement:{FeatureFlags.AdminWalletLedgerV2Enabled}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.AbandonedCartRecovery}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.ReferralProgram}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.GiftCards}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.WebPush}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.ProductQnA}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.AdminPasskey}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.AdminPasskeyRequired}"] = "false"
     };
 
     /// <summary>

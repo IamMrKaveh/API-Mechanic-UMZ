@@ -18,6 +18,10 @@ public sealed class NotificationPreferenceConfiguration
         builder.Property(e => e.UserId)
             .IsRequired();
 
+        builder.Property(e => e.SmsConsent).HasDefaultValue(false).IsRequired();
+        builder.Property(e => e.EmailConsent).HasDefaultValue(true).IsRequired();
+        builder.Property(e => e.WebPushConsent).HasDefaultValue(true).IsRequired();
+
         builder.Property(e => e.CreatedAt).IsRequired();
 
         builder.HasIndex(e => e.UserId).IsUnique();

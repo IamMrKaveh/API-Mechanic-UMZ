@@ -115,3 +115,20 @@ Domain Eventها (۵): `CartCreatedEvent`, `CartItemAddedEvent`, `CartItemRemove
 - قیمت و واریانت: [variants.md](variants.md) — موجودی: [inventory.md](inventory.md)
 - سبد مهمان و هویت: [identity/auth-security.md](identity/auth-security.md)
 - کش و قفل توزیع‌شده: [02-architecture/cross-cutting.md](../02-architecture/cross-cutting.md)
+
+## بازیابی سبد رها‌شده (فاز ۱)
+
+قابلیت پشت flag `AbandonedCartRecovery` است و در dev/test روشن و در Production خاموش است.
+`CartRecoveryJourney` وضعیت هر سبد ثبت‌نام‌شده را نگه می‌دارد و `AbandonedCartRecoveryJob` هر ۵ دقیقه
+`ProcessCartRecoveryBatchCommand` را اجرا می‌کند.
+
+| مرحله | زمان (پس از آخرین فعالیت) | اقدام |
+|---|---|---|
+| اعلان | ۶۰ دقیقه | اعلان درون‌برنامه `CartRecovery` + ایمیل (در صورت رضایت ایمیل) با لینک `/cart` |
+| پیامک | ۲۴ ساعت | پیامک فقط با شماره ثبت‌شده و `SmsConsent=true`؛ در غیر این صورت `SmsSkippedAt` |
+| کد تخفیف | ۴۸ ساعت | کد درصدی یک‌بارمصرف محدود به کاربر با اعتبار ۴۸ ساعت و اعلان کد |
+
+تنظیمات در سکشن `AbandonedCartRecovery` (`NotificationDelayMinutes`، `SmsDelayMinutes`،
+`DiscountDelayMinutes`، `WeeklyCapDays`، `DiscountPercent`، `MaximumDiscountAmount`،
+`DiscountValidityHours`، `BatchSize`، `CheckIntervalMinutes`) قرار دارد. جزئیات تصمیم‌ها در
+[ADR-0002](../adr/0002-abandoned-cart-recovery.md) آمده است.

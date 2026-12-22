@@ -29,7 +29,11 @@ public class NotificationPreferencesController(IMediator mediator) : BaseApiCont
         [FromBody] UpdateNotificationPreferencesRequest request,
         CancellationToken ct)
     {
-        var command = new UpdateNotificationPreferencesCommand(request.DisabledTypeNames);
+        var command = new UpdateNotificationPreferencesCommand(
+            request.DisabledTypeNames,
+            request.SmsConsent,
+            request.EmailConsent,
+            request.WebPushConsent);
         var result = await Mediator.Send(command, ct);
         return ToActionResult(result);
     }
