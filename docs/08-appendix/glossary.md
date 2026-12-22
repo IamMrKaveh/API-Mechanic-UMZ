@@ -24,6 +24,13 @@
 | Reservation | رزرو موقت منبع (موجودی یا اعتبار کیف پول) که با Job جداگانه منقضی می‌شود | ردیف `Reservation` در `StockLedgerEntry`؛ جدول `WalletReservations` | [03-modules/inventory.md](../03-modules/inventory.md)، [03-modules/wallet.md](../03-modules/wallet.md) |
 | Authority | شناسه تراکنش زرین‌پال؛ ValueObject با ایندکس یگانه روی جدول پرداخت | `PaymentAuthority` | [03-modules/payments.md](../03-modules/payments.md) |
 | OTP | کد یک‌بارمصرف ورود پیامکی از کاوه‌نگار؛ سیاست‌هایش در سکشن `Auth` | `OtpService` در `Infrastructure/Auth/Services/` | [03-modules/identity/auth-security.md](../03-modules/identity/auth-security.md) |
+| CartRecoveryJourney | مسیر بازیابی یک سبد رها‌شده کاربر ثبت‌نام‌شده با سه مرحله اعلان، پیامک و کد تخفیف | `CartRecoveryJourney` در `Domain/Cart/Aggregates/` | [adr/0002-abandoned-cart-recovery.md](../adr/0002-abandoned-cart-recovery.md) |
+| Referral / ReferralRelation | برنامه ارجاع دوطرفه؛ هر کاربر کد ۸ کاراکتری دارد و رابطه دعوت‌کننده/دعوت‌شده یکتا نگه داشته می‌شود | `ReferralRelation`، `ReferralCode` در `Domain/Referral/` | [adr/0003-referral-program.md](../adr/0003-referral-program.md) |
+| GiftCard | کارت هدیه با کد ۱۶ کاراکتری؛ فقط HMAC کد در دیتابیس ذخیره می‌شود و پس از خرید پرداخت‌شده صادر می‌شود | `GiftCard` در `Domain/GiftCard/Aggregates/` | [adr/0004-gift-cards.md](../adr/0004-gift-cards.md) |
+| PushSubscription | اشتراک Web Push مرورگر کاربر با Endpoint یکتا و کلیدهای P256dh/Auth | `PushSubscription` در `Domain/Notification/Aggregates/` | [adr/0005-pwa-web-push.md](../adr/0005-pwa-web-push.md) |
+| ProductQuestion / ProductAnswer | پرسش و پاسخ محصول با وضعیت moderation؛ پاسخ فقط توسط ادمین یا خریدار تأییدشده ثبت می‌شود | `ProductQuestion`، `ProductAnswer` در `Domain/Review/` | [adr/0007-product-qna-review-media.md](../adr/0007-product-qna-review-media.md) |
+| ReviewMedia | اتصال رسانه اسکن‌شده به نظر؛ فقط رسانه پاک‌شده (Clean) نمایش داده می‌شود | `ReviewMedia` در `Domain/Review/Entities/` | [adr/0007-product-qna-review-media.md](../adr/0007-product-qna-review-media.md) |
+| PasskeyCredential | اعتبارنامه WebAuthn ادمین شامل CredentialId یکتا، PublicKey، SignCount و AaGuid | `AdminPasskeyCredential` در `Domain/Security/Aggregates/` | [adr/0008-admin-passkey.md](../adr/0008-admin-passkey.md) |
 
 ## معماری برنامه
 
