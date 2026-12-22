@@ -13,6 +13,11 @@ public interface IProductQueryService
         ProductId productId,
         CancellationToken ct = default);
 
+    Task<PaginatedResult<ProductSlugDto>> GetPublicProductSlugsAsync(
+        int page,
+        int pageSize,
+        CancellationToken ct = default);
+
     Task<PublicProductDetailDto?> GetPublicProductDetailAsync(
         ProductId productId,
         CancellationToken ct = default);

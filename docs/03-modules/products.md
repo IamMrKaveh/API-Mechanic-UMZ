@@ -119,3 +119,12 @@ Domain Eventها (۷): `ProductCreatedEvent`, `ProductUpdatedEvent`, `ProductAct
 - دسته‌بندی و برند: [categories.md](categories.md)، [brands.md](brands.md)
 - موجودی و دفتر انبار: [inventory.md](inventory.md)
 - ایندکس جست‌وجو و Outbox اختصاصی: [search.md](search.md)
+
+## سئو و داده عمومی محصول (فاز ۱)
+
+- `GET /api/v1/products/{id}/details` علاوه بر اطلاعات قبلی، `averageRating` و `reviewCount` را از
+  aggregate محصول برمی‌گرداند تا JSON-LD صفحه محصول `aggregateRating` معتبر داشته باشد.
+- `GET /api/v1/products/slugs?page=&pageSize=` فهرست صفحه‌بندی‌شده محصولات فعال و حذف‌نشده را با
+  `id`، `slug` و `updatedAt` برمی‌گرداند و مصرف‌کننده آن sitemap سرور SSR است.
+- جزئیات تصمیم‌های SSR، واحد قیمت (`IRT`) و JSON-LD در
+  [ADR-0006](../adr/0006-ssr-seo-price-unit.md) ثبت شده است.

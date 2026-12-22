@@ -55,9 +55,13 @@ public record PublicProductDetailDto
     public string BrandName { get; init; } = string.Empty;
     public bool IsFeatured { get; init; }
     public bool IsGiftCard { get; init; }
+    public double AverageRating { get; init; }
+    public int ReviewCount { get; init; }
     public string? PrimaryImageUrl { get; init; }
     public List<ProductVariantViewDto> Variants { get; init; } = [];
 }
+
+public sealed record ProductSlugDto(Guid Id, string Slug, DateTime UpdatedAt);
 
 public record ProductCatalogItemDto
 {

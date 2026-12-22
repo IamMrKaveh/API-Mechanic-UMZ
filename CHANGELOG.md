@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.7] - 2026-12-22
+
+### Added
+
+- **SSR/SEO public product data (phase 1)**: `PublicProductDetailDto` now exposes `averageRating`
+  and `reviewCount`, and `GET /api/v1/products/slugs` returns a paginated list of active product
+  ids/slugs/updatedAt for the sitemap. ADR-0006 records the SSR hosting, price unit (`IRT`) and
+  structured-data decisions.
+
 ## [5.2.6] - 2026-12-22
 
 ### Added

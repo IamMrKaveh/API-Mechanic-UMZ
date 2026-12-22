@@ -1,6 +1,7 @@
 using Application.Product.Features.Queries.GetProduct;
 using Application.Product.Features.Queries.GetProductCatalog;
 using Application.Product.Features.Queries.GetProductDetails;
+using Application.Product.Features.Queries.GetProductSlugs;
 using Application.Product.Features.Queries.GetProducts;
 using Application.Product.Features.Shared;
 using Presentation.Product.Requests;
@@ -52,6 +53,14 @@ public class ProductsController(IMediator mediator, IMapper mapper) : BaseApiCon
             page, pageSize, search, categoryId, brandId,
             minPrice, maxPrice, inStockOnly, sortBy, isFeatured, hasDiscount), ct);
     }
+
+    [HttpGet("slugs")]
+    [ProducesResponseType(typeof(ApiResponse<PaginatedResult<ProductSlugDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetProductSlugs(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 100,
+        CancellationToken ct = default)
+        => await Send(new GetProductSlugsQuery(page, pageSize), ct);
 
     [HttpGet("discounted")]
     [AllowAnonymous]

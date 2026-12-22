@@ -671,4 +671,56 @@ public class ProductQueryServiceTests(PostgresContainerFixture fixture) : IAsync
         result.Items.Count.ShouldBe(expected);
         result.TotalCount.ShouldBe(total);
     }
+
+    [SkippableFact]
+    public async Task GetPublicProductSlugsAsync_ReturnsOnlyActiveNonDeletedProducts()
+    {
+        var cat = await SeedCategoryAsync();
+        var brand = await SeedBrandAsync(cat.Id);
+        var active = await SeedProductAsync(brand, cat, name: "Active Slug Product");
+        var inactive = await SeedProductAsync(brand, cat, isActive: false, name: "Inactive Slug Product");
+        var deleted = await SeedProductAsync(brand, cat, isDeleted: true, name: "Deleted Slug Product");
+
+        var result = await _sut.GetPublicProductSlugsAsync(1, 100);
+
+        result.TotalCount.ShouldBe(1);
+        result.Items.Count.ShouldBe(1);
+        result.Items[0].Id.ShouldBe(active.Id.Value);
+        result.Items[0].Slug.ShouldBe(active.Slug.Value);
+        result.Items.ShouldNotContain(i => i.Id == inactive.Id.Value);
+        result.Items.ShouldNotContain(i => i.Id == deleted.Id.Value);
+    }
+
+    [SkippableTheory]
+    [InlineData(1, 2, 2)]
+    [InlineData(2, 2, 1)]
+    public async Task GetPublicProductSlugsAsync_PaginatesCorrectly(int page, int pageSize, int expected)
+    {
+        var cat = await SeedCategoryAsync();
+        var brand = await SeedBrandAsync(cat.Id);
+        for (var i = 0; i < 3; i++)
+            await SeedProductAsync(brand, cat, name: $"Slug Product {i}");
+
+        var result = await _sut.GetPublicProductSlugsAsync(page, pageSize);
+
+        result.Items.Count.ShouldBe(expected);
+        result.TotalCount.ShouldBe(3);
+    }
+
+    [SkippableFact]
+    public async Task GetPublicProductDetailAsync_ReturnsAverageRatingAndReviewCount()
+    {
+        var cat = await SeedCategoryAsync();
+        var brand = await SeedBrandAsync(cat.Id);
+        var product = await SeedProductAsync(brand, cat);
+        await SeedVariantAsync(product);
+        product.RecalculateReviewStats(4.25, 8);
+        await _context.SaveChangesAsync();
+
+        var result = await _sut.GetPublicProductDetailAsync(product.Id);
+
+        result.ShouldNotBeNull();
+        result.AverageRating.ShouldBe(4.25);
+        result.ReviewCount.ShouldBe(8);
+    }
 }

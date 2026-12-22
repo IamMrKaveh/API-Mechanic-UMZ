@@ -63,6 +63,31 @@ public sealed class ProductQueryService(
         };
     }
 
+    public async Task<PaginatedResult<ProductSlugDto>> GetPublicProductSlugsAsync(
+        int page, int pageSize, CancellationToken ct = default)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = 100;
+        if (pageSize > 100) pageSize = 100;
+
+        var query = context.Products
+            .AsNoTracking()
+            .Where(p => p.IsActive && !p.IsDeleted);
+
+        var total = await query.CountAsync(ct);
+        var rows = await query
+            .OrderByDescending(p => p.UpdatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(p => new { p.Id, p.Slug, p.UpdatedAt })
+            .ToListAsync(ct);
+
+        var items = rows
+            .Select(r => new ProductSlugDto(r.Id.Value, r.Slug.Value, r.UpdatedAt))
+            .ToList();
+        return PaginatedResult<ProductSlugDto>.Create(items, total, page, pageSize);
+    }
+
     public async Task<PublicProductDetailDto?> GetPublicProductDetailAsync(
         ProductId productId, CancellationToken ct = default)
     {
@@ -110,6 +135,8 @@ public sealed class ProductQueryService(
             BrandName = product.Brand.Name.Value,
             IsFeatured = product.IsFeatured,
             IsGiftCard = product.IsGiftCard,
+            AverageRating = product.AverageRating,
+            ReviewCount = product.ReviewCount,
             PrimaryImageUrl = primaryImagePath is not null
                 ? urlResolver.ResolveMediaUrl(primaryImagePath)
                 : null,
