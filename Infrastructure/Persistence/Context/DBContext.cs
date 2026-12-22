@@ -9,6 +9,7 @@ using Domain.Cart.Aggregates;
 using Domain.Cart.Entities;
 using Domain.Category.ValueObjects;
 using Domain.Discount.Aggregates;
+using Domain.Experiment.Entities;
 using Domain.GiftCard.Aggregates;
 using Domain.Inventory.Aggregates;
 using Domain.Inventory.Entities;
@@ -46,6 +47,10 @@ public sealed class DBContext(
     public DbSet<CartRecoveryJourney> CartRecoveryJourneys => Set<CartRecoveryJourney>();
     public DbSet<Domain.Category.Aggregates.Category> Categories => Set<Domain.Category.Aggregates.Category>();
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
+    public DbSet<Domain.Experiment.Aggregates.Experiment> Experiments => Set<Domain.Experiment.Aggregates.Experiment>();
+    public DbSet<ExperimentAssignment> ExperimentAssignments => Set<ExperimentAssignment>();
+    public DbSet<ExperimentExposure> ExperimentExposures => Set<ExperimentExposure>();
+    public DbSet<ExperimentConversion> ExperimentConversions => Set<ExperimentConversion>();
     public DbSet<ElasticsearchOutboxMessage> ElasticsearchOutboxMessages => Set<ElasticsearchOutboxMessage>();
     public DbSet<FailedElasticOperation> FailedElasticOperations => Set<FailedElasticOperation>();
     public DbSet<Domain.GiftCard.Aggregates.GiftCard> GiftCards => Set<Domain.GiftCard.Aggregates.GiftCard>();

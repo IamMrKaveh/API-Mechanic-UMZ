@@ -8,7 +8,7 @@ Branch: `main` in both repositories. No branches are created for phase 2.
 | Step | Name | Status |
 | ---- | ---- | ------ |
 | 0 | Baseline verification | PASSED WITH NOT VERIFIED ITEMS |
-| 1 | A/B testing framework | pending |
+| 1 | A/B testing framework | PASSED WITH NOT VERIFIED ITEMS |
 | 2 | Effective pricing + timed campaigns / flash sales | pending |
 | 3 | Product bundles | pending |
 | 4 | Pre-order | pending |
@@ -64,6 +64,12 @@ code and blocked every phase 2 step gate, so they were fixed in a dedicated comm
   `ProductDetailVm`.
 
 ## Decisions
+
+- `Presentation/appsettings.Production.json` and `Presentation/appsettings.Development.json` are
+  gitignored in this repository (`.gitignore` line `appsettings.*.json`), so only the tracked
+  `Presentation/appsettings.json` carries the phase 2 flags in git. The local production file was
+  updated with all phase 2 flags set to `false`; the deployment environment must add the same keys
+  before the API starts, because startup validation throws on a missing entry.
 
 - All phase 2 feature flags default to `false` in production; dev/test enable them.
 - Commits stay local (no push) because `main` may trigger a deployment.

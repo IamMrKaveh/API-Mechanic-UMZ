@@ -30,7 +30,15 @@ public class ConfigurationValidationExtensionTests
         [$"FeatureManagement:{FeatureFlags.WebPush}"] = "false",
         [$"FeatureManagement:{FeatureFlags.ProductQnA}"] = "false",
         [$"FeatureManagement:{FeatureFlags.AdminPasskey}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.AdminPasskeyRequired}"] = "false"
+        [$"FeatureManagement:{FeatureFlags.AdminPasskeyRequired}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.ABTesting}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.FlashSales}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.ProductBundles}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.PreOrder}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.RealtimeUpdates}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.AdvancedShipping}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.SemanticSearch}"] = "false",
+        [$"FeatureManagement:{FeatureFlags.Recommendations}"] = "false"
     };
 
     /// <summary>

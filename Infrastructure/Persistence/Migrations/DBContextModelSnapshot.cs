@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222034727_AddAdminPasskeys";
+    public override string LastMigrationId => "20261222062456_AddExperiments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -679,6 +679,178 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("DiscountUsageRecords");
+            });
+
+        modelBuilder.Entity("Domain.Experiment.Aggregates.Experiment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("EndAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<string>("PrimaryMetric")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime?>("StartAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int>("TrafficAllocation")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Key")
+                    .IsUnique();
+
+                b.HasIndex("Status", "StartAt", "EndAt");
+
+                b.ToTable("Experiments");
+            });
+
+        modelBuilder.Entity("Domain.Experiment.Entities.ExperimentAssignment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("AssignedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("ExperimentId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("GuestToken")
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<string>("SubjectKey")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)");
+
+                b.Property<Guid?>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("VariantKey")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GuestToken");
+
+                b.HasIndex("UserId");
+
+                b.HasIndex("ExperimentId", "SubjectKey")
+                    .IsUnique();
+
+                b.ToTable("ExperimentAssignments");
+            });
+
+        modelBuilder.Entity("Domain.Experiment.Entities.ExperimentConversion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("ConvertedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("ExperimentId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("Revenue")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<string>("SubjectKey")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)");
+
+                b.Property<string>("VariantKey")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExperimentId", "OrderId")
+                    .IsUnique();
+
+                b.HasIndex("ExperimentId", "VariantKey");
+
+                b.ToTable("ExperimentConversions");
+            });
+
+        modelBuilder.Entity("Domain.Experiment.Entities.ExperimentExposure", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ExperimentId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("ExposedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("SubjectKey")
+                    .IsRequired()
+                    .HasMaxLength(160)
+                    .HasColumnType("character varying(160)");
+
+                b.Property<string>("VariantKey")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExperimentId", "SubjectKey")
+                    .IsUnique();
+
+                b.HasIndex("ExperimentId", "VariantKey");
+
+                b.ToTable("ExperimentExposures");
             });
 
         modelBuilder.Entity("Domain.GiftCard.Aggregates.GiftCard", b =>
@@ -3570,6 +3742,31 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Navigation("Order");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Domain.Experiment.Aggregates.Experiment", b =>
+            {
+                b.OwnsMany("Domain.Experiment.ValueObjects.ExperimentVariant", "Variants", b1 =>
+                    {
+                        b1.Property<Guid>("ExperimentId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<string>("Key")
+                            .HasMaxLength(32)
+                            .HasColumnType("character varying(32)");
+
+                        b1.Property<int>("Weight")
+                            .HasColumnType("integer");
+
+                        b1.HasKey("ExperimentId", "Key");
+
+                        b1.ToTable("ExperimentVariants");
+
+                        b1.WithOwner()
+                            .HasForeignKey("ExperimentId");
+                    });
+
+                b.Navigation("Variants");
             });
 
         modelBuilder.Entity("Domain.GiftCard.Aggregates.GiftCard", b =>

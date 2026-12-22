@@ -19,14 +19,22 @@ public class FeatureFlagsTests
         FeatureFlags.ProductQnA.ShouldBe("ProductQnA");
         FeatureFlags.AdminPasskey.ShouldBe("AdminPasskey");
         FeatureFlags.AdminPasskeyRequired.ShouldBe("AdminPasskeyRequired");
+        FeatureFlags.ABTesting.ShouldBe("ABTesting");
+        FeatureFlags.FlashSales.ShouldBe("FlashSales");
+        FeatureFlags.ProductBundles.ShouldBe("ProductBundles");
+        FeatureFlags.PreOrder.ShouldBe("PreOrder");
+        FeatureFlags.RealtimeUpdates.ShouldBe("RealtimeUpdates");
+        FeatureFlags.AdvancedShipping.ShouldBe("AdvancedShipping");
+        FeatureFlags.SemanticSearch.ShouldBe("SemanticSearch");
+        FeatureFlags.Recommendations.ShouldBe("Recommendations");
     }
 
     [Fact]
-    public void All_ContainsAllTwelveFlags()
+    public void All_ContainsEveryFlag()
     {
         var all = FeatureFlags.All;
 
-        all.Count.ShouldBe(12);
+        all.Count.ShouldBe(20);
         all.ShouldContain(FeatureFlags.PaymentCallbackIpWhitelistRequired);
         all.ShouldContain(FeatureFlags.IdempotencyDistributedLockEnabled);
         all.ShouldContain(FeatureFlags.SagaAutoRefundOnCommitFailure);
@@ -39,6 +47,14 @@ public class FeatureFlagsTests
         all.ShouldContain(FeatureFlags.ProductQnA);
         all.ShouldContain(FeatureFlags.AdminPasskey);
         all.ShouldContain(FeatureFlags.AdminPasskeyRequired);
+        all.ShouldContain(FeatureFlags.ABTesting);
+        all.ShouldContain(FeatureFlags.FlashSales);
+        all.ShouldContain(FeatureFlags.ProductBundles);
+        all.ShouldContain(FeatureFlags.PreOrder);
+        all.ShouldContain(FeatureFlags.RealtimeUpdates);
+        all.ShouldContain(FeatureFlags.AdvancedShipping);
+        all.ShouldContain(FeatureFlags.SemanticSearch);
+        all.ShouldContain(FeatureFlags.Recommendations);
     }
 
     [Fact]

@@ -14,6 +14,14 @@ public static class FeatureFlags
     public const string ProductQnA = "ProductQnA";
     public const string AdminPasskey = "AdminPasskey";
     public const string AdminPasskeyRequired = "AdminPasskeyRequired";
+    public const string ABTesting = "ABTesting";
+    public const string FlashSales = "FlashSales";
+    public const string ProductBundles = "ProductBundles";
+    public const string PreOrder = "PreOrder";
+    public const string RealtimeUpdates = "RealtimeUpdates";
+    public const string AdvancedShipping = "AdvancedShipping";
+    public const string SemanticSearch = "SemanticSearch";
+    public const string Recommendations = "Recommendations";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -28,6 +36,14 @@ public static class FeatureFlags
         WebPush,
         ProductQnA,
         AdminPasskey,
-        AdminPasskeyRequired
+        AdminPasskeyRequired,
+        ABTesting,
+        FlashSales,
+        ProductBundles,
+        PreOrder,
+        RealtimeUpdates,
+        AdvancedShipping,
+        SemanticSearch,
+        Recommendations
     ];
 }

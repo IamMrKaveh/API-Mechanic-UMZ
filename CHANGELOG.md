@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.3.1] - 2026-12-22
+
+### Added
+
+- **A/B testing framework (phase 2, step 1, flag `ABTesting`)**: `Experiment` aggregate with
+  weighted variants, traffic allocation and lifecycle (`Draft`, `Running`, `Paused`, `Completed`),
+  deterministic SHA-256 assignment per subject with guest-to-user merge on login, exposure and
+  conversion capture with unique constraints, results query with two-proportion z-test, confidence
+  interval, sample ratio mismatch and minimum sample warnings, admin CRUD/lifecycle endpoints and a
+  public assignments endpoint. Migration `AddExperiments`.
+
 ## [5.3.0] - 2026-12-22
 
 ### Added
