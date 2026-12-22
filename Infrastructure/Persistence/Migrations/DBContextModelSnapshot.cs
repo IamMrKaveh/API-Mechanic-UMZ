@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222023411_AddReferralProgram";
+    public override string LastMigrationId => "20261222024011_AddGiftCards";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -679,6 +679,68 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UserId");
 
                 b.ToTable("DiscountUsageRecords");
+            });
+
+        modelBuilder.Entity("Domain.GiftCard.Aggregates.GiftCard", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<string>("CodeHash")
+                    .IsRequired()
+                    .HasMaxLength(128)
+                    .HasColumnType("character varying(128)");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("IssuedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ProductId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("RedeemedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("RedeemedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.Property<uint>("xmin")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CodeHash")
+                    .IsUnique();
+
+                b.HasIndex("ProductId");
+
+                b.HasIndex("RedeemedByUserId");
+
+                b.HasIndex("OrderId", "ProductId");
+
+                b.HasIndex("Status", "ExpiresAt");
+
+                b.ToTable("GiftCards");
             });
 
         modelBuilder.Entity("Domain.Inventory.Aggregates.Inventory", b =>
@@ -1394,6 +1456,11 @@ partial class DBContextModelSnapshot : ModelSnapshot
 
                 b.Property<bool>("IsFeatured")
                     .HasColumnType("boolean");
+
+                b.Property<bool>("IsGiftCard")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
 
                 b.Property<int>("ReviewCount")
                     .HasColumnType("integer");
@@ -3294,6 +3361,26 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Navigation("Order");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Domain.GiftCard.Aggregates.GiftCard", b =>
+            {
+                b.HasOne("Domain.Order.Aggregates.Order", null)
+                    .WithMany()
+                    .HasForeignKey("OrderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Domain.Product.Aggregates.Product", null)
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("Domain.User.Aggregates.User", null)
+                    .WithMany()
+                    .HasForeignKey("RedeemedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
             });
 
         modelBuilder.Entity("Domain.Inventory.Aggregates.Inventory", b =>

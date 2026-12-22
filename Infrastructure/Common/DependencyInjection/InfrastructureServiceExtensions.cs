@@ -8,6 +8,8 @@ using Application.Common.Options;
 using Application.Discount.Contracts;
 using Application.Localization.Contracts;
 using Application.Location.Contracts;
+using Application.GiftCard.Options;
+using Application.GiftCard.Services;
 using Application.Notification.Contracts;
 using Application.Referral.Contracts;
 using Application.Referral.Options;
@@ -306,6 +308,7 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IReferralService, ReferralService>();
+        services.AddScoped<GiftCardCodeService>();
         services.AddScoped<IPurchaseVerificationService, PurchaseVerificationService>();
     }
 
@@ -544,6 +547,7 @@ public static class InfrastructureServiceExtensions
         }
 
         services.AddHostedService<AbandonedCartRecoveryJob>();
+        services.AddHostedService<ExpireGiftCardsJob>();
         services.AddHostedService<AuditRetentionJob>();
         services.AddHostedService<AuditHashUpgradeJob>();
         services.AddHostedService<ExpiredOrderCleanupJob>();
@@ -590,6 +594,11 @@ public static class InfrastructureServiceExtensions
 
         services.AddOptions<ReferralOptions>()
             .BindConfiguration(ReferralOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddOptions<GiftCardOptions>()
+            .BindConfiguration(GiftCardOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
     }

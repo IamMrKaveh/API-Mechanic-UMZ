@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.2.5] - 2026-12-22
+
+### Added
+
+- **Gift cards and store credit (phase 1, flag `GiftCards`)**: `Product.IsGiftCard`, `GiftCard`
+  aggregate with HMAC-SHA256 code hashes, idempotent issuance on `OrderPaidEvent`, one-time full
+  redemption to wallet with Redis lock + `xmin` concurrency token, rate limit, void on order cancel,
+  `ExpireGiftCardsJob`, `GiftCardOptions`, `POST /api/v1/gift-cards/redeem`, migration `AddGiftCards`,
+  and ADR-0004.
+
 ## [5.2.4] - 2026-12-22
 
 ### Added

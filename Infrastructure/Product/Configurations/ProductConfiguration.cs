@@ -64,6 +64,10 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Domain.Produ
         builder.Property(e => e.IsFeatured)
             .IsRequired();
 
+        builder.Property(e => e.IsGiftCard)
+            .HasDefaultValue(false)
+            .IsRequired();
+
         builder.Property(e => e.CreatedAt)
             .IsRequired();
 

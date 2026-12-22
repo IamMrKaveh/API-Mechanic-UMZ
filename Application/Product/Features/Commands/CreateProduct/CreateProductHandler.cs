@@ -41,6 +41,9 @@ public sealed class CreateProductHandler(
             brandId,
             categoryId);
 
+        if (request.IsGiftCard)
+            product.MarkAsGiftCard();
+
         await productRepository.AddAsync(product, ct);
 
         var dto = mapper.Map<ProductDetailDto>(product) with

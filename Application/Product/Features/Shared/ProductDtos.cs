@@ -54,6 +54,7 @@ public record PublicProductDetailDto
     public Guid BrandId { get; init; }
     public string BrandName { get; init; } = string.Empty;
     public bool IsFeatured { get; init; }
+    public bool IsGiftCard { get; init; }
     public string? PrimaryImageUrl { get; init; }
     public List<ProductVariantViewDto> Variants { get; init; } = [];
 }

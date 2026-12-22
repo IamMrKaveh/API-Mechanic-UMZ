@@ -1,4 +1,4 @@
-﻿using Application.Product.Features.Shared;
+using Application.Product.Features.Shared;
 
 namespace Presentation.Product.Requests;
 
@@ -27,7 +27,8 @@ public record GetProductCatalogRequest(
 public record CreateProductRequest(
     string Name,
     Guid CategoryId,
-    Guid BrandId
+    Guid BrandId,
+    bool IsGiftCard = false
 );
 
 public record UpdateProductRequest(

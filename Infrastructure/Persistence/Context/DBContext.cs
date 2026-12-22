@@ -9,6 +9,7 @@ using Domain.Cart.Aggregates;
 using Domain.Cart.Entities;
 using Domain.Category.ValueObjects;
 using Domain.Discount.Aggregates;
+using Domain.GiftCard.Aggregates;
 using Domain.Inventory.Aggregates;
 using Domain.Inventory.Entities;
 using Domain.Order.Entities;
@@ -47,6 +48,7 @@ public sealed class DBContext(
     public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
     public DbSet<ElasticsearchOutboxMessage> ElasticsearchOutboxMessages => Set<ElasticsearchOutboxMessage>();
     public DbSet<FailedElasticOperation> FailedElasticOperations => Set<FailedElasticOperation>();
+    public DbSet<Domain.GiftCard.Aggregates.GiftCard> GiftCards => Set<Domain.GiftCard.Aggregates.GiftCard>();
     public DbSet<Domain.Inventory.Aggregates.Inventory> Inventories => Set<Domain.Inventory.Aggregates.Inventory>();
     public DbSet<Domain.Media.Aggregates.Media> Medias => Set<Domain.Media.Aggregates.Media>();
     public DbSet<Domain.Notification.Aggregates.Notification> Notifications => Set<Domain.Notification.Aggregates.Notification>();

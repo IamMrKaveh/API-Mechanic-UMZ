@@ -16,6 +16,7 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
     public string Description { get; private set; } = default!;
     public bool IsActive { get; private set; }
     public bool IsFeatured { get; private set; }
+    public bool IsGiftCard { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
     public bool IsDeleted { get; private set; }
@@ -105,6 +106,13 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
         IsActive = false;
         UpdatedAt = DateTime.UtcNow;
         RaiseDomainEvent(new ProductDeactivatedEvent(Id));
+    }
+
+    public void MarkAsGiftCard()
+    {
+        if (IsGiftCard) return;
+        IsGiftCard = true;
+        UpdatedAt = DateTime.UtcNow;
     }
 
     public void MarkAsFeatured()

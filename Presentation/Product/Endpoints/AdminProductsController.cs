@@ -74,7 +74,8 @@ public class AdminProductsController(
         var command = new CreateProductCommand(
             request.CategoryId,
             request.BrandId,
-            request.Name
+            request.Name,
+            request.IsGiftCard
         );
 
         var result = await Mediator.Send(command);

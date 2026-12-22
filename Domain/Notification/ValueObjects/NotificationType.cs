@@ -32,6 +32,7 @@ public sealed class NotificationType : ValueObject
 
     public static NotificationType DiscountCode => new("DiscountCode", "کد تخفیف", "tag", "purple", NotificationCategory.Marketing);
     public static NotificationType CartRecovery => new("CartRecovery", "یادآوری سبد خرید", "shopping-cart", "orange", NotificationCategory.Marketing);
+    public static NotificationType GiftCard => new("GiftCard", "کارت هدیه", "card-giftcard", "purple", NotificationCategory.Marketing);
 
     public static NotificationType SystemAlert => new("SystemAlert", "اطلاعیه سیستم", "bell", "gray", NotificationCategory.System);
     public static NotificationType SecurityAlert => new("SecurityAlert", "هشدار امنیتی", "shield", "red", NotificationCategory.System);
@@ -54,6 +55,7 @@ public sealed class NotificationType : ValueObject
             "stockalert" => StockAlert,
             "discountcode" => DiscountCode,
             "cartrecovery" => CartRecovery,
+            "giftcard" => GiftCard,
             "securityalert" => SecurityAlert,
             "accountupdate" => AccountUpdate,
             _ => SystemAlert
@@ -83,6 +85,7 @@ public sealed class NotificationType : ValueObject
         yield return StockAlert;
         yield return DiscountCode;
         yield return CartRecovery;
+        yield return GiftCard;
         yield return SystemAlert;
         yield return SecurityAlert;
         yield return AccountUpdate;

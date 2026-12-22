@@ -281,3 +281,9 @@ Saga اختصاصی در این ماژول وجود ندارد؛ تنها Saga �
 - تشخیص تقلب در سطح Job: [02-architecture/cross-cutting.md](../02-architecture/cross-cutting.md)
 - اعلان‌های کیف پول: [notifications.md](notifications.md)
 - Rate Limiting ادمین: [05-api/conventions.md](../05-api/conventions.md)
+
+## کارت هدیه (فاز ۱)
+
+قابلیت پشت flag `GiftCards` است. محصول با `IsGiftCard=true` پس از پرداخت سفارش کارت هدیه صادر
+می‌کند؛ کاربر کد را در `POST /api/v1/gift-cards/redeem` وارد می‌کند و مبلغ به کیف پول واریز
+می‌شود. جزئیات امنیتی و همزمانی در [ADR-0004](../adr/0004-gift-cards.md) آمده است.

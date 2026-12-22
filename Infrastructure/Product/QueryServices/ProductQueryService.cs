@@ -109,6 +109,7 @@ public sealed class ProductQueryService(
             BrandId = product.BrandId.Value,
             BrandName = product.Brand.Name.Value,
             IsFeatured = product.IsFeatured,
+            IsGiftCard = product.IsGiftCard,
             PrimaryImageUrl = primaryImagePath is not null
                 ? urlResolver.ResolveMediaUrl(primaryImagePath)
                 : null,
