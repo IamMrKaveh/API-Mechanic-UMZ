@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.0] - 2026-12-23
+
+### Added
+
+- **Phase 3 baseline (step 0)**: `docs/phase-3/PROGRESS.md` records the verified repository state,
+  the basic gate results on untouched code (10,921 backend tests, 8,492 frontend tests), the phase 1
+  and phase 2 capabilities that actually exist, and the phase 3 decisions. Phase 2 steps 3–9 are
+  confirmed absent; phase 3 neither implements nor depends on them.
+
 ## [5.3.2] - 2026-12-22
 
 ### Added

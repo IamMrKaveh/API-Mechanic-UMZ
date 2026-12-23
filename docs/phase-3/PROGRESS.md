@@ -1,0 +1,116 @@
+# Phase 3 — PROGRESS
+
+Source baseline: backend and frontend source exports generated 2026-12-22 (07:43 and 07:58 UTC).
+Branch: `main` in both repositories. No branches are created for phase 3.
+
+## Step checklist
+
+| Step | Name | Status |
+| ---- | ---- | ------ |
+| 0 | Baseline verification | PASSED |
+| 1 | VAT and official invoices | pending |
+| 2 | Tiered loyalty program | pending |
+| 3 | Supplier purchase planning | pending |
+| 4 | Dynamic price suggestions with human approval | pending |
+| 5 | Order fraud risk scoring | pending |
+| 6 | AI shopping and support assistant | pending |
+| 7 | Marketplace (multi-vendor) | pending |
+| 8 | Cross-feature hardening and final report | pending |
+
+## Step 0 — baseline
+
+### Repository state
+
+- Backend `C:\ME\Mechanic\API`: branch `main`, HEAD `13d6fdc4`, tracking `origin/main`, 3 commits ahead.
+  The only uncommitted change is `.workbuddy-ai/memory/2026-12-22.md`; it is left out of every
+  phase 3 commit.
+- Frontend `C:\ME\Mechanic\FrontEnd`: branch `main`, HEAD `681ca24d`, tracking `origin/main`,
+  4 commits ahead. Untracked gate log files (`*.txt`, `serve-baseline.log`) are left out of every
+  phase 3 commit.
+- Both repositories are on `main` and `main` is an ancestor of the working tree, so no fast-forward
+  was needed and the divergence stop condition did not trigger.
+
+### Backend gate (untouched code)
+
+| Check | Result |
+| ----- | ------ |
+| `dotnet restore` | all projects up to date |
+| `dotnet build` | 0 warnings, 0 errors (7 projects) |
+| `dotnet test --filter "Category!=Integration&FullyQualifiedName!~Tests.EndToEnd"` | 10,876 passed, 45 skipped, 0 failed (10,921 total) |
+| `dotnet ef migrations has-pending-model-changes` | no changes since the last migration |
+| API start (`Development`, `https://localhost:44318`) | started; `/swagger/v1/swagger.json` answers 200 (1,359,268 bytes) |
+
+Baseline test count to beat: **10,921 executed tests, 0 failures**.
+
+### Frontend gate (untouched code)
+
+| Check | Result |
+| ----- | ------ |
+| `npm run regenerate:api` (against the locally started API) | regenerated, `Changed = false`, no drift in `src/app/core/api/generated` |
+| `npm run imports:check` | 7,679 references, 5,269 valid, 0 unresolved, 0 ambiguous |
+| `npm run lint` | pass, 2 pre-existing style-audit warnings |
+| `npm run typecheck:spec` | pass |
+| `npm test` | 820 suites, 8,492 tests passed |
+| `npm run build` | success, SSR output included |
+
+Baseline test count to beat: **8,492 tests, 820 suites**.
+
+Notes on the environment:
+
+- `npm run build` fails in this sandbox when Angular deletes the previous `dist/ledka` output: the
+  environment's bulk-delete guard refuses a 50-file deletion. The build itself compiles cleanly;
+  building into a fresh output path (`npx ng build --output-path dist/gate-<n>`) produces the full
+  browser and server bundles with no compiler error. This is an environment limitation, not a
+  project defect.
+- No pre-existing basic gate failure exists in either repository, so no separate fix commit was
+  needed.
+
+### Phase 1 and phase 2 capabilities that actually exist
+
+Present and reused by phase 3:
+
+- Phase 1: SSR/SEO, PWA web push, gift cards, referral program, abandoned cart recovery, product Q&A
+  and review media, admin passkey login.
+- Phase 2 step 1: A/B testing (`Domain/Experiment`, flag `ABTesting`).
+- Phase 2 step 2: timed campaigns and effective pricing (`Domain/Campaign`,
+  `Application/Campaign/Services/EffectivePriceResolver`, flag `FlashSales`).
+
+Absent from the working tree (verified by directory and content search); only their feature-flag
+constants exist in `FeatureFlags.cs`:
+
+- Product bundles, pre-order, real-time updates (SignalR hubs), rate-based shipping and shipments,
+  semantic search and embeddings, recommendations.
+
+Phase 3 does not implement them and does not depend on them. Where phase 3 needs a minimum
+capability (embeddings for the assistant, per-vendor shipment tracking) it is built inside phase 3.
+
+### Versioning rule for phase 3
+
+Both repositories enter phase 3 at `5.4.0`. Each completed step raises only the last digit
+(`5.4.1`, `5.4.2`, …). The final release, when every feature is implemented and every gate is green,
+is `5.5.0` in both repositories.
+
+## Decisions
+
+- Phase 3 flags are `TaxInvoice`, `Loyalty`, `PurchasePlanning`, `DynamicPricing`, `RiskScoring`,
+  `AiAssistant` and `Marketplace`. All are `false` in production and enabled in development except
+  `AiAssistant`, which stays `false` everywhere until a provider is configured.
+- `Presentation/appsettings.Development.json` and `Presentation/appsettings.Production.json` are
+  gitignored in this repository, so only the tracked `Presentation/appsettings.json` carries phase 3
+  flags in git. The local production file is updated alongside it; a deployment environment must add
+  the same keys before the API starts, because startup validation throws on a missing entry.
+- Commits stay local (no push) because `main` may trigger a deployment.
+- Container-backed tests are skipped in this environment and recorded as NOT VERIFIED.
+- Tax authority submission uses an `ITaxAuthorityClient` abstraction with a structured manual
+  export; no Moadian API is invented.
+- Elasticsearch is not reachable on this machine, so assistant retrieval is verified through fakes
+  and the keyword fallback.
+
+## NOT VERIFIED
+
+| Item | Reason |
+| ---- | ------ |
+| Container-backed backend tests (45 skipped) | No container engine available in this sandbox. |
+| `npm run e2e` | Not run by instruction; phase 3 writes e2e scenarios as WRITTEN, NOT RUN. |
+| Elasticsearch-backed behaviour | No Elasticsearch instance is reachable on this machine. |
+| Redis-backed behaviour | Redis answers on `localhost:6379`, but no end-to-end Redis verification was run for phase 3. |
