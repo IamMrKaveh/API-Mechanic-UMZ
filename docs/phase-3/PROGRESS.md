@@ -8,7 +8,7 @@ Branch: `main` in both repositories. No branches are created for phase 3.
 | Step | Name | Status |
 | ---- | ---- | ------ |
 | 0 | Baseline verification | PASSED |
-| 1 | VAT and official invoices | pending |
+| 1 | VAT and official invoices | PASSED |
 | 2 | Tiered loyalty program | pending |
 | 3 | Supplier purchase planning | pending |
 | 4 | Dynamic price suggestions with human approval | pending |
@@ -114,3 +114,44 @@ is `5.5.0` in both repositories.
 | `npm run e2e` | Not run by instruction; phase 3 writes e2e scenarios as WRITTEN, NOT RUN. |
 | Elasticsearch-backed behaviour | No Elasticsearch instance is reachable on this machine. |
 | Redis-backed behaviour | Redis answers on `localhost:6379`, but no end-to-end Redis verification was run for phase 3. |
+
+## Step 1 — VAT and official invoices (flag `TaxInvoice`)
+
+Backend commit: see `git log` for `feat(tax): ...`. Documentation: `docs/phase-3/step-1-tax-invoices.md`.
+
+### Gate
+
+| Check | Result |
+| ----- | ------ |
+| `dotnet restore` | all projects up to date |
+| `dotnet build` | 0 warnings, 0 errors |
+| `dotnet test --filter "Category!=Integration&FullyQualifiedName!~Tests.EndToEnd"` | 11,008 passed, 0 failed, 0 skipped |
+| `dotnet ef migrations has-pending-model-changes` | no changes since the last migration |
+
+Baseline was 10,921 executed tests (10,876 passed, 45 skipped). The step adds 45 tax tests
+(`Tests/Domain/Tax`, `Tests/Application/Tax`); the remaining growth comes from the data-driven
+architecture tests that enumerate the new commands, validators and endpoints. The 45 previously
+skipped tests now execute in this environment; nothing was deleted, skipped or weakened.
+
+### Decisions
+
+- Tax is extracted from tax-inclusive prices, so no customer total changes.
+- Invoice line tax is recomputed from the allocated discount with the percentage snapshotted on the
+  order line, so the rate change never rewrites history and line taxes always sum to the invoice tax.
+- Numbering uses a `(SellerKey, FiscalYear)` counter row locked with `FOR UPDATE` inside the issuing
+  transaction; a database sequence is not gapless.
+- The default `ITaxAuthorityClient` records "ready for manual submission" and never reports
+  acceptance. No Moadian API is invented; a structured JSON export is provided instead.
+- Admin re-submission is the retry path (`SubmissionAttempts` is persisted); no background retry
+  job was added because the default client has nothing to retry against.
+- Product tax category assignment is an explicit admin endpoint; a product without a category falls
+  back to the default category, and a category without an effective rate is zero-rated.
+
+### Tests written, not run
+
+- `Tests/Integration/Persistence/InvoiceSequenceConcurrencyTests.cs` (parallel numbering, rollback
+  releases the number, unique series index) — WRITTEN, NOT RUN.
+
+### External gaps
+
+- No tax authority credentials; submission stays manual and the flag stays `false` in Production.

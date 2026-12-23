@@ -12,6 +12,9 @@ public sealed record OrderItemSnapshot
     public Money UnitPrice { get; init; } = null!;
     public int Quantity { get; init; }
     public Guid? CampaignId { get; init; }
+    public string? TaxCategoryName { get; init; }
+    public decimal TaxPercentage { get; init; }
+    public Money? TaxAmount { get; init; }
 
     private OrderItemSnapshot() { }
 
@@ -22,7 +25,10 @@ public sealed record OrderItemSnapshot
         Sku sku,
         Money unitPrice,
         int quantity,
-        Guid? campaignId = null)
+        Guid? campaignId = null,
+        string? taxCategoryName = null,
+        decimal taxPercentage = 0m,
+        Money? taxAmount = null)
     {
         if (variantId is null)
             throw new DomainException("Variant ID cannot be empty.");
@@ -36,6 +42,8 @@ public sealed record OrderItemSnapshot
             throw new DomainException("Unit price is required.");
         if (quantity <= 0)
             throw new DomainException("Quantity must be greater than zero.");
+        if (taxPercentage is < 0 or > 100)
+            throw new DomainException("Tax percentage must be between 0 and 100.");
 
         return new OrderItemSnapshot
         {
@@ -45,7 +53,10 @@ public sealed record OrderItemSnapshot
             Sku = sku,
             UnitPrice = unitPrice,
             Quantity = quantity,
-            CampaignId = campaignId
+            CampaignId = campaignId,
+            TaxCategoryName = taxCategoryName,
+            TaxPercentage = taxPercentage,
+            TaxAmount = taxAmount
         };
     }
 }

@@ -10,6 +10,9 @@ using Application.Localization.Contracts;
 using Application.Location.Contracts;
 using Application.GiftCard.Options;
 using Application.GiftCard.Services;
+using Application.Tax.Contracts;
+using Domain.Tax.Interfaces;
+using Infrastructure.Tax.Services;
 using Application.Notification.Contracts;
 using Application.Passkey.Contracts;
 using Application.Passkey.Options;
@@ -319,6 +322,8 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IPurchaseVerificationService, PurchaseVerificationService>();
         services.AddScoped<IPasskeyService, Fido2PasskeyService>();
         services.AddScoped<IPasskeyChallengeStore, PasskeyChallengeStore>();
+        services.AddScoped<IProductTaxCategoryReader, ProductTaxCategoryReader>();
+        services.AddScoped<ITaxAuthorityClient, ManualTaxAuthorityClient>();
     }
 
     private static void AddAuthServices(this IServiceCollection services)

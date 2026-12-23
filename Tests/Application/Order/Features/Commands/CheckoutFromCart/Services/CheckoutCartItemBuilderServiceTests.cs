@@ -1,9 +1,13 @@
 using Application.Campaign.Contracts;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
+using Application.Tax.Contracts;
 using Domain.Cart.Aggregates;
 using Domain.Cart.Interfaces;
 using Domain.Cart.ValueObjects;
+using Domain.Variant.ValueObjects;
 using Application.Order.Features.Commands.CheckoutFromCart.Services;
+using Microsoft.FeatureManagement;
+using SharedKernel.Abstractions.Interfaces;
 using SharedKernel.Results;
 using Tests.TestInfrastructure.Assertions;
 
@@ -13,11 +17,24 @@ public class CheckoutCartItemBuilderServiceTests
 {
     private readonly ICartRepository _cartRepository = Substitute.For<ICartRepository>();
     private readonly IEffectivePriceResolver _effectivePriceResolver = Substitute.For<IEffectivePriceResolver>();
+    private readonly ITaxResolutionService _taxResolutionService = Substitute.For<ITaxResolutionService>();
+    private readonly IFeatureManager _featureManager = Substitute.For<IFeatureManager>();
+    private readonly IDateTimeProvider _dateTimeProvider = Substitute.For<IDateTimeProvider>();
     private readonly CheckoutCartItemBuilderService _sut;
 
     public CheckoutCartItemBuilderServiceTests()
     {
-        _sut = new CheckoutCartItemBuilderService(_cartRepository, _effectivePriceResolver);
+        _dateTimeProvider.UtcNow.Returns(TestClock.UtcNow);
+        _featureManager.IsEnabledAsync(Arg.Any<string>()).Returns(false);
+        _effectivePriceResolver
+            .ResolveAsync(Arg.Any<IReadOnlyCollection<VariantId>>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<VariantId, EffectivePrice>());
+        _sut = new CheckoutCartItemBuilderService(
+            _cartRepository,
+            _effectivePriceResolver,
+            _taxResolutionService,
+            _featureManager,
+            _dateTimeProvider);
     }
 
     private static global::Domain.Cart.Aggregates.Cart NewUserCart(Guid userId, int quantity = 2, decimal unitPrice = 100_000m)

@@ -27,6 +27,13 @@ public class FeatureFlagsTests
         FeatureFlags.AdvancedShipping.ShouldBe("AdvancedShipping");
         FeatureFlags.SemanticSearch.ShouldBe("SemanticSearch");
         FeatureFlags.Recommendations.ShouldBe("Recommendations");
+        FeatureFlags.TaxInvoice.ShouldBe("TaxInvoice");
+        FeatureFlags.Loyalty.ShouldBe("Loyalty");
+        FeatureFlags.PurchasePlanning.ShouldBe("PurchasePlanning");
+        FeatureFlags.DynamicPricing.ShouldBe("DynamicPricing");
+        FeatureFlags.RiskScoring.ShouldBe("RiskScoring");
+        FeatureFlags.AiAssistant.ShouldBe("AiAssistant");
+        FeatureFlags.Marketplace.ShouldBe("Marketplace");
     }
 
     [Fact]
@@ -34,7 +41,7 @@ public class FeatureFlagsTests
     {
         var all = FeatureFlags.All;
 
-        all.Count.ShouldBe(20);
+        all.Count.ShouldBe(27);
         all.ShouldContain(FeatureFlags.PaymentCallbackIpWhitelistRequired);
         all.ShouldContain(FeatureFlags.IdempotencyDistributedLockEnabled);
         all.ShouldContain(FeatureFlags.SagaAutoRefundOnCommitFailure);
@@ -55,6 +62,13 @@ public class FeatureFlagsTests
         all.ShouldContain(FeatureFlags.AdvancedShipping);
         all.ShouldContain(FeatureFlags.SemanticSearch);
         all.ShouldContain(FeatureFlags.Recommendations);
+        all.ShouldContain(FeatureFlags.TaxInvoice);
+        all.ShouldContain(FeatureFlags.Loyalty);
+        all.ShouldContain(FeatureFlags.PurchasePlanning);
+        all.ShouldContain(FeatureFlags.DynamicPricing);
+        all.ShouldContain(FeatureFlags.RiskScoring);
+        all.ShouldContain(FeatureFlags.AiAssistant);
+        all.ShouldContain(FeatureFlags.Marketplace);
     }
 
     [Fact]

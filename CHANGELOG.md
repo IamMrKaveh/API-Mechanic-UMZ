@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.1] - 2026-12-23
+
+### Added
+
+- **VAT and official invoices (phase 3, step 1, flag `TaxInvoice`)**: `TaxCategory`, `TaxRate`,
+  `SellerIdentity` and `Invoice` aggregates with an immutable snapshot, gapless per-seller and
+  per-fiscal-year numbering allocated under a `FOR UPDATE` counter lock, credit notes for
+  cancellation and return, per-line tax stored on the order, `ITaxAuthorityClient` with submission
+  status, retry and a structured export, admin tax and invoice endpoints, customer invoice
+  endpoints with server-side ownership, and migration `20261223055729_AddTaxInvoices`.
+
 ## [5.4.0] - 2026-12-23
 
 ### Added

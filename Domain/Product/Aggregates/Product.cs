@@ -32,6 +32,8 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
     public Category.Aggregates.Category Category { get; private set; } = default!;
     public CategoryId CategoryId { get; private set; } = default!;
 
+    public Domain.Tax.ValueObjects.TaxCategoryId? TaxCategoryId { get; private set; }
+
     private readonly List<ProductVariant> _variants = [];
     public IReadOnlyCollection<ProductVariant> Variants => _variants.AsReadOnly();
 
@@ -112,6 +114,13 @@ public sealed class Product : AggregateRoot<ProductId>, ISoftDeletable
     {
         if (IsGiftCard) return;
         IsGiftCard = true;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public void ChangeTaxCategory(Domain.Tax.ValueObjects.TaxCategoryId? taxCategoryId)
+    {
+        if (TaxCategoryId == taxCategoryId) return;
+        TaxCategoryId = taxCategoryId;
         UpdatedAt = DateTime.UtcNow;
     }
 

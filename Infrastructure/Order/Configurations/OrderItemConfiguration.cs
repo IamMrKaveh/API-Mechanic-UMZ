@@ -29,6 +29,28 @@ public sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
 
         builder.Property(x => x.CampaignId);
 
+        builder.Property(x => x.TaxCategoryName)
+            .HasMaxLength(120);
+
+        builder.Property(x => x.TaxPercentage)
+            .HasPrecision(18, 4)
+            .IsRequired();
+
+        builder.OwnsOne(x => x.TaxAmount, tax =>
+        {
+            tax.Property(t => t.Amount)
+                .HasColumnName("TaxAmount")
+                .HasPrecision(18, 2)
+                .IsRequired();
+
+            tax.Property(t => t.Currency)
+                .HasColumnName("TaxCurrency")
+                .HasMaxLength(3)
+                .IsRequired();
+
+            tax.WithOwner();
+        });
+
         builder.OwnsOne(x => x.UnitPrice, price =>
         {
             price.Property(p => p.Amount)

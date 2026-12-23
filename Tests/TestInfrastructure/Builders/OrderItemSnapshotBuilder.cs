@@ -12,6 +12,9 @@ public sealed class OrderItemSnapshotBuilder
     private Sku _sku = Sku.Create("SKU-001");
     private Money _unitPrice = Money.Create(100m, "IRT");
     private int _quantity = 1;
+    private string? _taxCategoryName;
+    private decimal _taxPercentage;
+    private Money? _taxAmount;
 
     public OrderItemSnapshotBuilder WithVariantId(VariantId variantId)
     {
@@ -56,5 +59,22 @@ public sealed class OrderItemSnapshotBuilder
     }
 
     public OrderItemSnapshot Build() =>
-        OrderItemSnapshot.Create(_variantId, _productId, _productName, _sku, _unitPrice, _quantity);
+        OrderItemSnapshot.Create(
+            _variantId,
+            _productId,
+            _productName,
+            _sku,
+            _unitPrice,
+            _quantity,
+            taxCategoryName: _taxCategoryName,
+            taxPercentage: _taxPercentage,
+            taxAmount: _taxAmount);
+
+    public OrderItemSnapshotBuilder WithTax(string? categoryName, decimal percentage, decimal amount, string currency = "IRT")
+    {
+        _taxCategoryName = categoryName;
+        _taxPercentage = percentage;
+        _taxAmount = Money.Create(amount, currency);
+        return this;
+    }
 }

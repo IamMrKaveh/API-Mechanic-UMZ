@@ -101,6 +101,12 @@ public sealed class DBContext(
     public DbSet<WalletWithdrawalRequest> WalletWithdrawalRequests => Set<WalletWithdrawalRequest>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<Domain.Wishlist.Aggregates.Wishlist> Wishlists => Set<Domain.Wishlist.Aggregates.Wishlist>();
+    public DbSet<Domain.Tax.Aggregates.TaxCategory> TaxCategories => Set<Domain.Tax.Aggregates.TaxCategory>();
+    public DbSet<Domain.Tax.Aggregates.TaxRate> TaxRates => Set<Domain.Tax.Aggregates.TaxRate>();
+    public DbSet<Domain.Tax.Aggregates.SellerIdentity> SellerIdentities => Set<Domain.Tax.Aggregates.SellerIdentity>();
+    public DbSet<Domain.Tax.Aggregates.Invoice> Invoices => Set<Domain.Tax.Aggregates.Invoice>();
+    public DbSet<Domain.Tax.Entities.InvoiceLine> InvoiceLines => Set<Domain.Tax.Entities.InvoiceLine>();
+    public DbSet<Domain.Tax.Entities.InvoiceSequence> InvoiceSequences => Set<Domain.Tax.Entities.InvoiceSequence>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

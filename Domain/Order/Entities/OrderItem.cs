@@ -11,6 +11,9 @@ public sealed class OrderItem : Entity<OrderItemId>
     public Money UnitPrice { get; private init; } = null!;
     public int Quantity { get; private init; }
     public Guid? CampaignId { get; private init; }
+    public string? TaxCategoryName { get; private init; }
+    public decimal TaxPercentage { get; private init; }
+    public Money TaxAmount { get; private init; } = null!;
 
     public Order.Aggregates.Order Order { get; private init; } = default!;
     public OrderId OrderId { get; private init; } = default!;
@@ -31,7 +34,10 @@ public sealed class OrderItem : Entity<OrderItemId>
         string sku,
         Money unitPrice,
         int quantity,
-        Guid? campaignId) : base(id)
+        Guid? campaignId,
+        string? taxCategoryName,
+        decimal taxPercentage,
+        Money taxAmount) : base(id)
     {
         OrderId = orderId;
         VariantId = variantId;
@@ -41,6 +47,9 @@ public sealed class OrderItem : Entity<OrderItemId>
         UnitPrice = unitPrice;
         Quantity = quantity;
         CampaignId = campaignId;
+        TaxCategoryName = taxCategoryName;
+        TaxPercentage = taxPercentage;
+        TaxAmount = taxAmount;
     }
 
     internal static OrderItem FromSnapshot(OrderId orderId, OrderItemSnapshot snapshot)
@@ -57,7 +66,10 @@ public sealed class OrderItem : Entity<OrderItemId>
             snapshot.Sku,
             snapshot.UnitPrice.Copy(),
             snapshot.Quantity,
-            snapshot.CampaignId);
+            snapshot.CampaignId,
+            snapshot.TaxCategoryName,
+            snapshot.TaxPercentage,
+            snapshot.TaxAmount?.Copy() ?? Money.Zero(snapshot.UnitPrice.Currency));
     }
 
     public Money TotalPrice => UnitPrice.Multiply(Quantity);

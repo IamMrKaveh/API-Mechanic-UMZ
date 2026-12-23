@@ -22,6 +22,13 @@ public static class FeatureFlags
     public const string AdvancedShipping = "AdvancedShipping";
     public const string SemanticSearch = "SemanticSearch";
     public const string Recommendations = "Recommendations";
+    public const string TaxInvoice = "TaxInvoice";
+    public const string Loyalty = "Loyalty";
+    public const string PurchasePlanning = "PurchasePlanning";
+    public const string DynamicPricing = "DynamicPricing";
+    public const string RiskScoring = "RiskScoring";
+    public const string AiAssistant = "AiAssistant";
+    public const string Marketplace = "Marketplace";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -44,6 +51,13 @@ public static class FeatureFlags
         RealtimeUpdates,
         AdvancedShipping,
         SemanticSearch,
-        Recommendations
+        Recommendations,
+        TaxInvoice,
+        Loyalty,
+        PurchasePlanning,
+        DynamicPricing,
+        RiskScoring,
+        AiAssistant,
+        Marketplace
     ];
 }

@@ -58,6 +58,13 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Domain.Produ
         builder.Property(p => p.CategoryId)
             .IsRequired();
 
+        builder.Property(p => p.TaxCategoryId)
+            .HasConversion(
+                v => v == null ? (Guid?)null : v.Value,
+                v => v == null ? null : Domain.Tax.ValueObjects.TaxCategoryId.From(v.Value));
+
+        builder.HasIndex(p => p.TaxCategoryId);
+
         builder.Property(e => e.IsActive)
             .IsRequired();
 

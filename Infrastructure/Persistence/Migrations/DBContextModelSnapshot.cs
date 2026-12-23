@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222070636_AddCampaigns";
+    public override string LastMigrationId => "20261223055729_AddTaxInvoices";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1577,6 +1577,14 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)");
 
+                b.Property<string>("TaxCategoryName")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<decimal>("TaxPercentage")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)");
+
                 b.Property<Guid>("VariantId")
                     .HasColumnType("uuid");
 
@@ -1839,6 +1847,9 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Property<int>("ReviewCount")
                     .HasColumnType("integer");
 
+                b.Property<Guid?>("TaxCategoryId")
+                    .HasColumnType("uuid");
+
                 b.Property<DateTime>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -1862,6 +1873,8 @@ partial class DBContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("IsDeleted")
                     .HasDatabaseName("IX_Products_IsDeleted");
+
+                b.HasIndex("TaxCategoryId");
 
                 b.HasIndex("BrandId", "CreatedAt")
                     .HasDatabaseName("IX_Products_BrandId_CreatedAt");
@@ -2521,6 +2534,389 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TicketId");
 
                 b.ToTable("TicketMessages");
+            });
+
+        modelBuilder.Entity("Domain.Tax.Aggregates.Invoice", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("AuthorityReference")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<string>("BuyerAddress")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("BuyerFullName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("BuyerPhoneNumber")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<string>("BuyerPostalCode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<Guid>("BuyerUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CreditNoteReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(5)
+                    .HasColumnType("character varying(5)");
+
+                b.Property<decimal>("DiscountAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<int>("FiscalYear")
+                    .HasColumnType("integer");
+
+                b.Property<string>("InvoiceNumber")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)");
+
+                b.Property<DateTime>("IssuedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("OriginalInvoiceId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SellerAddress")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("SellerEconomicCode")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("SellerKey")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("SellerLegalName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("SellerPhoneNumber")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<string>("SellerPostalCode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("SellerTaxIdentifier")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<long>("SequenceNumber")
+                    .HasColumnType("bigint");
+
+                b.Property<decimal>("ShippingCost")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<decimal>("ShippingTaxAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<decimal>("SubTotal")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<int>("SubmissionAttempts")
+                    .HasColumnType("integer");
+
+                b.Property<string>("SubmissionError")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<string>("SubmissionStatus")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTime?>("SubmittedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<decimal>("TaxAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<decimal>("TotalAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BuyerUserId");
+
+                b.HasIndex("InvoiceNumber")
+                    .IsUnique();
+
+                b.HasIndex("OrderId");
+
+                b.HasIndex("OriginalInvoiceId");
+
+                b.HasIndex("SellerKey", "FiscalYear", "SequenceNumber")
+                    .IsUnique();
+
+                b.ToTable("Invoices");
+            });
+
+        modelBuilder.Entity("Domain.Tax.Aggregates.SellerIdentity", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("EconomicCode")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("LegalName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("PhoneNumber")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<string>("PostalCode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("SellerKey")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("TaxIdentifier")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SellerKey")
+                    .IsUnique();
+
+                b.ToTable("SellerIdentities");
+            });
+
+        modelBuilder.Entity("Domain.Tax.Aggregates.TaxCategory", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IsDefault");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("TaxCategories");
+            });
+
+        modelBuilder.Entity("Domain.Tax.Aggregates.TaxRate", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("EffectiveFrom")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("EffectiveTo")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<decimal>("Percentage")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)");
+
+                b.Property<Guid>("TaxCategoryId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TaxCategoryId", "EffectiveFrom");
+
+                b.ToTable("TaxRates");
+            });
+
+        modelBuilder.Entity("Domain.Tax.Entities.InvoiceLine", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<decimal>("DiscountAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<decimal>("GrossAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<Guid>("InvoiceId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("NetAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<Guid?>("OrderItemId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Sku")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<decimal>("TaxAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<string>("TaxCategoryName")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<decimal>("TaxPercentage")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)");
+
+                b.Property<decimal>("TaxableAmount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("InvoiceId");
+
+                b.ToTable("InvoiceLines");
+            });
+
+        modelBuilder.Entity("Domain.Tax.Entities.InvoiceSequence", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("FiscalYear")
+                    .HasColumnType("integer");
+
+                b.Property<long>("LastNumber")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("SellerKey")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SellerKey", "FiscalYear")
+                    .IsUnique();
+
+                b.ToTable("InvoiceSequences");
             });
 
         modelBuilder.Entity("Domain.User.Aggregates.User", b =>
@@ -4364,6 +4760,30 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
 
+                b.OwnsOne("SharedKernel.ValueObjects.Money", "TaxAmount", b1 =>
+                    {
+                        b1.Property<Guid>("OrderItemId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<decimal>("Amount")
+                            .HasPrecision(18, 2)
+                            .HasColumnType("numeric(18,2)")
+                            .HasColumnName("TaxAmount");
+
+                        b1.Property<string>("Currency")
+                            .IsRequired()
+                            .HasMaxLength(3)
+                            .HasColumnType("character varying(3)")
+                            .HasColumnName("TaxCurrency");
+
+                        b1.HasKey("OrderItemId");
+
+                        b1.ToTable("OrderItems");
+
+                        b1.WithOwner()
+                            .HasForeignKey("OrderItemId");
+                    });
+
                 b.OwnsOne("SharedKernel.ValueObjects.Money", "UnitPrice", b1 =>
                     {
                         b1.Property<Guid>("OrderItemId")
@@ -4391,6 +4811,9 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Navigation("Order");
 
                 b.Navigation("Product");
+
+                b.Navigation("TaxAmount")
+                    .IsRequired();
 
                 b.Navigation("UnitPrice")
                     .IsRequired();
@@ -4869,6 +5292,24 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.HasOne("Domain.Support.Aggregates.Ticket", null)
                     .WithMany("Messages")
                     .HasForeignKey("TicketId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Domain.Tax.Aggregates.TaxRate", b =>
+            {
+                b.HasOne("Domain.Tax.Aggregates.TaxCategory", null)
+                    .WithMany()
+                    .HasForeignKey("TaxCategoryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Domain.Tax.Entities.InvoiceLine", b =>
+            {
+                b.HasOne("Domain.Tax.Aggregates.Invoice", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("InvoiceId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
@@ -5471,6 +5912,11 @@ partial class DBContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Domain.Support.Aggregates.Ticket", b =>
             {
                 b.Navigation("Messages");
+            });
+
+        modelBuilder.Entity("Domain.Tax.Aggregates.Invoice", b =>
+            {
+                b.Navigation("Lines");
             });
 
         modelBuilder.Entity("Domain.User.Aggregates.User", b =>

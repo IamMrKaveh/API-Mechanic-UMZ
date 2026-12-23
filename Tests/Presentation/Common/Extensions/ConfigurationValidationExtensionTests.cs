@@ -9,37 +9,25 @@ namespace Tests.Presentation.Common.Extensions;
 
 public class ConfigurationValidationExtensionTests
 {
-    private static Dictionary<string, string?> ValidConfig() => new()
+    private static Dictionary<string, string?> ValidConfig()
     {
-        ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test;",
-        ["Jwt:Key"] = "0123456789abcdef0123456789abcdef",
-        ["Jwt:Issuer"] = "issuer",
-        ["Jwt:Audience"] = "audience",
-        ["Storage:Provider"] = "S3",
-        ["Storage:BucketName"] = "bucket",
-        ["Storage:AccessKey"] = "key",
-        ["Storage:SecretKey"] = "secret",
-        [$"FeatureManagement:{FeatureFlags.PaymentCallbackIpWhitelistRequired}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.IdempotencyDistributedLockEnabled}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.SagaAutoRefundOnCommitFailure}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.StoragePresignedUrlEnabled}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.AdminWalletLedgerV2Enabled}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.AbandonedCartRecovery}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.ReferralProgram}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.GiftCards}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.WebPush}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.ProductQnA}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.AdminPasskey}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.AdminPasskeyRequired}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.ABTesting}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.FlashSales}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.ProductBundles}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.PreOrder}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.RealtimeUpdates}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.AdvancedShipping}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.SemanticSearch}"] = "false",
-        [$"FeatureManagement:{FeatureFlags.Recommendations}"] = "false"
-    };
+        var values = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=test;",
+            ["Jwt:Key"] = "0123456789abcdef0123456789abcdef",
+            ["Jwt:Issuer"] = "issuer",
+            ["Jwt:Audience"] = "audience",
+            ["Storage:Provider"] = "S3",
+            ["Storage:BucketName"] = "bucket",
+            ["Storage:AccessKey"] = "key",
+            ["Storage:SecretKey"] = "secret"
+        };
+
+        foreach (var flag in FeatureFlags.All)
+            values[$"FeatureManagement:{flag}"] = "false";
+
+        return values;
+    }
 
     /// <summary>
     /// Configuration that satisfies every production gate added in security-audit phase 5

@@ -8,6 +8,9 @@ using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Application.Order.Features.Commands.CheckoutFromCart.Services;
 using Application.Order.Features.Commands.CheckoutFromCart.Services.Strategies;
 using Application.Payment.Adapters;
+using Application.Tax.Contracts;
+using Application.Tax.Options;
+using Application.Tax.Services;
 using Domain.Inventory.Services;
 using Microsoft.Extensions.Configuration;
 using Domain.Media.Services;
@@ -91,6 +94,12 @@ public static class ApplicationServiceCollection
         services.AddScoped<IExperimentAssignmentService, ExperimentAssignmentService>();
         services.AddScoped<IEffectivePriceResolver, EffectivePriceResolver>();
         services.AddScoped<ICampaignQuotaService, CampaignQuotaService>();
+        services.AddScoped<ITaxResolutionService, TaxResolutionService>();
+        services.AddScoped<IInvoiceIssuingService, InvoiceIssuingService>();
+
+        services.AddOptions<TaxOptions>()
+            .BindConfiguration(TaxOptions.SectionName)
+            .ValidateOnStart();
 
         return services;
     }
