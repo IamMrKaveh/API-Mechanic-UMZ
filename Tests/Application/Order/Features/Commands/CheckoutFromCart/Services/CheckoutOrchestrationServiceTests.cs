@@ -1,5 +1,6 @@
 using Application.Campaign.Contracts;
 using Application.Loyalty.Contracts;
+using Application.Risk.Services;
 using Application.Loyalty.Features.Shared;
 using Application.Order.Features.Commands.CheckoutFromCart;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
@@ -15,6 +16,8 @@ using Domain.Payment.Interfaces;
 using Domain.Payment.ValueObjects;
 using Domain.User.ValueObjects;
 using Application.Order.Features.Commands.CheckoutFromCart.Services;
+using Microsoft.FeatureManagement;
+using SharedContracts.FeatureManagement;
 using SharedKernel.Abstractions.Interfaces;
 using SharedKernel.Results;
 using SharedKernel.ValueObjects;
@@ -39,6 +42,7 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
     private readonly ICheckoutPaymentStrategy _strategy = Substitute.For<ICheckoutPaymentStrategy>();
     private readonly ICampaignQuotaService _campaignQuotaService = Substitute.For<ICampaignQuotaService>();
     private readonly ILoyaltyService _loyaltyService = Substitute.For<ILoyaltyService>();
+    private readonly IFeatureManager _featureManager = Substitute.For<IFeatureManager>();
     private readonly CheckoutOrchestrationService _sut;
 
     public CheckoutOrchestrationServiceTests()
@@ -59,7 +63,8 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
             _campaignQuotaService,
             _loyaltyService,
             UnitOfWork,
-            DateTimeProvider);
+            DateTimeProvider,
+            _featureManager);
 
         _loyaltyService.HasFreeShippingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
         _loyaltyService.PreviewRedemptionAsync(
@@ -557,5 +562,46 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
 
         result.ShouldBeSuccess();
         transactionDepth.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task ProcessCheckoutAsync_WhenRiskScoringEnabled_HashesIpAndUserAgentOnTheOrder()
+    {
+        var command = NewCommand();
+        var order = NewOrder(command);
+        var orderDto = ToCheckoutResult(order);
+        StubHappyPath(command, orderDto);
+        _featureManager.IsEnabledAsync(FeatureFlags.RiskScoring).Returns(true);
+        _orderRepository.FindByIdempotencyKeyAsync(command.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns((global::Domain.Order.Aggregates.Order?)null);
+        _orderRepository.FindByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+
+        var result = await _sut.ProcessCheckoutAsync(command, CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        order.IpHash.ShouldBe(RiskSignalHasher.HashIp(command.IpAddress));
+        order.UserAgentHash.ShouldBe(RiskSignalHasher.HashUserAgent(command.UserAgent));
+        order.IpHash!.ShouldNotContain("127.0.0.1");
+        _orderRepository.Received(1).Update(order, Arg.Any<byte[]?>());
+    }
+
+    [Fact]
+    public async Task ProcessCheckoutAsync_WhenRiskScoringDisabled_LeavesRiskSignalsUntouched()
+    {
+        var command = NewCommand();
+        var order = NewOrder(command);
+        var orderDto = ToCheckoutResult(order);
+        StubHappyPath(command, orderDto);
+        _featureManager.IsEnabledAsync(FeatureFlags.RiskScoring).Returns(false);
+        _orderRepository.FindByIdempotencyKeyAsync(command.IdempotencyKey, Arg.Any<CancellationToken>())
+            .Returns((global::Domain.Order.Aggregates.Order?)null);
+        _orderRepository.FindByIdAsync(order.Id, Arg.Any<CancellationToken>()).Returns(order);
+
+        var result = await _sut.ProcessCheckoutAsync(command, CancellationToken.None);
+
+        result.ShouldBeSuccess();
+        order.IpHash.ShouldBeNull();
+        order.UserAgentHash.ShouldBeNull();
+        _orderRepository.DidNotReceive().Update(Arg.Any<global::Domain.Order.Aggregates.Order>(), Arg.Any<byte[]?>());
     }
 }

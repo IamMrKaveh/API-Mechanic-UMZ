@@ -16,6 +16,7 @@ public record OrderDto
     public bool IsCancellable { get; init; }
     public IReadOnlyList<string> AllowedTransitions { get; init; } = [];
     public string? CancellationReason { get; init; }
+    public string? RiskStatus { get; init; }
     public ReceiverInfoDto? ReceiverInfo { get; init; }
     public DeliveryAddressDto? DeliveryAddress { get; init; }
     public List<OrderItemDto> Items { get; init; } = [];

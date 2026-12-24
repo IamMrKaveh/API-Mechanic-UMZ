@@ -1,3 +1,4 @@
+using Application.Risk.Contracts;
 using Domain.Order.Interfaces;
 using Domain.Order.ValueObjects;
 
@@ -5,7 +6,8 @@ namespace Application.Order.Features.Commands.UpdateOrderStatus;
 
 public class UpdateOrderStatusHandler(
     IOrderRepository orderRepository,
-    INotificationService notificationService)
+    INotificationService notificationService,
+    IOrderRiskService riskService)
     : ICommandHandler<UpdateOrderStatusCommand>
 {
     public async Task<ServiceResult> Handle(
@@ -42,6 +44,14 @@ public class UpdateOrderStatusHandler(
 
         if (!order.Status.CanTransitionTo(newStatus))
             return ServiceResult.Validation($"انتقال به وضعیت '{newStatus.DisplayName}' مجاز نیست.");
+
+        if (newStatus.Value == OrderStatusValue.Shipped.Value &&
+            await riskService.IsFulfillmentHeldAsync(order.Id.Value, ct))
+        {
+            return ServiceResult.Failure(
+                "این سفارش به دلیل بازبینی ریسک در انتظار بررسی است و قابل ارسال نیست.",
+                ErrorType.BusinessRule);
+        }
 
         var oldStatusName = order.Status.DisplayName;
 

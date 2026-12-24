@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224032021_AddDynamicPricing";
+    public override string LastMigrationId => "20261224233410_AddRiskScoring";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1588,6 +1588,10 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("IdempotencyKey")
                     .HasColumnType("uuid");
 
+                b.Property<string>("IpHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
                 b.Property<bool>("IsDeleted")
                     .HasColumnType("boolean");
 
@@ -1610,6 +1614,10 @@ partial class DBContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime?>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("UserAgentHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("uuid");
@@ -2499,6 +2507,164 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("IX_ReviewVotes_ReviewId_UserId_Unique");
 
                 b.ToTable("ReviewVotes");
+            });
+
+        modelBuilder.Entity("Domain.Risk.Aggregates.OrderRiskAssessment", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("AttemptCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FeatureVector")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int?>("ModelScore")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ModelVersion")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<Guid>("OrderId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ReviewReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("ReviewedBy")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("RuleScore")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Score")
+                    .HasColumnType("integer");
+
+                b.Property<string>("ShadowModelVersion")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.HasIndex("OrderId")
+                    .IsUnique();
+
+                b.HasIndex("Status");
+
+                b.HasIndex("Status", "CreatedAt");
+
+                b.ToTable("OrderRiskAssessments");
+            });
+
+        modelBuilder.Entity("Domain.Risk.Aggregates.RiskModel", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("FraudSampleCount")
+                    .HasColumnType("integer");
+
+                b.Property<decimal>("Intercept")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)");
+
+                b.Property<bool>("IsOperative")
+                    .HasColumnType("boolean");
+
+                b.Property<decimal>("Precision")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)");
+
+                b.Property<DateTime?>("PromotedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<decimal>("Recall")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)");
+
+                b.Property<int>("SampleCount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("TrainedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.Property<int>("VersionNumber")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IsOperative");
+
+                b.HasIndex("VersionNumber")
+                    .IsUnique();
+
+                b.ToTable("RiskModels");
+            });
+
+        modelBuilder.Entity("Domain.Risk.Aggregates.RiskSettings", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("HoldThreshold")
+                    .HasColumnType("integer");
+
+                b.Property<int>("MinimumLabelledOutcomes")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("ModelOperative")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("RetentionDays")
+                    .HasColumnType("integer");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.ToTable("RiskSettings");
             });
 
         modelBuilder.Entity("Domain.Security.Aggregates.AdminPasskeyCredential", b =>
@@ -5387,6 +5553,67 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("ReviewId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("Domain.Risk.Aggregates.OrderRiskAssessment", b =>
+            {
+                b.OwnsMany("Domain.Risk.Entities.RiskFactor", "Factors", b1 =>
+                    {
+                        b1.Property<Guid>("OrderRiskAssessmentId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<string>("Code")
+                            .HasMaxLength(64)
+                            .HasColumnType("character varying(64)");
+
+                        b1.Property<string>("Description")
+                            .IsRequired()
+                            .HasMaxLength(500)
+                            .HasColumnType("character varying(500)");
+
+                        b1.Property<string>("Label")
+                            .IsRequired()
+                            .HasMaxLength(150)
+                            .HasColumnType("character varying(150)");
+
+                        b1.Property<int>("Points")
+                            .HasColumnType("integer");
+
+                        b1.HasKey("OrderRiskAssessmentId", "Code");
+
+                        b1.ToTable("OrderRiskFactors");
+
+                        b1.WithOwner()
+                            .HasForeignKey("OrderRiskAssessmentId");
+                    });
+
+                b.Navigation("Factors");
+            });
+
+        modelBuilder.Entity("Domain.Risk.Aggregates.RiskModel", b =>
+            {
+                b.OwnsMany("Domain.Risk.Entities.RiskModelCoefficient", "Coefficients", b1 =>
+                    {
+                        b1.Property<Guid>("RiskModelId")
+                            .HasColumnType("uuid");
+
+                        b1.Property<string>("Feature")
+                            .HasMaxLength(64)
+                            .HasColumnType("character varying(64)");
+
+                        b1.Property<decimal>("Weight")
+                            .HasPrecision(18, 4)
+                            .HasColumnType("numeric(18,4)");
+
+                        b1.HasKey("RiskModelId", "Feature");
+
+                        b1.ToTable("RiskModelCoefficients");
+
+                        b1.WithOwner()
+                            .HasForeignKey("RiskModelId");
+                    });
+
+                b.Navigation("Coefficients");
             });
 
         modelBuilder.Entity("Domain.Security.Aggregates.AdminPasskeyCredential", b =>

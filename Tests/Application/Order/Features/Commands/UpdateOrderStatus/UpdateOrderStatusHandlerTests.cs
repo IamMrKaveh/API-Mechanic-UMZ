@@ -1,5 +1,6 @@
 using Application.Notification.Contracts;
 using Application.Order.Features.Commands.UpdateOrderStatus;
+using Application.Risk.Contracts;
 using Domain.Order.Interfaces;
 using Domain.Order.ValueObjects;
 using SharedKernel.Results;
@@ -11,11 +12,11 @@ namespace Tests.Application.Order.Features.Commands.UpdateOrderStatus;
 
 public class UpdateOrderStatusHandlerTests
 {
-    private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>(); private readonly INotificationService _notificationService = Substitute.For<INotificationService>(); private readonly UpdateOrderStatusHandler _sut;
+    private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>(); private readonly INotificationService _notificationService = Substitute.For<INotificationService>(); private readonly IOrderRiskService _riskService = Substitute.For<IOrderRiskService>(); private readonly UpdateOrderStatusHandler _sut;
 
     public UpdateOrderStatusHandlerTests()
     {
-        _sut = new UpdateOrderStatusHandler(_orderRepository, _notificationService);
+        _sut = new UpdateOrderStatusHandler(_orderRepository, _notificationService, _riskService);
     }
 
     [Fact]

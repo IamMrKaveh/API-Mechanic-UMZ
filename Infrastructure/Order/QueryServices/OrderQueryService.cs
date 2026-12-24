@@ -2,15 +2,19 @@ using System.Buffers.Binary;
 using Application.Order.Features.Shared;
 using Application.Order.Mapping;
 using Domain.Order.ValueObjects;
+using Domain.Risk.Enums;
 using Domain.User.ValueObjects;
+using Microsoft.FeatureManagement;
 using Microsoft.Net.Http.Headers;
+using SharedContracts.FeatureManagement;
 
 namespace Infrastructure.Order.QueryServices;
 
 public sealed class OrderQueryService(
     DBContext context,
     IUrlResolverService urlResolver,
-    IHttpContextAccessor httpContextAccessor) : IOrderQueryService
+    IHttpContextAccessor httpContextAccessor,
+    IFeatureManager featureManager) : IOrderQueryService
 {
     private const string ProductEntityType = "Product";
 
@@ -246,8 +250,24 @@ public sealed class OrderQueryService(
         return updatedDto with
         {
             IsCancellable = statusValue.CanBeCancelled(),
-            AllowedTransitions = ComputeAllowedTransitions(statusValue)
+            AllowedTransitions = ComputeAllowedTransitions(statusValue),
+            RiskStatus = await ResolveRiskStatusAsync(updatedDto.Id, ct)
         };
+    }
+
+    private async Task<string?> ResolveRiskStatusAsync(Guid orderId, CancellationToken ct)
+    {
+        if (!await featureManager.IsEnabledAsync(FeatureFlags.RiskScoring))
+            return null;
+
+        var blocked = await context.OrderRiskAssessments
+            .AsNoTracking()
+            .AnyAsync(
+                a => a.OrderId == OrderId.From(orderId)
+                    && (a.Status == OrderRiskStatus.Held || a.Status == OrderRiskStatus.Rejected),
+                ct);
+
+        return blocked ? "UnderReview" : null;
     }
 
     public async Task<AdminOrderDto?> GetAdminOrderDetailsAsync(

@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.5] - 2026-12-24
+
+### Added
+
+- **Order fraud risk scoring (phase 3, step 5, flag `RiskScoring`)**: `OrderRiskAssessment`
+  aggregate with pending, cleared, held, approved and rejected states and stored contributing
+  factors, seven deterministic order risk rules with configurable thresholds, `OrderRiskScorer`,
+  hashed IP and user-agent signals recorded at checkout, fulfilment hold in shipping and status
+  update paths, fail-open scoring with retry in `RiskAssessmentJob`, `RiskSettings` for thresholds,
+  minimum labelled outcomes, retention and model mode, shadow logistic-regression model training
+  from admin review decisions with precision and recall (`RiskModelTrainer`, `RiskModelScorer`),
+  explicit model promotion, admin risk endpoints for the review queue, decisions, settings, models
+  and training, neutral `RiskStatus` on customer order details, and migration
+  `20261224233410_AddRiskScoring`.
+
 ## [5.4.4] - 2026-12-24
 
 ### Added

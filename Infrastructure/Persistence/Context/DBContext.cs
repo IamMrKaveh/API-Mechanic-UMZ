@@ -110,6 +110,9 @@ public sealed class DBContext(
     public DbSet<Domain.Loyalty.Entities.LoyaltyEntry> LoyaltyEntries => Set<Domain.Loyalty.Entities.LoyaltyEntry>();
     public DbSet<Domain.Purchase.Aggregates.Supplier> Suppliers => Set<Domain.Purchase.Aggregates.Supplier>();
     public DbSet<Domain.Pricing.Aggregates.PriceSuggestion> PriceSuggestions => Set<Domain.Pricing.Aggregates.PriceSuggestion>();
+    public DbSet<Domain.Risk.Aggregates.OrderRiskAssessment> OrderRiskAssessments => Set<Domain.Risk.Aggregates.OrderRiskAssessment>();
+    public DbSet<Domain.Risk.Aggregates.RiskSettings> RiskSettings => Set<Domain.Risk.Aggregates.RiskSettings>();
+    public DbSet<Domain.Risk.Aggregates.RiskModel> RiskModels => Set<Domain.Risk.Aggregates.RiskModel>();
     public DbSet<Domain.Purchase.Aggregates.PurchaseOrder> PurchaseOrders => Set<Domain.Purchase.Aggregates.PurchaseOrder>();
     public DbSet<Domain.Purchase.Entities.SupplierVariant> SupplierVariants => Set<Domain.Purchase.Entities.SupplierVariant>();
     public DbSet<Domain.Loyalty.Aggregates.LoyaltyTier> LoyaltyTiers => Set<Domain.Loyalty.Aggregates.LoyaltyTier>();

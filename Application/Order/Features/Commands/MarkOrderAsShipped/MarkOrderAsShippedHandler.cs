@@ -1,10 +1,12 @@
+using Application.Risk.Contracts;
 using Domain.Order.Interfaces;
 using Domain.Order.ValueObjects;
 
 namespace Application.Order.Features.Commands.MarkOrderAsShipped;
 
 public class MarkOrderAsShippedHandler(
-    IOrderRepository orderRepository)
+    IOrderRepository orderRepository,
+    IOrderRiskService riskService)
     : ICommandHandler<MarkOrderAsShippedCommand>
 {
     public async Task<ServiceResult> Handle(MarkOrderAsShippedCommand request, CancellationToken ct)
@@ -26,6 +28,11 @@ public class MarkOrderAsShippedHandler(
                 return ServiceResult.Validation("If-Match نامعتبر است.");
             }
         }
+
+        if (await riskService.IsFulfillmentHeldAsync(order.Id.Value, ct))
+            return ServiceResult.Failure(
+                "این سفارش به دلیل بازبینی ریسک در انتظار بررسی است و قابل ارسال نیست.",
+                ErrorType.BusinessRule);
 
         try
         {

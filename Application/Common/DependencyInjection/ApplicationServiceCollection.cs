@@ -11,6 +11,9 @@ using Application.Payment.Adapters;
 using Application.Loyalty.Contracts;
 using Application.Purchase.Options;
 using Application.Pricing.Options;
+using Application.Risk.Contracts;
+using Application.Risk.Options;
+using Application.Risk.Services;
 using Application.Loyalty.Options;
 using Application.Loyalty.Services;
 using Application.Tax.Contracts;
@@ -101,6 +104,11 @@ public static class ApplicationServiceCollection
         services.AddScoped<ICampaignQuotaService, CampaignQuotaService>();
         services.AddScoped<ITaxResolutionService, TaxResolutionService>();
         services.AddScoped<ILoyaltyService, LoyaltyService>();
+        services.AddScoped<IOrderRiskService, OrderRiskService>();
+
+        services.AddOptions<RiskScoringOptions>()
+            .BindConfiguration(RiskScoringOptions.SectionName)
+            .ValidateOnStart();
 
         services.AddOptions<LoyaltyOptions>()
             .BindConfiguration(LoyaltyOptions.SectionName)

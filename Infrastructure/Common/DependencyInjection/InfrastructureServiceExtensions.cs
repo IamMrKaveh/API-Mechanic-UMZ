@@ -25,6 +25,7 @@ using Application.Referral.Options;
 using Application.Referral.Services;
 using Application.Payment.Contracts;
 using Application.Pricing.Contracts;
+using Application.Risk.Contracts;
 using Application.Storage.Contracts;
 using Domain.Attribute.Interfaces;
 using Domain.Brand.Interfaces;
@@ -70,6 +71,8 @@ using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
 using Infrastructure.Pricing.QueryServices;
 using Infrastructure.Product.QueryServices;
+using Infrastructure.Risk.QueryServices;
+using Domain.Risk.Rules;
 using Infrastructure.Product.Repositories;
 using Infrastructure.Review.Services;
 using Infrastructure.Search;
@@ -305,6 +308,7 @@ public static class InfrastructureServiceExtensions
                 .WithScopedLifetime());
 
         services.AddScoped<IPriceSignalReader, PriceSignalReader>();
+        services.AddScoped<IRiskSignalReader, RiskSignalReader>();
     }
 
     private static void AddDomainServices(this IServiceCollection services)
@@ -318,6 +322,13 @@ public static class InfrastructureServiceExtensions
         services.AddScoped<IFraudDetectionRule, UnusualAmountRule>();
         services.AddScoped<IFraudDetectionRule, RapidTopUpWithdrawRule>();
         services.AddScoped<IFraudDetectionRule, MultipleFailedTopUpRule>();
+        services.AddScoped<IOrderRiskRule, NewAccountHighValueRule>();
+        services.AddScoped<IOrderRiskRule, OrderVelocityRule>();
+        services.AddScoped<IOrderRiskRule, PaymentFailureRule>();
+        services.AddScoped<IOrderRiskRule, AddressChangeRule>();
+        services.AddScoped<IOrderRiskRule, SharedIpRule>();
+        services.AddScoped<IOrderRiskRule, UnusualOrderAmountRule>();
+        services.AddScoped<IOrderRiskRule, MissingUserAgentRule>();
         services.AddScoped<IInventoryService, InventoryService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IReferralService, ReferralService>();
@@ -573,6 +584,7 @@ public static class InfrastructureServiceExtensions
         services.AddHostedService<ExpireGiftCardsJob>();
         services.AddHostedService<CampaignWindowJob>();
         services.AddHostedService<LoyaltyMaintenanceJob>();
+        services.AddHostedService<RiskAssessmentJob>();
         services.AddHostedService<AuditRetentionJob>();
         services.AddHostedService<AuditHashUpgradeJob>();
         services.AddHostedService<ExpiredOrderCleanupJob>();

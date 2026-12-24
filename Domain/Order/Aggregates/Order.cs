@@ -25,6 +25,8 @@ public sealed class Order : AggregateRoot<OrderId>
     public Money FinalAmount { get; private set; } = null!;
     public Guid IdempotencyKey { get; private init; }
     public string? CancellationReason { get; private set; }
+    public string? IpHash { get; private set; }
+    public string? UserAgentHash { get; private set; }
     public bool IsDeleted { get; private set; }
     public DateTime CreatedAt { get; private init; }
     public DateTime? UpdatedAt { get; private set; }
@@ -128,6 +130,25 @@ public sealed class Order : AggregateRoot<OrderId>
     {
         if (Status == OrderStatusValue.Pending) return;
         TransitionTo(OrderStatusValue.Pending);
+    }
+
+    public void RecordRiskSignals(string? ipHash, string? userAgentHash)
+    {
+        IpHash = NormalizeHash(ipHash);
+        UserAgentHash = NormalizeHash(userAgentHash);
+        UpdatedAt = TruncateToMicroseconds(DateTime.UtcNow);
+    }
+
+    private static string? NormalizeHash(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var trimmed = value.Trim();
+        if (trimmed.Length > 64)
+            throw new DomainException("طول هش سیگنال ریسک نباید بیشتر از ۶۴ نویسه باشد.");
+
+        return trimmed;
     }
 
     public void MarkAsPaid(PaymentTransactionId paymentTransactionId)

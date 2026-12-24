@@ -4,6 +4,7 @@ using Application.Order.Features.Commands.CheckoutFromCart;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Application.Order.Features.Shared;
 using Application.Inventory.Contracts;
+using Application.Risk.Services;
 using Domain.Cart.Interfaces;
 using Domain.Cart.ValueObjects;
 using Domain.Inventory.ValueObjects;
@@ -13,6 +14,8 @@ using Domain.Payment.Aggregates;
 using Domain.Payment.Interfaces;
 using Domain.Payment.ValueObjects;
 using Domain.User.ValueObjects;
+using Microsoft.FeatureManagement;
+using SharedContracts.FeatureManagement;
 using SharedKernel.Abstractions.Interfaces;
 
 namespace Application.Order.Features.Commands.CheckoutFromCart.Services;
@@ -33,7 +36,8 @@ public class CheckoutOrchestrationService(
     ICampaignQuotaService campaignQuotaService,
     ILoyaltyService loyaltyService,
     IUnitOfWork unitOfWork,
-    IDateTimeProvider dateTimeProvider) : ICheckoutOrchestrationService
+    IDateTimeProvider dateTimeProvider,
+    IFeatureManager featureManager) : ICheckoutOrchestrationService
 {
     public async Task<ServiceResult<CheckoutResultDto>> ProcessCheckoutAsync(
         CheckoutFromCartCommand command, CancellationToken ct)
@@ -164,6 +168,9 @@ public class CheckoutOrchestrationService(
             return ServiceResult<CheckoutPreparationResult>.Failure(orderResult.Error!);
 
         var orderDto = orderResult.Value!;
+
+        if (await featureManager.IsEnabledAsync(FeatureFlags.RiskScoring))
+            await RecordRiskSignalsAsync(orderDto.OrderId, command, ct);
 
         if (loyaltyPoints > 0)
         {
@@ -310,6 +317,22 @@ public class CheckoutOrchestrationService(
         Guid orderId,
         CancellationToken ct)
         => inventoryService.ReserveStockForOrderAsync(items, $"ORDER-{orderId}", ct);
+
+    private async Task RecordRiskSignalsAsync(
+        Guid orderId,
+        CheckoutFromCartCommand command,
+        CancellationToken ct)
+    {
+        var order = await orderRepository.FindByIdAsync(OrderId.From(orderId), ct);
+        if (order is null)
+            return;
+
+        order.RecordRiskSignals(
+            RiskSignalHasher.HashIp(command.IpAddress),
+            RiskSignalHasher.HashUserAgent(command.UserAgent));
+        orderRepository.Update(order);
+        await unitOfWork.SaveChangesAsync(ct);
+    }
 
     private async Task CompleteCartAsync(Guid cartId, CancellationToken ct)
     {

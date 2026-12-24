@@ -5,6 +5,7 @@ using Domain.User.ValueObjects;
 using Domain.Variant.Aggregates;
 using Infrastructure.Order.QueryServices;
 using Microsoft.AspNetCore.Http;
+using Microsoft.FeatureManagement;
 using Orders = Domain.Order.Aggregates.Order;
 using Products = Domain.Product.Aggregates.Product;
 using Users = Domain.User.Aggregates.User;
@@ -21,6 +22,7 @@ public class OrderQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLi
     private DBContext _context = null!;
     private IUrlResolverService _urlResolver = null!;
     private IHttpContextAccessor _httpContextAccessor = null!;
+    private IFeatureManager _featureManager = null!;
     private DefaultHttpContext _httpContext = null!;
     private OrderQueryService _sut = null!;
 
@@ -38,7 +40,8 @@ public class OrderQueryServiceTests(PostgresContainerFixture fixture) : IAsyncLi
         _httpContextAccessor = Substitute.For<IHttpContextAccessor>();
         _httpContextAccessor.HttpContext.Returns(_httpContext);
 
-        _sut = new OrderQueryService(_context, _urlResolver, _httpContextAccessor);
+        _featureManager = Substitute.For<IFeatureManager>();
+        _sut = new OrderQueryService(_context, _urlResolver, _httpContextAccessor, _featureManager);
         return Task.CompletedTask;
     }
 

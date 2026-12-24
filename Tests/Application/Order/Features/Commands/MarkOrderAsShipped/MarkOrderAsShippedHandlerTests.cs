@@ -1,5 +1,6 @@
 using Application.Common.Exceptions;
 using Application.Order.Features.Commands.MarkOrderAsShipped;
+using Application.Risk.Contracts;
 using Domain.Order.Interfaces;
 using Domain.Order.ValueObjects;
 using Domain.Payment.ValueObjects;
@@ -12,11 +13,11 @@ namespace Tests.Application.Order.Features.Commands.MarkOrderAsShipped;
 
 public class MarkOrderAsShippedHandlerTests
 {
-    private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>(); private readonly MarkOrderAsShippedHandler _sut;
+    private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>(); private readonly IOrderRiskService _riskService = Substitute.For<IOrderRiskService>(); private readonly MarkOrderAsShippedHandler _sut;
 
     public MarkOrderAsShippedHandlerTests()
     {
-        _sut = new MarkOrderAsShippedHandler(_orderRepository);
+        _sut = new MarkOrderAsShippedHandler(_orderRepository, _riskService);
     }
 
     private static Orders OrderInProcessingState()

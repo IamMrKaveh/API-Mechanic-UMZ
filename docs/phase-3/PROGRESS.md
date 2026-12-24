@@ -12,7 +12,7 @@ Branch: `main` in both repositories. No branches are created for phase 3.
 | 2 | Tiered loyalty program | PASSED |
 | 3 | Supplier purchase planning | PASSED |
 | 4 | Dynamic price suggestions with human approval | PASSED |
-| 5 | Order fraud risk scoring | pending |
+| 5 | Order fraud risk scoring | PASSED |
 | 6 | AI shopping and support assistant | pending |
 | 7 | Marketplace (multi-vendor) | pending |
 | 8 | Cross-feature hardening and final report | pending |
@@ -240,3 +240,43 @@ registration, which is now wired in `AddQueryServices`.
   suggestions.
 - `IPriceSignalReader` reads real order items (paid/processing/shipped/delivered), available
   inventory and the latest `StockIn` ledger unit cost; no synthetic sales signal is invented.
+
+## Step 5 — Order fraud risk scoring (flag `RiskScoring`)
+
+Documentation: `docs/phase-3/step-5-risk-scoring.md`.
+
+### Gate
+
+| Check | Result |
+| ----- | ------ |
+| `dotnet build` | 0 warnings, 0 errors |
+| `dotnet test --filter "Category!=Integration&FullyQualifiedName!~Tests.EndToEnd"` | 11,194 passed, 45 skipped (container-backed), 0 failed |
+| `dotnet ef migrations has-pending-model-changes` | no changes since the last migration |
+
+The step adds 135 tests under `Tests/Phase3/Risk` (rule determinism, scorer clamping, feature
+extraction and round-trip, model trainer/scorer, assessment state machine, risk service fail-open
+and flag-off behaviour, review/settings/promote/train handlers and validators, query handlers,
+order-created handler, fulfillment hold on shipping and status update, signal hashing and checkout
+signal recording); the architecture tests pick up the new command validators and DI resolution.
+The decimal precision convention test forced risk model decimals to `(18, 4)` like the rest of the
+model.
+
+### Decisions
+
+- Rules are the operative score. A pure-decimal logistic-regression trainer and sigmoid scorer run
+  in the domain (no new ML dependency); the model is trained only when labelled admin decisions
+  reach the configured minimum and both classes exist, and it scores in shadow mode until an admin
+  explicitly promotes it. Promotion also switches `RiskSettings.ModelOperative` on, and settings
+  refuse to enable model mode without an operative model.
+- Scoring is fail-open: a rule exception is recorded on the assessment (`AttemptCount`,
+  `LastError`) and checkout still succeeds; the background job retries pending rows up to the
+  configured attempts, trains when new labels exist, and purges rows past the retention period.
+- High scores hold fulfilment only: `MarkOrderAsShipped` and `UpdateOrderStatus` to `Shipped`
+  refuse while the assessment is `Held` or `Rejected`; payment, cancellation and refund flows are
+  never blocked and nothing is auto-cancelled or auto-blocked.
+- No invasive fingerprinting: checkout stores SHA-256 hex hashes of the IP address and user agent
+  on the order only when the flag is on; the raw values are never persisted for risk scoring.
+- Customers only see the neutral `RiskStatus = "UnderReview"` on order details when an assessment
+  is held or rejected; scores, factors and model versions are admin-only.
+- Admin approve/reject decisions are audited and become the training labels (`Rejected` = fraud,
+  `Approved` = legitimate).

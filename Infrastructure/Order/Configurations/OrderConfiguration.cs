@@ -101,6 +101,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Domain.Order
 
         builder.Property(e => e.IdempotencyKey).IsRequired();
         builder.Property(e => e.CancellationReason).HasMaxLength(500);
+        builder.Property(e => e.IpHash).HasMaxLength(64);
+        builder.Property(e => e.UserAgentHash).HasMaxLength(64);
         builder.Property(e => e.IsDeleted).IsRequired();
         builder.Property(e => e.CreatedAt).IsRequired();
 
