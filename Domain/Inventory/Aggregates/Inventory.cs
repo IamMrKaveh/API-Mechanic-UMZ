@@ -86,7 +86,8 @@ public sealed class Inventory : AggregateRoot<InventoryId>, ISoftDeletable
         string reason,
         DateTime now,
         UserId? userId = null,
-        string? referenceNumber = null)
+        string? referenceNumber = null,
+        WarehouseId? warehouseId = null)
     {
         if (quantity <= 0) return ServiceResult.Failure(new Error("Inventory.InvalidQuantity", "مقدار باید بزرگتر از صفر باشد."));
 
@@ -98,7 +99,7 @@ public sealed class Inventory : AggregateRoot<InventoryId>, ISoftDeletable
         IncrementVersion();
 
         var entry = StockLedgerEntry.StockIn(
-            VariantId, quantity, StockQuantity, 0, now, referenceNumber, reason, userId: userId);
+            VariantId, quantity, StockQuantity, 0, now, referenceNumber, reason, warehouseId, userId: userId);
 
         _ledgerEntries.Add(entry);
         RaiseDomainEvent(new StockIncreasedEvent(Id, VariantId, quantity, StockQuantity, reason));

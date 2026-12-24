@@ -108,6 +108,9 @@ public sealed class DBContext(
     public DbSet<Domain.Tax.Entities.InvoiceLine> InvoiceLines => Set<Domain.Tax.Entities.InvoiceLine>();
     public DbSet<Domain.Tax.Entities.InvoiceSequence> InvoiceSequences => Set<Domain.Tax.Entities.InvoiceSequence>();
     public DbSet<Domain.Loyalty.Entities.LoyaltyEntry> LoyaltyEntries => Set<Domain.Loyalty.Entities.LoyaltyEntry>();
+    public DbSet<Domain.Purchase.Aggregates.Supplier> Suppliers => Set<Domain.Purchase.Aggregates.Supplier>();
+    public DbSet<Domain.Purchase.Aggregates.PurchaseOrder> PurchaseOrders => Set<Domain.Purchase.Aggregates.PurchaseOrder>();
+    public DbSet<Domain.Purchase.Entities.SupplierVariant> SupplierVariants => Set<Domain.Purchase.Entities.SupplierVariant>();
     public DbSet<Domain.Loyalty.Aggregates.LoyaltyTier> LoyaltyTiers => Set<Domain.Loyalty.Aggregates.LoyaltyTier>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

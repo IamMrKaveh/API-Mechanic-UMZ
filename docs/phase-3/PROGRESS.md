@@ -10,7 +10,7 @@ Branch: `main` in both repositories. No branches are created for phase 3.
 | 0 | Baseline verification | PASSED |
 | 1 | VAT and official invoices | PASSED |
 | 2 | Tiered loyalty program | PASSED |
-| 3 | Supplier purchase planning | pending |
+| 3 | Supplier purchase planning | PASSED |
 | 4 | Dynamic price suggestions with human approval | pending |
 | 5 | Order fraud risk scoring | pending |
 | 6 | AI shopping and support assistant | pending |
@@ -184,3 +184,27 @@ The step adds 16 loyalty service tests; the architecture tests pick up the two n
 
 - No new container-backed integration test was added in this step; the loyalty behaviour is covered
   by unit tests with an in-memory ledger.
+
+## Step 3 — Supplier purchase planning (flag `PurchasePlanning`)
+
+Documentation: `docs/phase-3/step-3-purchase-planning.md`.
+
+### Gate
+
+| Check | Result |
+| ----- | ------ |
+| `dotnet build` | 0 warnings, 0 errors |
+| `dotnet test --filter "Category!=Integration&FullyQualifiedName!~Tests.EndToEnd"` | 11,029 passed, 45 skipped (container-backed), 0 failed |
+| `dotnet ef migrations has-pending-model-changes` | no changes since the last migration |
+
+The step adds 22 tests (8 planner tests and 14 handler/validator tests).
+
+### Decisions
+
+- `LeadTimeDays` is nullable; a supplier without a lead time is surfaced with `leadTimeMissing`
+  instead of guessing a default.
+- The suggestion is computed, not persisted; only an accepted purchase order is stored.
+- Receiving runs every line through `IInventoryService.ReceiveStockAsync` inside one transaction,
+  so the ledger stays append-only and a failed line leaves no partial receipt.
+- `Inventory.IncreaseStock` gained an optional warehouse parameter so the `StockIn` ledger entry
+  carries the receiving warehouse.

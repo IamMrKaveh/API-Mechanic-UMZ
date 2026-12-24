@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.3] - 2026-12-24
+
+### Added
+
+- **Supplier purchase planning (phase 3, step 3, flag `PurchasePlanning`)**: `Supplier`,
+  `SupplierVariant` and `PurchaseOrder` aggregates, the `PurchasePlanner` domain service computing
+  reorder points from real sales velocity and lead times with a self-explaining suggestion,
+  admin supplier, suggestion and purchase-order endpoints, receiving through
+  `IInventoryService.ReceiveStockAsync` into the append-only ledger with the warehouse reference,
+  and migration `20261224001543_AddPurchasePlanning`.
+
 ## [5.4.2] - 2026-12-23
 
 ### Added

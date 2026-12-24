@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223071643_AddLoyalty";
+    public override string LastMigrationId => "20261224001543_AddPurchasePlanning";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2074,6 +2074,141 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("QuestionId", "Status");
 
                 b.ToTable("ProductAnswers");
+            });
+
+        modelBuilder.Entity("Domain.Purchase.Aggregates.PurchaseOrder", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("CancelledAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("ReceivedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid>("SupplierId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("WarehouseId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("SupplierId");
+
+                b.ToTable("PurchaseOrders");
+            });
+
+        modelBuilder.Entity("Domain.Purchase.Aggregates.PurchaseOrderLine", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PurchaseOrderId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("VariantId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("PurchaseOrderId");
+
+                b.ToTable("PurchaseOrderLine");
+            });
+
+        modelBuilder.Entity("Domain.Purchase.Aggregates.Supplier", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ContactName")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<int?>("LeadTimeDays")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("PhoneNumber")
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("Suppliers");
+            });
+
+        modelBuilder.Entity("Domain.Purchase.Entities.SupplierVariant", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsPrimary")
+                    .HasColumnType("boolean");
+
+                b.Property<Guid>("SupplierId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("VariantId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("VariantId");
+
+                b.HasIndex("SupplierId", "VariantId")
+                    .IsUnique();
+
+                b.ToTable("SupplierVariants");
             });
 
         modelBuilder.Entity("Domain.Referral.Aggregates.ReferralRelation", b =>
@@ -5092,6 +5227,15 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("Domain.Purchase.Aggregates.PurchaseOrderLine", b =>
+            {
+                b.HasOne("Domain.Purchase.Aggregates.PurchaseOrder", null)
+                    .WithMany("Lines")
+                    .HasForeignKey("PurchaseOrderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Domain.Referral.Aggregates.ReferralRelation", b =>
             {
                 b.HasOne("Domain.User.Aggregates.User", null)
@@ -5999,6 +6143,11 @@ partial class DBContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("Domain.ProductQnA.Aggregates.ProductQuestion", b =>
             {
                 b.Navigation("Answers");
+            });
+
+        modelBuilder.Entity("Domain.Purchase.Aggregates.PurchaseOrder", b =>
+            {
+                b.Navigation("Lines");
             });
 
         modelBuilder.Entity("Domain.Review.Aggregates.ProductReview", b =>

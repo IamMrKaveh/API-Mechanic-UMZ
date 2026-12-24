@@ -44,6 +44,15 @@ public interface IInventoryService
         string reason,
         CancellationToken ct = default);
 
+    Task<ServiceResult> ReceiveStockAsync(
+        VariantId variantId,
+        StockQuantity quantity,
+        UserId userId,
+        WarehouseId? warehouseId,
+        string reason,
+        string? referenceNumber,
+        CancellationToken ct = default);
+
     Task<ServiceResult> RollbackReservationsAsync(
         string referenceNumber,
         CancellationToken ct = default);

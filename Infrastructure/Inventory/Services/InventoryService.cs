@@ -168,6 +168,42 @@ public sealed class InventoryService(
         }
     }
 
+    public async Task<ServiceResult> ReceiveStockAsync(
+        VariantId variantId,
+        StockQuantity quantity,
+        UserId userId,
+        WarehouseId? warehouseId,
+        string reason,
+        string? referenceNumber,
+        CancellationToken ct = default)
+    {
+        var inventory = await inventoryRepository.GetByVariantIdAsync(variantId, ct);
+        if (inventory is null)
+            return ServiceResult.NotFound($"موجودی واریانت {variantId.Value} یافت نشد.");
+
+        var result = inventory.IncreaseStock(
+            quantity.Value,
+            reason,
+            dateTimeProvider.UtcNow,
+            userId,
+            referenceNumber,
+            warehouseId);
+        if (result.IsFailure)
+            return ServiceResult.Failure(result.Error);
+
+        inventoryRepository.Update(inventory);
+
+        try
+        {
+            await unitOfWork.SaveChangesAsync(ct);
+            return ServiceResult.Success();
+        }
+        catch (Exception ex) when (ex is ConcurrencyException or DbUpdateConcurrencyException)
+        {
+            return ServiceResult.Failure("تداخل همزمانی - لطفاً دوباره تلاش کنید.");
+        }
+    }
+
     public async Task<ServiceResult> ReturnStockForOrderAsync(
         OrderId orderId,
         Guid adminUserId,
