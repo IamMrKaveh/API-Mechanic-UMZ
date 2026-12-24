@@ -11,7 +11,7 @@ Branch: `main` in both repositories. No branches are created for phase 3.
 | 1 | VAT and official invoices | PASSED |
 | 2 | Tiered loyalty program | PASSED |
 | 3 | Supplier purchase planning | PASSED |
-| 4 | Dynamic price suggestions with human approval | pending |
+| 4 | Dynamic price suggestions with human approval | PASSED |
 | 5 | Order fraud risk scoring | pending |
 | 6 | AI shopping and support assistant | pending |
 | 7 | Marketplace (multi-vendor) | pending |
@@ -208,3 +208,35 @@ The step adds 22 tests (8 planner tests and 14 handler/validator tests).
   so the ledger stays append-only and a failed line leaves no partial receipt.
 - `Inventory.IncreaseStock` gained an optional warehouse parameter so the `StockIn` ledger entry
   carries the receiving warehouse.
+
+## Step 4 — Dynamic price suggestions with human approval (flag `DynamicPricing`)
+
+Documentation: `docs/phase-3/step-4-dynamic-pricing.md`.
+
+### Gate
+
+| Check | Result |
+| ----- | ------ |
+| `dotnet build` | 0 warnings, 0 errors |
+| `dotnet test --filter "Category!=Integration&FullyQualifiedName!~Tests.EndToEnd"` | 11,059 passed, 45 skipped (container-backed), 0 failed |
+| `dotnet ef migrations has-pending-model-changes` | no changes since the last migration |
+
+The step adds 23 tests (advisor rules and handler/validator tests); the architecture tests pick up
+the new command validators and the DI resolution test caught the missing `IPriceSignalReader`
+registration, which is now wired in `AddQueryServices`.
+
+### Decisions
+
+- Suggestions are advisory only: a suggestion never changes a price by itself. Accepting one
+  creates a bounded `FixedPrice` campaign for the configured duration and records the decision;
+  rejecting one requires a reason.
+- Guardrails are enforced twice — when the suggestion is computed and again when it is accepted
+  against the variant's current selling price — so a price edited in between cannot bypass the
+  max-change or margin floor.
+- The advisor steps down by `StepPercentage` per full `TargetStockCoverDays` of excess cover, capped
+  by `MaxChangePercentage`, floored by `MinMarginPercentage` and skipped during `CooldownDays` after
+  the last accepted change.
+- A variant with a pending suggestion is skipped on refresh, so repeated runs do not duplicate
+  suggestions.
+- `IPriceSignalReader` reads real order items (paid/processing/shipped/delivered), available
+  inventory and the latest `StockIn` ledger unit cost; no synthetic sales signal is invented.

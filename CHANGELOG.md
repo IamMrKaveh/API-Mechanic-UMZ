@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.4] - 2026-12-24
+
+### Added
+
+- **Dynamic price suggestions (phase 3, step 4, flag `DynamicPricing`)**: `PriceSuggestion`
+  aggregate with pending, accepted and rejected states and an append-only decision trail,
+  `PriceAdvisor` domain service deriving guarded markdowns from stock cover, sales velocity, unit
+  cost and a step, max-change, margin-floor and cooldown guardrail set, `IPriceSignalReader` over
+  real order items, inventory and the stock ledger, admin pricing endpoints to list, refresh,
+  accept (creating a bounded `FixedPrice` campaign) and reject suggestions, and migration
+  `20261224032021_AddDynamicPricing`.
+
 ## [5.4.3] - 2026-12-24
 
 ### Added

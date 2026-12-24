@@ -24,6 +24,7 @@ using Application.Referral.Contracts;
 using Application.Referral.Options;
 using Application.Referral.Services;
 using Application.Payment.Contracts;
+using Application.Pricing.Contracts;
 using Application.Storage.Contracts;
 using Domain.Attribute.Interfaces;
 using Domain.Brand.Interfaces;
@@ -67,6 +68,7 @@ using Application.Payment.Options;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Interceptors;
 using Infrastructure.Persistence.Outbox;
+using Infrastructure.Pricing.QueryServices;
 using Infrastructure.Product.QueryServices;
 using Infrastructure.Product.Repositories;
 using Infrastructure.Review.Services;
@@ -301,6 +303,8 @@ public static class InfrastructureServiceExtensions
                 .UsingRegistrationStrategy(RegistrationStrategy.Skip)
                 .AsMatchingInterface()
                 .WithScopedLifetime());
+
+        services.AddScoped<IPriceSignalReader, PriceSignalReader>();
     }
 
     private static void AddDomainServices(this IServiceCollection services)

@@ -10,6 +10,7 @@ using Application.Order.Features.Commands.CheckoutFromCart.Services.Strategies;
 using Application.Payment.Adapters;
 using Application.Loyalty.Contracts;
 using Application.Purchase.Options;
+using Application.Pricing.Options;
 using Application.Loyalty.Options;
 using Application.Loyalty.Services;
 using Application.Tax.Contracts;
@@ -107,6 +108,10 @@ public static class ApplicationServiceCollection
 
         services.AddOptions<PurchasePlanningOptions>()
             .BindConfiguration(PurchasePlanningOptions.SectionName)
+            .ValidateOnStart();
+
+        services.AddOptions<DynamicPricingOptions>()
+            .BindConfiguration(DynamicPricingOptions.SectionName)
             .ValidateOnStart();
         services.AddScoped<IInvoiceIssuingService, InvoiceIssuingService>();
 
