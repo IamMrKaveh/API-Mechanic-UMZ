@@ -50,7 +50,8 @@ public class OrdersController(IMediator mediator, IMapper mapper) : BaseApiContr
             request.DiscountCode,
             request.PaymentGateway,
             request.PaymentMethodId,
-            request.IdempotencyKey ?? Guid.Empty);
+            request.IdempotencyKey ?? Guid.Empty,
+            request.LoyaltyPoints);
 
         var result = await Mediator.Send(command, ct);
         return ToCreatedActionResult(result);

@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223055729_AddTaxInvoices";
+    public override string LastMigrationId => "20261223071643_AddLoyalty";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1257,6 +1257,105 @@ partial class DBContextModelSnapshot : ModelSnapshot
                     .IsDescending(false, true);
 
                 b.ToTable("StockLedgerEntries");
+            });
+
+        modelBuilder.Entity("Domain.Loyalty.Aggregates.LoyaltyTier", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("EarlyCampaignAccessHours")
+                    .HasColumnType("integer");
+
+                b.Property<decimal>("EarnMultiplier")
+                    .HasPrecision(18, 4)
+                    .HasColumnType("numeric(18,4)");
+
+                b.Property<bool>("FreeShipping")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("boolean");
+
+                b.Property<decimal>("MinSpend")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("MinSpend");
+
+                b.HasIndex("Name")
+                    .IsUnique();
+
+                b.ToTable("LoyaltyTiers");
+            });
+
+        modelBuilder.Entity("Domain.Loyalty.Entities.LoyaltyEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Bucket")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<Guid?>("OrderId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Points")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("Reference")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrderId");
+
+                b.HasIndex("UserId");
+
+                b.HasIndex("Reason", "Reference")
+                    .IsUnique();
+
+                b.HasIndex("UserId", "Bucket", "ExpiresAt");
+
+                b.ToTable("LoyaltyEntries");
             });
 
         modelBuilder.Entity("Domain.Media.Aggregates.Media", b =>

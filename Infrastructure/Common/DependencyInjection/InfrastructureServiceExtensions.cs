@@ -568,6 +568,7 @@ public static class InfrastructureServiceExtensions
         services.AddHostedService<AbandonedCartRecoveryJob>();
         services.AddHostedService<ExpireGiftCardsJob>();
         services.AddHostedService<CampaignWindowJob>();
+        services.AddHostedService<LoyaltyMaintenanceJob>();
         services.AddHostedService<AuditRetentionJob>();
         services.AddHostedService<AuditHashUpgradeJob>();
         services.AddHostedService<ExpiredOrderCleanupJob>();

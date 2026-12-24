@@ -1,4 +1,5 @@
 using Application.Campaign.Contracts;
+using Application.Loyalty.Contracts;
 using Domain.Campaign.Aggregates;
 using Domain.Campaign.Interfaces;
 using CampaignEntity = Domain.Campaign.Aggregates.Campaign;
@@ -12,6 +13,7 @@ namespace Application.Campaign.Services;
 
 public sealed class EffectivePriceResolver(
     ICampaignRepository campaignRepository,
+    ILoyaltyService loyaltyService,
     IFeatureManager featureManager,
     IDateTimeProvider dateTimeProvider) : IEffectivePriceResolver
 {
@@ -43,6 +45,17 @@ public sealed class EffectivePriceResolver(
 
         var now = dateTimeProvider.UtcNow;
         var campaigns = await campaignRepository.ListActiveAsync(now, ct);
+
+        var earlyAccessHours = await loyaltyService.GetEarlyAccessHoursAsync(userId, ct);
+        if (earlyAccessHours > 0)
+        {
+            var upcoming = await campaignRepository.ListActiveAsync(now.AddHours(earlyAccessHours), ct);
+            campaigns = campaigns
+                .Concat(upcoming.Where(c => c.StartAt > now))
+                .DistinctBy(c => c.Id)
+                .ToList();
+        }
+
         if (campaigns.Count == 0)
             return result;
 

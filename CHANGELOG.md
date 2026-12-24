@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.2] - 2026-12-23
+
+### Added
+
+- **Tiered loyalty program (phase 3, step 2, flag `Loyalty`)**: append-only points ledger keyed by
+  `(Reason, Reference)` with pending and available buckets, tier rules with earn multiplier, free
+  shipping and early campaign access, redemption reserved at checkout and released by the
+  compensation paths, proportional reversal for partial returns, FIFO expiry in
+  `LoyaltyMaintenanceJob`, customer and admin loyalty endpoints, early access in the effective
+  price resolver and migration `20261223071643_AddLoyalty`.
+
 ## [5.4.1] - 2026-12-23
 
 ### Added

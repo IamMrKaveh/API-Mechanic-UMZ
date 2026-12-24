@@ -9,7 +9,8 @@ public record CheckoutFromCartCommand(
     string? DiscountCode,
     string? PaymentMethod,
     Guid? PaymentMethodId,
-    Guid IdempotencyKey)
+    Guid IdempotencyKey,
+    int LoyaltyPoints = 0)
     : ICommand<CheckoutResultDto>, IIdempotentCommand, IManualTransactionRequest
 {
     public Guid UserId { get; init; }

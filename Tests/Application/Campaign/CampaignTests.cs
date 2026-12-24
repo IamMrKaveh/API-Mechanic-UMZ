@@ -1,4 +1,5 @@
 using Application.Campaign.Contracts;
+using Application.Loyalty.Contracts;
 using Domain.Campaign.Entities;
 using SharedKernel.Exceptions;
 using Application.Campaign.Services;
@@ -17,11 +18,13 @@ public class CampaignTests : HandlerTestBase
 
     private readonly ICampaignRepository _repository = Substitute.For<ICampaignRepository>();
     private readonly IFeatureManager _features = Substitute.For<IFeatureManager>();
+    private readonly ILoyaltyService _loyalty = Substitute.For<ILoyaltyService>();
 
     public CampaignTests()
     {
         SetUtcNow(Now);
         _features.IsEnabledAsync(FeatureFlags.FlashSales).Returns(true);
+        _loyalty.GetEarlyAccessHoursAsync(Arg.Any<Guid?>(), Arg.Any<CancellationToken>()).Returns(0);
     }
 
     private static CampaignEntity NewCampaign(
@@ -99,7 +102,7 @@ public class CampaignTests : HandlerTestBase
         _repository.ListActiveAsync(Now, Arg.Any<CancellationToken>())
             .Returns([lowPriority, highPriority]);
 
-        var resolver = new EffectivePriceResolver(_repository, _features, DateTimeProvider);
+        var resolver = new EffectivePriceResolver(_repository, _loyalty, _features, DateTimeProvider);
         var prices = await resolver.ResolveAsync([variantId], null, CancellationToken.None);
 
         prices[variantId].UnitPrice.ShouldBe(70_000m);
@@ -116,7 +119,7 @@ public class CampaignTests : HandlerTestBase
         _repository.GetVariantContextsAsync(Arg.Any<IReadOnlyCollection<VariantId>>(), Arg.Any<CancellationToken>())
             .Returns([new VariantCampaignContext(variantId, Guid.NewGuid(), Guid.NewGuid(), 100_000m)]);
 
-        var resolver = new EffectivePriceResolver(_repository, _features, DateTimeProvider);
+        var resolver = new EffectivePriceResolver(_repository, _loyalty, _features, DateTimeProvider);
         var prices = await resolver.ResolveAsync([variantId], null, CancellationToken.None);
 
         prices[variantId].UnitPrice.ShouldBe(100_000m);

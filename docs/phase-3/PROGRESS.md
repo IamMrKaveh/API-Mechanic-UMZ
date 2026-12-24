@@ -9,7 +9,7 @@ Branch: `main` in both repositories. No branches are created for phase 3.
 | ---- | ---- | ------ |
 | 0 | Baseline verification | PASSED |
 | 1 | VAT and official invoices | PASSED |
-| 2 | Tiered loyalty program | pending |
+| 2 | Tiered loyalty program | PASSED |
 | 3 | Supplier purchase planning | pending |
 | 4 | Dynamic price suggestions with human approval | pending |
 | 5 | Order fraud risk scoring | pending |
@@ -155,3 +155,32 @@ skipped tests now execute in this environment; nothing was deleted, skipped or w
 ### External gaps
 
 - No tax authority credentials; submission stays manual and the flag stays `false` in Production.
+
+## Step 2 — Tiered loyalty program (flag `Loyalty`)
+
+Documentation: `docs/phase-3/step-2-loyalty.md`.
+
+### Gate
+
+| Check | Result |
+| ----- | ------ |
+| `dotnet build` | 0 warnings, 0 errors |
+| `dotnet test --filter "Category!=Integration&FullyQualifiedName!~Tests.EndToEnd"` | 10,993 passed, 45 skipped (container-backed), 0 failed |
+| `dotnet ef migrations has-pending-model-changes` | no changes since the last migration |
+
+The step adds 16 loyalty service tests; the architecture tests pick up the two new validators.
+
+### Decisions
+
+- The ledger is append-only: release is two entries (`Release` into available, `ReleasePending`
+  out of pending), reversal and expiry are negative entries keyed by a deterministic reference.
+- Redemption is previewed before order creation so the order discount includes it, then reserved
+  against the order id; cancellation, expiry and payment failure release it.
+- `EffectivePriceResolver` and the public active-campaigns query include upcoming campaigns for a
+  user whose tier grants early access; the rule is enforced server side only.
+- Free shipping zeroes the shipping cost in checkout for a tier that grants it.
+
+### Tests written, not run
+
+- No new container-backed integration test was added in this step; the loyalty behaviour is covered
+  by unit tests with an in-memory ledger.

@@ -1,4 +1,5 @@
 using Application.Campaign.Contracts;
+using Application.Loyalty.Contracts;
 using Application.Order.Features.Commands.CheckoutFromCart;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Application.Order.Features.Shared;
@@ -30,6 +31,7 @@ public class CheckoutOrchestrationService(
     IOrderRepository orderRepository,
     IPaymentTransactionRepository paymentTransactionRepository,
     ICampaignQuotaService campaignQuotaService,
+    ILoyaltyService loyaltyService,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICheckoutOrchestrationService
 {
@@ -120,13 +122,40 @@ public class CheckoutOrchestrationService(
         var (receiverInfo, deliveryAddress) = addressResult.Value!;
         var (discountAmount, discountCodeId) = discountResult.Value!;
 
+        var shippingCost = shippingResult.Value!;
+        if (await loyaltyService.HasFreeShippingAsync(command.UserId, ct))
+            shippingCost = Money.Zero(shippingCost.Currency);
+
+        var amountAfterDiscounts = cartItemsResult.Value!.SubTotal - discountAmount.Amount;
+        var loyaltyPoints = 0;
+        var loyaltyAmount = Money.Zero(discountAmount.Currency);
+
+        if (command.LoyaltyPoints > 0)
+        {
+            var preview = await loyaltyService.PreviewRedemptionAsync(
+                command.UserId,
+                command.LoyaltyPoints,
+                amountAfterDiscounts,
+                ct);
+
+            if (!preview.IsSuccess)
+                return ServiceResult<CheckoutPreparationResult>.Failure(preview.Error!);
+
+            loyaltyPoints = preview.Value!.Points;
+            loyaltyAmount = Money.Create(preview.Value.Amount, discountAmount.Currency);
+        }
+
+        var totalDiscount = discountAmount.Amount + loyaltyAmount.Amount > cartItemsResult.Value!.SubTotal
+            ? Money.Create(cartItemsResult.Value!.SubTotal, discountAmount.Currency)
+            : Money.Create(discountAmount.Amount + loyaltyAmount.Amount, discountAmount.Currency);
+
         var orderResult = await orderCreation.CreateAsync(
             command.UserId,
             receiverInfo,
             deliveryAddress,
             cartItemsResult.Value!.Items,
-            shippingResult.Value!,
-            discountAmount,
+            shippingCost,
+            totalDiscount,
             discountCodeId,
             command.IdempotencyKey,
             ct);
@@ -135,6 +164,19 @@ public class CheckoutOrchestrationService(
             return ServiceResult<CheckoutPreparationResult>.Failure(orderResult.Error!);
 
         var orderDto = orderResult.Value!;
+
+        if (loyaltyPoints > 0)
+        {
+            var redemption = await loyaltyService.RedeemAsync(
+                command.UserId,
+                orderDto.OrderId,
+                loyaltyPoints,
+                amountAfterDiscounts,
+                ct);
+
+            if (!redemption.IsSuccess)
+                return ServiceResult<CheckoutPreparationResult>.Failure(redemption.Error!);
+        }
         var reserveResult = await ReserveStockAsync(
             cartItemsResult.Value!.Items.Select(item => new StockReservationRequest(
                 item.VariantId,

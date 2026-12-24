@@ -8,6 +8,9 @@ using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Application.Order.Features.Commands.CheckoutFromCart.Services;
 using Application.Order.Features.Commands.CheckoutFromCart.Services.Strategies;
 using Application.Payment.Adapters;
+using Application.Loyalty.Contracts;
+using Application.Loyalty.Options;
+using Application.Loyalty.Services;
 using Application.Tax.Contracts;
 using Application.Tax.Options;
 using Application.Tax.Services;
@@ -95,6 +98,11 @@ public static class ApplicationServiceCollection
         services.AddScoped<IEffectivePriceResolver, EffectivePriceResolver>();
         services.AddScoped<ICampaignQuotaService, CampaignQuotaService>();
         services.AddScoped<ITaxResolutionService, TaxResolutionService>();
+        services.AddScoped<ILoyaltyService, LoyaltyService>();
+
+        services.AddOptions<LoyaltyOptions>()
+            .BindConfiguration(LoyaltyOptions.SectionName)
+            .ValidateOnStart();
         services.AddScoped<IInvoiceIssuingService, InvoiceIssuingService>();
 
         services.AddOptions<TaxOptions>()

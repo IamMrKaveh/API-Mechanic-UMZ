@@ -1,4 +1,6 @@
 using Application.Campaign.Contracts;
+using Application.Loyalty.Contracts;
+using Application.Loyalty.Features.Shared;
 using Application.Order.Features.Commands.CheckoutFromCart;
 using Application.Order.Features.Commands.CheckoutFromCart.Interfaces;
 using Application.Order.Features.Shared;
@@ -36,6 +38,7 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
     private readonly IPaymentTransactionRepository _paymentTransactionRepository = Substitute.For<IPaymentTransactionRepository>();
     private readonly ICheckoutPaymentStrategy _strategy = Substitute.For<ICheckoutPaymentStrategy>();
     private readonly ICampaignQuotaService _campaignQuotaService = Substitute.For<ICampaignQuotaService>();
+    private readonly ILoyaltyService _loyaltyService = Substitute.For<ILoyaltyService>();
     private readonly CheckoutOrchestrationService _sut;
 
     public CheckoutOrchestrationServiceTests()
@@ -54,8 +57,17 @@ public class CheckoutOrchestrationServiceTests : HandlerTestBase
             _orderRepository,
             _paymentTransactionRepository,
             _campaignQuotaService,
+            _loyaltyService,
             UnitOfWork,
             DateTimeProvider);
+
+        _loyaltyService.HasFreeShippingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(false);
+        _loyaltyService.PreviewRedemptionAsync(
+                Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>())
+            .Returns(ServiceResult<LoyaltyRedemptionPreview>.Success(new LoyaltyRedemptionPreview(0, 0m)));
+        _loyaltyService.RedeemAsync(
+                Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<decimal>(), Arg.Any<CancellationToken>())
+            .Returns(ServiceResult<int>.Success(0));
 
         _campaignQuotaService
             .ClaimAsync(
