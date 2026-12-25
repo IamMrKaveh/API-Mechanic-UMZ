@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.7] - 2026-12-25
+
+### Added
+
+- **Marketplace vendors and roles (phase 3, step 7.1, flag `Marketplace`)**: `Vendor` aggregate
+  (`Pending`, `Approved`, `Rejected`, `Suspended`) with legal and tax identity fields aligned with
+  `SellerIdentity`, single-owner membership (`Owner` and `Member` roles), `AppRoles.Vendor` and JWT
+  role emission for members of approved vendors only when `Marketplace` is enabled, application
+  submission with per-user rate limiting, owner edit/resubmit of pending or rejected applications,
+  admin approve, reject and suspend with mandatory reasons and non-PII audit logs, owner/admin member
+  add/remove with active-user verification, `If-Match`/`RowVersion` optimistic concurrency with ETag
+  headers, unique filtered tax identifier and unique membership indexes, migration
+  `20261225015622_AddMarketplaceVendors`, and authenticated `Vendors` and admin-only `AdminVendors`
+  controllers.
+
 ## [5.4.6] - 2026-12-25
 
 ### Added

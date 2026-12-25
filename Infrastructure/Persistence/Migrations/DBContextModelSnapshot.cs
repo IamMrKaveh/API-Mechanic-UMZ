@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225003737_AddAiAssistant";
+    public override string LastMigrationId => "20261225015622_AddMarketplaceVendors";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3751,6 +3751,132 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.ToTable("VariantShippings");
             });
 
+        modelBuilder.Entity("Domain.Vendor.Aggregates.Vendor", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("DeletedBy")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("EconomicCode")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("LegalName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.Property<string>("PhoneNumber")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)");
+
+                b.Property<string>("PostalCode")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("ReviewNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime?>("ReviewedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("ReviewedBy")
+                    .HasColumnType("uuid");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("bytea");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("TaxIdentifier")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTime?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Name");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("TaxIdentifier")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Vendors_TaxIdentifier")
+                    .HasFilter("\"IsDeleted\" = false");
+
+                b.ToTable("Vendors");
+            });
+
+        modelBuilder.Entity("Domain.Vendor.Entities.VendorMember", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("AddedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("VendorId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId");
+
+                b.HasIndex("VendorId", "UserId")
+                    .IsUnique()
+                    .HasDatabaseName("IX_VendorMembers_VendorId_UserId");
+
+                b.ToTable("VendorMembers");
+            });
+
         modelBuilder.Entity("Domain.Wallet.Aggregates.Wallet", b =>
             {
                 b.Property<Guid>("Id")
@@ -6205,6 +6331,15 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Navigation("Variant");
             });
 
+        modelBuilder.Entity("Domain.Vendor.Entities.VendorMember", b =>
+            {
+                b.HasOne("Domain.Vendor.Aggregates.Vendor", null)
+                    .WithMany("Members")
+                    .HasForeignKey("VendorId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Domain.Wallet.Aggregates.Wallet", b =>
             {
                 b.HasOne("Domain.User.Aggregates.User", "Owner")
@@ -6602,6 +6737,11 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Navigation("Attributes");
 
                 b.Navigation("Shippings");
+            });
+
+        modelBuilder.Entity("Domain.Vendor.Aggregates.Vendor", b =>
+            {
+                b.Navigation("Members");
             });
 
         modelBuilder.Entity("Domain.Wallet.Aggregates.Wallet", b =>

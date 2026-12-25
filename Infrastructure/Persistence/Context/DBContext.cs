@@ -121,6 +121,8 @@ public sealed class DBContext(
     public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
     public DbSet<Conversation> Conversations => Set<Conversation>();
     public DbSet<ConversationMessage> ConversationMessages => Set<ConversationMessage>();
+    public DbSet<Domain.Vendor.Aggregates.Vendor> Vendors => Set<Domain.Vendor.Aggregates.Vendor>();
+    public DbSet<Domain.Vendor.Entities.VendorMember> VendorMembers => Set<Domain.Vendor.Entities.VendorMember>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

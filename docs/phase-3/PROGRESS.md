@@ -14,7 +14,7 @@ Branch: `main` in both repositories. No branches are created for phase 3.
 | 4 | Dynamic price suggestions with human approval | PASSED |
 | 5 | Order fraud risk scoring | PASSED |
 | 6 | AI shopping and support assistant | PASSED |
-| 7 | Marketplace (multi-vendor) | pending |
+| 7 | Marketplace (multi-vendor) — 7.1 passed, 7.2–7.6 pending | in progress |
 | 8 | Cross-feature hardening and final report | pending |
 
 ## Step 0 — baseline
@@ -334,3 +334,90 @@ new command validators and DI registrations.
 - No AI provider credentials and no Elasticsearch instance are available in this environment;
   provider behaviour is tested with fakes and retrieval is verified through the keyword fallback.
   The production flag stays `false` until `AiAssistant:BaseUrl` and `AiAssistant:ApiKey` are set.
+
+## Step 7 — Marketplace (flag `Marketplace`)
+
+Step 7 is implemented as its specified ordered sub-steps 7.1–7.6, each passing the full basic gate and
+committed separately on `main`. Per the user instruction to implement only one step per request, this
+request delivers **7.1 Vendors and roles** only; 7.2–7.6 remain pending for subsequent requests.
+
+### 7.1 Vendors and roles
+
+Documentation: `docs/phase-3/step-7-1-vendors-and-roles.md`.
+Backend commit: `feat(marketplace): add vendors, members and vendor role behind Marketplace flag` on
+`main` (left unpushed per phase 3 rules). Version `5.4.7`.
+
+#### Gate
+
+| Check | Result |
+| ----- | ------ |
+| `dotnet restore` | all projects up to date |
+| `dotnet build` | 0 warnings, 0 errors |
+| `dotnet test --filter "Category!=Integration&FullyQualifiedName!~Tests.EndToEnd"` | 11,369 passed, 45 skipped (container-backed), 0 failed (11,414 total) |
+| `dotnet ef migrations has-pending-model-changes` | no changes since the last migration |
+
+Step 6 baseline was 11,291 passed and 45 skipped (11,336 total). Executed tests increased by 78: 64 new
+Vendor unit tests (`Tests/Domain/Vendor` and `Tests/Phase3/Vendor`) plus 14 data-driven architecture and
+validator tests. The 45 container-dependent skips are unchanged; nothing was deleted, skipped or weakened.
+The sandbox appends a Chinese policy notice after `dotnet ef` / `dotnet test` commands, but their real
+process exit codes were `0` and their complete outputs were read from log files.
+
+#### Decisions
+
+- Sub-step sequencing: executing one sub-step per request follows both the user's one-step-per-request
+  instruction and Step 7's explicit 7.1–7.6 separate-commit requirement. Step 7 stays `in progress` in
+  the checklist until 7.6 passes. The version patch digit increments per delivered sub-step (`5.4.7`
+  for 7.1), consistent with the phase 3 versioning rule.
+- `Vendor` fields mirror `SellerIdentity` (`LegalName`, `TaxIdentifier`, `EconomicCode`, `Address`,
+  `PostalCode`, `PhoneNumber`, `Email`) plus store `Name` so step 7.5 can map seller identities without
+  mismatch. Tax identifier, postal code and phone normalize Persian digits to Latin digits before
+  storage and uniqueness checks; email is lowercased.
+- State machine: create `Pending`; admin `Approve` from `Pending` only; `Reject` from `Pending` with
+  mandatory reason; `Suspend` from `Approved` with mandatory reason. Owner edits only in `Pending` or
+  `Rejected`; editing a `Rejected` application resubmits it to `Pending` and clears review metadata.
+  Direct admin re-approval of a `Rejected` vendor without owner resubmission is not allowed, and no
+  separate `Reactivate` state transition is invented (suspended vendors await later workflow rules).
+  Domain validation runs before any state mutation, so failed transitions are atomic.
+- Ownership and isolation: non-members get 404 NotFound on vendor detail, update and member-management
+  endpoints (existence hidden). Non-owner members get 403 Forbidden on profile edit and member add/remove.
+  Admin review/list handlers also check `IsAdmin` in addition to `[Authorize(Roles = "Admin")]`.
+  Member add/remove allows vendor owner or admin; target member users must be active in `IUserRepository`.
+- `AppRoles.Vendor` (`"Vendor"`): `JwtTokenGenerator` adds `ClaimTypes.Role = Vendor` at token issuance or
+  refresh only when `IFeatureManager` reports `Marketplace` enabled and the user belongs to at least one
+  `Approved` non-deleted vendor (`DBContext` query with global soft-delete filter). Flag off short-circuits
+  before touching the database (unit-tested with non-routable Npgsql options). The JWT role gates area
+  entry only; vendor data authorization always re-checks DB membership/status per request, so suspension
+  or member removal restricts data access immediately and drops the claim from the next token.
+- Concurrency and uniqueness: standard interceptor-managed shadow `byte[] RowVersion` via
+  `AddInterceptorRowVersion()`. Base64 `RowVersion` in DTO, `ETag` header on detail GETs, `If-Match` parsed
+  and applied to EF `OriginalValue` (`VendorRepository.Update`); stale writes throw
+  `DbUpdateConcurrencyException` which `CustomExceptionHandlerMiddleware` maps to HTTP 409. Invalid base64
+  `If-Match` returns validation failure. Filtered unique index `IX_Vendors_TaxIdentifier`
+  (`"IsDeleted" = false`) plus unique `IX_VendorMembers_VendorId_UserId` back handler pre-checks; commands
+  implement `IHasUniqueConstraintMapping` so race-time unique violations become HTTP 409 Conflict via
+  `TransactionBehavior`. One owner member per vendor (`Owner` cannot be added or removed).
+- Rate limiting and privacy: application submission checks `IRateLimitService` with key
+  `vendor:apply:{userId:N}` (5 per 10 minutes) and returns `RateLimitExceeded` (HTTP 429). MVC rate-limit
+  attributes were not attached because the global limiter's `OnRejected` body is wallet-specific.
+  `IAuditService` logs under eventType `Vendor` include only IDs/status/member GUIDs — never legal name,
+  tax id, address, phone, email or free-text review notes (C10).
+- Domain events / Outbox: none added in 7.1. JWT role is derived from vendor tables at token issuance, so
+  there is no cross-transaction side effect to offload to Outbox.
+- No product, order, cart, wallet or checkout tables or behaviors are modified in 7.1, so flag-off and
+  platform-only order behavior are untouched.
+
+#### Tests written, not run
+
+- `Tests/Integration/Persistence/VendorPersistenceTests.cs` (all 5 PostgreSQL integration tests,
+  `Category=Integration`, excluded from the basic gate filter and never executed):
+  - `RepositoryAndQueryService_PersistMembersAndReadRowVersionWithoutTrackingLeaks` — WRITTEN, NOT RUN.
+  - `UniqueIndexes_EnforceTaxIdentifierAndMembershipUniqueness` — WRITTEN, NOT RUN.
+  - `StaleRowVersion_ThrowsDbUpdateConcurrencyException` — WRITTEN, NOT RUN.
+  - `JwtGenerator_WithRealDatabase_EmitsVendorRoleOnlyForApprovedActiveVendorsAndWhenFlagOn` — WRITTEN, NOT RUN.
+  - `SoftDeletedVendor_IsHiddenAndReleasesFilteredUniqueTaxIdentifier` — WRITTEN, NOT RUN.
+- Playwright `FrontEnd/e2e/vendor-marketplace.spec.ts` (4 scenarios) — WRITTEN, NOT RUN.
+
+### External gaps
+
+- None beyond environment services already noted in Step 0/6 (no container engine for Docker fixture
+  integration tests; Elasticsearch not required for 7.1). Production `Marketplace` flag stays `false`.

@@ -2,21 +2,28 @@ using System.Globalization;
 using Application.Auth.Contracts;
 using Application.Auth.Features.Shared;
 using Domain.Security.ValueObjects;
+using Domain.Vendor.Enums;
+using Microsoft.FeatureManagement;
+using SharedContracts.FeatureManagement;
 using SharedKernel.Constants;
 
 namespace Infrastructure.Auth.Services;
 
-public sealed class JwtTokenGenerator(IOptions<JwtOptions> jwtOptions) : IJwtTokenGenerator
+public sealed class JwtTokenGenerator(
+    IOptions<JwtOptions> jwtOptions,
+    DBContext? context = null,
+    IFeatureManager? featureManager = null) : IJwtTokenGenerator
 {
     private readonly JwtOptions _jwtOptions = jwtOptions.Value;
 
     public string GenerateAccessToken(Domain.User.Aggregates.User user, SessionId sessionId)
     {
-        var claims = BuildClaims(user, sessionId);
+        var isVendor = HasApprovedVendorMembership(user.Id.Value);
+        var claims = BuildClaims(user, sessionId, isVendor);
         return CreateToken(claims, DateTime.UtcNow.AddMinutes(_jwtOptions.AccessTokenExpirationMinutes));
     }
 
-    private static List<Claim> BuildClaims(Domain.User.Aggregates.User user, SessionId sessionId)
+    public static List<Claim> BuildClaims(Domain.User.Aggregates.User user, SessionId sessionId, bool isVendor = false)
     {
         var userId = user.Id.Value.ToString();
 
@@ -35,7 +42,23 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> jwtOptions) : IJwtTok
         if (user.IsAdmin)
             claims.Add(new Claim(ClaimTypes.Role, AppRoles.Admin));
 
+        if (isVendor)
+            claims.Add(new Claim(ClaimTypes.Role, AppRoles.Vendor));
+
         return claims;
+    }
+
+    private bool HasApprovedVendorMembership(Guid userId)
+    {
+        if (context is null || featureManager is null)
+            return false;
+
+        if (!featureManager.IsEnabledAsync(FeatureFlags.Marketplace).GetAwaiter().GetResult())
+            return false;
+
+        return context.Vendors
+            .AsNoTracking()
+            .Any(v => v.Status == VendorStatus.Approved && v.Members.Any(m => m.UserId == userId));
     }
 
     private string CreateToken(IEnumerable<Claim> claims, DateTime expires)

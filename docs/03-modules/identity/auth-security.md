@@ -151,7 +151,12 @@ Endpoint جانبی مرتبط: `GET api/v{version:apiVersion}/config/auth` در
 ## زیرساخت
 
 - `JwtTokenGenerator` (`Infrastructure/Auth/Services/`) توکن HS256 با claimهای `sub`, `jti`, `sid`, `nameid`,
-  `auth_time`, `ClaimTypes.MobilePhone`, و نقش `AppRoles.User` (و `AppRoles.Admin` در صورت ادمین‌بودن) صادر می‌کند؛
+  `auth_time`, `ClaimTypes.MobilePhone`, و نقش `AppRoles.User` (و `AppRoles.Admin` در صورت ادمین‌بودن) صادر می‌کند.
+  هنگامی که flag بازارچه (`FeatureManagement:Marketplace`) فعال باشد و کاربر عضو یک فروشنده با وضعیت `Approved` و
+  حذف‌نشده باشد، نقش `AppRoles.Vendor` هم به نقش‌های توکن اضافه می‌شود. این نقش در زمان صدور یا تمدید توکن از جدول
+  اعضا خوانده می‌شود؛ با خاموش بودن flag این نقش صادر نمی‌شود و کوئری پایگاه‌داده نیز اجرا نمی‌گردد. کنترل مالکیت و
+  عضویت در handlerها در هر درخواست جداگانه بررسی می‌شود، بنابراین تعلیق فروشنده یا حذف عضو بلافاصله دسترسی داده را
+  محدود می‌کند و نیازی به انتظار برای انقضای Access Token نیست.
   عمر پیش‌فرض Access Token شصت دقیقه است (`JwtOptions`، بخش `Jwt`). اعتبارسنجی Bearer در
   `Presentation/Common/Extensions/AuthenticationExtensions.cs` فقط الگوریتم `HmacSha256` را می‌پذیرد و
   `ClockSkew` سی ثانیه است.
