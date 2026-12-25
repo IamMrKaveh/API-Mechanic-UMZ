@@ -1,4 +1,7 @@
-﻿using Application.Auth.Features.Shared;
+﻿using Application.Assistant.Contracts;
+using Application.Assistant.Options;
+using Application.Assistant.Services;
+using Application.Auth.Features.Shared;
 using Application.Common.Services;
 using Application.Campaign.Contracts;
 using Application.Campaign.Services;
@@ -105,6 +108,12 @@ public static class ApplicationServiceCollection
         services.AddScoped<ITaxResolutionService, TaxResolutionService>();
         services.AddScoped<ILoyaltyService, LoyaltyService>();
         services.AddScoped<IOrderRiskService, OrderRiskService>();
+        services.AddScoped<IAssistantChatService, AssistantChatService>();
+        services.AddScoped<IAssistantRetriever, AssistantRetriever>();
+
+        services.AddOptions<AssistantOptions>()
+            .BindConfiguration(AssistantOptions.SectionName)
+            .ValidateOnStart();
 
         services.AddOptions<RiskScoringOptions>()
             .BindConfiguration(RiskScoringOptions.SectionName)

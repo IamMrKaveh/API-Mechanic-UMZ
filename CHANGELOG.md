@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.6] - 2026-12-25
+
+### Added
+
+- **AI shopping and support assistant (phase 3, step 6, flag `AiAssistant`)**: `KnowledgeArticle`,
+  `Conversation` and `ConversationMessage` aggregates with retention, OpenAI-compatible
+  `IChatModelClient`/`IEmbeddingService` clients behind configuration with the key from environment,
+  Elasticsearch `assistant_knowledge_v1` indexing with keyword fallback and cosine reranking,
+  grounded retrieval with cited sources and no-supporting-content fallback, read-only server-side
+  order and product tools with `ICurrentUserService` ownership, phone/address masking and
+  untrusted-context handling, SSE chat streaming with cancellation, per-user rate limiting and
+  daily token budget, consent-based ticket handoff with transcript, admin knowledge management and
+  reindex endpoints, read-only ticket reply suggestions with deterministic fallback,
+  `AssistantRetentionJob`, and migration `20261225003737_AddAiAssistant`.
+
 ## [5.4.5] - 2026-12-24
 
 ### Added

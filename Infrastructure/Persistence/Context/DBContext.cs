@@ -1,6 +1,8 @@
 using System.Reflection;
 using Application.Order.Sagas.State;
 using Application.Search.Features.Shared;
+using Domain.Assistant.Aggregates;
+using Domain.Assistant.Entities;
 using Domain.Attribute.Aggregates;
 using Domain.Attribute.Entities;
 using Domain.Audit.Entities;
@@ -116,6 +118,9 @@ public sealed class DBContext(
     public DbSet<Domain.Purchase.Aggregates.PurchaseOrder> PurchaseOrders => Set<Domain.Purchase.Aggregates.PurchaseOrder>();
     public DbSet<Domain.Purchase.Entities.SupplierVariant> SupplierVariants => Set<Domain.Purchase.Entities.SupplierVariant>();
     public DbSet<Domain.Loyalty.Aggregates.LoyaltyTier> LoyaltyTiers => Set<Domain.Loyalty.Aggregates.LoyaltyTier>();
+    public DbSet<KnowledgeArticle> KnowledgeArticles => Set<KnowledgeArticle>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<ConversationMessage> ConversationMessages => Set<ConversationMessage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

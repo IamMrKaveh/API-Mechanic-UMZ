@@ -16,7 +16,7 @@ partial class DBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224233410_AddRiskScoring";
+    public override string LastMigrationId => "20261225003737_AddAiAssistant";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -119,6 +119,121 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EntityType", "EntityId");
 
                 b.ToTable("FailedElasticOperations");
+            });
+
+        modelBuilder.Entity("Domain.Assistant.Aggregates.Conversation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("LastMessageAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("TicketId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("LastMessageAt");
+
+                b.HasIndex("TicketId");
+
+                b.HasIndex("UserId");
+
+                b.ToTable("Conversations");
+            });
+
+        modelBuilder.Entity("Domain.Assistant.Aggregates.KnowledgeArticle", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasMaxLength(20000)
+                    .HasColumnType("character varying(20000)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("IsPublished")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Version")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("IsPublished");
+
+                b.HasIndex("UpdatedAt");
+
+                b.ToTable("KnowledgeArticles");
+            });
+
+        modelBuilder.Entity("Domain.Assistant.Entities.ConversationMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasMaxLength(8000)
+                    .HasColumnType("character varying(8000)");
+
+                b.Property<Guid>("ConversationId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("Degraded")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("SourcesJson")
+                    .HasMaxLength(4000)
+                    .HasColumnType("character varying(4000)");
+
+                b.Property<int>("TokenCount")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ConversationId");
+
+                b.HasIndex("CreatedAt");
+
+                b.ToTable("ConversationMessages");
             });
 
         modelBuilder.Entity("Domain.Attribute.Aggregates.AttributeType", b =>
@@ -4466,6 +4581,15 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.ToTable("WalletReconciliationAudit");
             });
 
+        modelBuilder.Entity("Domain.Assistant.Entities.ConversationMessage", b =>
+            {
+                b.HasOne("Domain.Assistant.Aggregates.Conversation", null)
+                    .WithMany("Messages")
+                    .HasForeignKey("ConversationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Domain.Attribute.Entities.AttributeValue", b =>
             {
                 b.HasOne("Domain.Attribute.Aggregates.AttributeType", "AttributeType")
@@ -6395,6 +6519,11 @@ partial class DBContextModelSnapshot : ModelSnapshot
                 b.Navigation("Product");
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Domain.Assistant.Aggregates.Conversation", b =>
+            {
+                b.Navigation("Messages");
             });
 
         modelBuilder.Entity("Domain.Attribute.Aggregates.AttributeType", b =>

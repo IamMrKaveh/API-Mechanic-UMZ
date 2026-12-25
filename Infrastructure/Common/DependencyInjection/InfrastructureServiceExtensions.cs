@@ -1,4 +1,5 @@
 using Amazon.Runtime;
+using Application.Assistant.Contracts;
 using Application.Attribute.Adapters;
 using Application.Auth.Contracts;
 using Application.Auth.Features.Shared;
@@ -33,6 +34,8 @@ using Domain.Payment.Interfaces;
 using Domain.Review.Interfaces;
 using Domain.Wallet.FraudDetection;
 using Domain.Wallet.FraudDetection.Rules;
+using Infrastructure.Assistant.Clients;
+using Infrastructure.Assistant.Indexing;
 using Infrastructure.Audit.Services;
 using Infrastructure.Audit.Storage;
 using Infrastructure.Auth.Options;
@@ -108,6 +111,7 @@ public static class InfrastructureServiceExtensions
         services.AddStorageServices(configuration);
         services.AddCommunicationServices(configuration);
         services.AddSearchServices(configuration);
+        services.AddAssistantServices();
         services.AddBackgroundServices(configuration);
         services.AddHealthChecks(configuration);
         services.AddDataProtectionLayer(configuration);
@@ -555,6 +559,7 @@ public static class InfrastructureServiceExtensions
             services.AddScoped<IElasticBulkService, ElasticBulkService>();
             services.AddScoped<ISearchStatsService, ElasticsearchStatsService>();
             services.AddScoped<ISearchDatabaseSyncService, ElasticsearchDatabaseSyncService>();
+            services.AddScoped<IAssistantIndex, ElasticsearchAssistantIndex>();
         }
         else
         {
@@ -564,7 +569,16 @@ public static class InfrastructureServiceExtensions
             services.AddScoped<IElasticBulkService, NoOpElasticBulkService>();
             services.AddScoped<ISearchStatsService, NoOpSearchStatsService>();
             services.AddScoped<ISearchDatabaseSyncService, NoOpSearchDatabaseSyncService>();
+            services.AddScoped<IAssistantIndex, NullAssistantIndex>();
         }
+    }
+
+    private static void AddAssistantServices(this IServiceCollection services)
+    {
+        services.AddHttpClient<IChatModelClient, OpenAiChatModelClient>(client =>
+            client.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddHttpClient<IEmbeddingService, OpenAiEmbeddingService>(client =>
+            client.Timeout = Timeout.InfiniteTimeSpan);
     }
 
     private static void AddBackgroundServices(this IServiceCollection services, IConfiguration configuration)
@@ -585,6 +599,7 @@ public static class InfrastructureServiceExtensions
         services.AddHostedService<CampaignWindowJob>();
         services.AddHostedService<LoyaltyMaintenanceJob>();
         services.AddHostedService<RiskAssessmentJob>();
+        services.AddHostedService<AssistantRetentionJob>();
         services.AddHostedService<AuditRetentionJob>();
         services.AddHostedService<AuditHashUpgradeJob>();
         services.AddHostedService<ExpiredOrderCleanupJob>();

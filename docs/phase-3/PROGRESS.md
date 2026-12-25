@@ -13,7 +13,7 @@ Branch: `main` in both repositories. No branches are created for phase 3.
 | 3 | Supplier purchase planning | PASSED |
 | 4 | Dynamic price suggestions with human approval | PASSED |
 | 5 | Order fraud risk scoring | PASSED |
-| 6 | AI shopping and support assistant | pending |
+| 6 | AI shopping and support assistant | PASSED |
 | 7 | Marketplace (multi-vendor) | pending |
 | 8 | Cross-feature hardening and final report | pending |
 
@@ -280,3 +280,57 @@ model.
   is held or rejected; scores, factors and model versions are admin-only.
 - Admin approve/reject decisions are audited and become the training labels (`Rejected` = fraud,
   `Approved` = legitimate).
+
+## Step 6 — AI shopping and support assistant (flag `AiAssistant`)
+
+Documentation: `docs/phase-3/step-6-ai-assistant.md`.
+
+### Gate
+
+| Check | Result |
+| ----- | ------ |
+| `dotnet restore` | all projects up to date |
+| `dotnet build` | 0 warnings, 0 errors |
+| `dotnet test --filter "Category!=Integration&FullyQualifiedName!~Tests.EndToEnd"` | 11,291 passed, 45 skipped (container-backed), 0 failed (11,336 total) |
+| `dotnet ef migrations has-pending-model-changes` | no changes since the last migration |
+
+The step adds 76 tests under `Tests/Domain/Assistant` and `Tests/Phase3/Assistant` (domain
+invariants, data masking, intent routing, ticket classifier, retrieval/index fallback and reindex,
+chat streaming/cancellation/rate limit/daily budget/cross-user order isolation/injected-content
+tool isolation/timeout degradation, handoff consent/transcript/idempotency, knowledge commands,
+ticket suggestion parsing and fallback, configuration defaults); architecture tests pick up the
+new command validators and DI registrations.
+
+### Decisions
+
+- Tool selection is deterministic server-side intent routing on the user message (my orders, order
+  status, product search); the model never chooses tools, so retrieved or user text cannot invoke
+  an unauthorized tool. User identity always comes from `ICurrentUserService` and ownership is
+  filtered in the order queries.
+- Retrieval embeds the query when `IEmbeddingService` is available, searches the
+  `assistant_knowledge_v1` Elasticsearch index and reranks by cosine similarity; unavailable
+  embeddings run keyword-only and an unavailable/empty/failing index falls back to PostgreSQL
+  keyword search over published articles and active products.
+- No supporting content skips the provider and returns the configured `FallbackAnswer` with
+  handoff offered; provider failures/timeouts return `DegradedAnswer` with `degraded = true`.
+- Chat is authenticated-only; the frontend widget hides for signed-out users and SSR.
+- Conversation storage uses message token estimates for the daily budget; retention runs hourly
+  through `AssistantRetentionJob` under the `jobs:assistant-retention` distributed lock.
+- Handoff requires explicit consent and creates one ticket with the transcript; repeated handoff
+  returns the existing ticket id.
+- Ticket suggestions are read-only: the endpoint returns category, priority and draft reply with a
+  deterministic fallback when the provider fails or returns invalid JSON.
+- `AiAssistant` remains `false` in `appsettings.json` and Production until a provider is
+  configured; the API key is supplied via environment (`AiAssistant__ApiKey`).
+
+### Tests written, not run
+
+- `Tests/Integration/Persistence/AssistantPersistenceTests.cs` (conversation message persistence,
+  expired-conversation purge with message cascade, published-only article search) — WRITTEN, NOT
+  RUN.
+
+### External gaps
+
+- No AI provider credentials and no Elasticsearch instance are available in this environment;
+  provider behaviour is tested with fakes and retrieval is verified through the keyword fallback.
+  The production flag stays `false` until `AiAssistant:BaseUrl` and `AiAssistant:ApiKey` are set.
